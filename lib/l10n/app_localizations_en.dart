@@ -5525,6 +5525,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerDhuhr => 'Dhuhr';
 
   @override
+  String get prayerJumuah => 'Jumu\'ah';
+
+  @override
   String get prayerAsr => 'Asr';
 
   @override

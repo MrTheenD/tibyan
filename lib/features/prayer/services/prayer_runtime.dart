@@ -437,7 +437,13 @@ class PrayerRuntime {
         .read(prayerNativeProvider)
         .play(
           files,
-          title: l.prayerAdhanNow(prayerName(l, prayer)),
+          title: l.prayerAdhanNow(
+            adhanPrayerName(
+              l,
+              prayer,
+              friday: isFridayAt(DateTime.now(), s.place),
+            ),
+          ),
           body: l.adhanByMuezzin(muezzinOf(slug).name(l.localeName == 'ar')),
           volume: s.forPrayer(prayer).adhanVolume,
           parts: parts,

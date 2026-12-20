@@ -5586,6 +5586,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prayerDhuhr => 'الظهر';
 
   @override
+  String get prayerJumuah => 'الجمعة';
+
+  @override
   String get prayerAsr => 'العصر';
 
   @override

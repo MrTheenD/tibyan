@@ -9368,6 +9368,12 @@ abstract class AppLocalizations {
   /// **'الظهر'**
   String get prayerDhuhr;
 
+  /// No description provided for @prayerJumuah.
+  ///
+  /// In ar, this message translates to:
+  /// **'الجمعة'**
+  String get prayerJumuah;
+
   /// No description provided for @prayerAsr.
   ///
   /// In ar, this message translates to:
