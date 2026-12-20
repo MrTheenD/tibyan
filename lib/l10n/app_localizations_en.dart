@@ -6468,11 +6468,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get salawatTitle => '«Salawat on the Prophet» reminder';
+  String get salawatTitle => 'Repeated «Salawat on the Prophet»';
 
   @override
   String get salawatNote =>
-      'Plays Sheikh Muhammad Siddiq al-Minshawi\'s recording at the intervals you choose';
+      'Plays Salawat on the Prophet in the reciter you choose, at the intervals you set';
 
   @override
   String get salawatAudioName =>
