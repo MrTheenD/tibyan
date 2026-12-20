@@ -9863,7 +9863,7 @@ abstract class AppLocalizations {
   /// No description provided for @salawatAdhanNote.
   ///
   /// In ar, this message translates to:
-  /// **'تسجيل الشيخ محمد صديق المنشاوي، ولا يتأخر الأذان عن وقته أبدًا'**
+  /// **'التسجيل الذي تختاره من المكتبة، ولا يتأخر الأذان عن وقته أبدًا'**
   String get salawatAdhanNote;
 
   /// No description provided for @salawatBeforeAdhan.
@@ -10938,6 +10938,24 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الصلاة على النبي'**
   String get salawatNoticeTitle;
+
+  /// No description provided for @salawatReciterTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مقرئ الصلاة على النبي'**
+  String get salawatReciterTitle;
+
+  /// No description provided for @salawatReciterNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'يُستخدم مع الأذان وتذكير الصلاة على النبي'**
+  String get salawatReciterNote;
+
+  /// No description provided for @adhkarLibrarySection.
+  ///
+  /// In ar, this message translates to:
+  /// **'أذكار وإبتهالات'**
+  String get adhkarLibrarySection;
 
   /// No description provided for @salawatEvery.
   ///

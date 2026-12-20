@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../data/adhan_catalog.dart' show salawatSlug;
+
 /// The times of a day the app knows: the five prayers, and sunrise
 /// (الشروق) and the forenoon (الضحى), which have no adhan.
 enum PrayerKind { fajr, shuruq, duha, dhuhr, asr, maghrib, isha }
@@ -248,6 +250,7 @@ class PrayerSettings {
     this.salawatAdhan = SalawatPlacement.off,
     this.salawatSkip = const {},
     this.salawatFirst = false,
+    this.salawatReciter = salawatSlug,
     this.adhanVolume = defaultVolume,
     this.desktopAsked = false,
     this.tray = false,
@@ -313,6 +316,10 @@ class PrayerSettings {
   /// After the adhan with the dua on too: the salawat before the dua
   /// (false, the default: the dua first). One after the other.
   final bool salawatFirst;
+
+  /// The reciter of the salawat (with the adhan and the salawat reminder):
+  /// [salawatSlug] (Minshawi) or one of «أذكار وإبتهالات». Never the dua.
+  final String salawatReciter;
 
   /// Where the salawat plays with [p]'s adhan.
   SalawatPlacement salawatFor(PrayerKind p) =>
@@ -388,6 +395,7 @@ class PrayerSettings {
     SalawatPlacement? salawatAdhan,
     Set<PrayerKind>? salawatSkip,
     bool? salawatFirst,
+    String? salawatReciter,
     double? adhanVolume,
     bool? desktopAsked,
     bool? tray,
@@ -415,6 +423,7 @@ class PrayerSettings {
     salawatAdhan: salawatAdhan ?? this.salawatAdhan,
     salawatSkip: salawatSkip ?? this.salawatSkip,
     salawatFirst: salawatFirst ?? this.salawatFirst,
+    salawatReciter: salawatReciter ?? this.salawatReciter,
     adhanVolume: (adhanVolume ?? this.adhanVolume).clamp(0.0, 1.0),
     desktopAsked: desktopAsked ?? this.desktopAsked,
     tray: tray ?? this.tray,
@@ -444,6 +453,7 @@ class PrayerSettings {
     'salawatAdhan': salawatAdhan.name,
     'salawatSkip': [for (final p in salawatSkip) p.name],
     'salawatFirst': salawatFirst,
+    'salawatReciter': salawatReciter,
     'volume': adhanVolume,
     'desktopAsked': desktopAsked,
     'tray': tray,
@@ -514,6 +524,9 @@ class PrayerSettings {
         salawatAdhan:
             _enum(SalawatPlacement.values, j['salawatAdhan']) ?? d.salawatAdhan,
         salawatFirst: j['salawatFirst'] as bool? ?? d.salawatFirst,
+        salawatReciter: j['salawatReciter'] is String
+            ? j['salawatReciter'] as String
+            : d.salawatReciter,
         salawatSkip: {
           if (j['salawatSkip'] case final List<dynamic> l)
             for (final n in l) ?_enum(PrayerKind.values, n),

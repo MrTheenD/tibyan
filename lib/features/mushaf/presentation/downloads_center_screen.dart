@@ -40,7 +40,7 @@ import 'widgets/illuminated_frame.dart';
 
 /// The Downloads Center's sections; their names are the `?section=`
 /// values of `/downloads` that open one directly.
-enum DownloadsSection { mushaf, recitations, tafsir, adhan, resources }
+enum DownloadsSection { mushaf, recitations, tafsir, adhan, adhkar, resources }
 
 extension on DownloadsSection {
   String title(AppLocalizations l) => switch (this) {
@@ -48,6 +48,7 @@ extension on DownloadsSection {
     DownloadsSection.recitations => l.downloadsSectionRecitations,
     DownloadsSection.tafsir => l.downloadsSectionTafsir,
     DownloadsSection.adhan => l.downloadsSectionAdhan,
+    DownloadsSection.adhkar => l.adhkarLibrarySection,
     DownloadsSection.resources => l.downloadsSectionTools,
   };
 
@@ -56,6 +57,7 @@ extension on DownloadsSection {
     DownloadsSection.recitations => Icons.headphones_outlined,
     DownloadsSection.tafsir => Icons.auto_stories_outlined,
     DownloadsSection.adhan => Icons.mosque_outlined,
+    DownloadsSection.adhkar => Icons.auto_stories_outlined,
     DownloadsSection.resources => Icons.handyman_outlined,
   };
 }
@@ -316,6 +318,7 @@ class _StorageCard extends StatelessWidget {
         sum([
           DownloadsSection.tafsir,
           DownloadsSection.adhan,
+          DownloadsSection.adhkar,
           DownloadsSection.resources,
         ]),
         look.sub,
@@ -767,6 +770,7 @@ class _DownloadsSectionScreenState
       case DownloadsSection.recitations:
       case DownloadsSection.tafsir:
       case DownloadsSection.adhan:
+      case DownloadsSection.adhkar:
         return null;
     }
   }
@@ -1214,14 +1218,17 @@ class _CatalogBuilder extends ConsumerWidget {
 
         // ── الأذان
         final adhanItems = [
-          for (final (slug, muezzin) in [
-            for (final m in muezzins) (m.slug, m),
-            // «دعاء الشيخ الشعراوي»: the after-prayer dua.
-            (duaSlug, null),
-            // «الصلاة على النبي»: the adhkar reminder's recording.
-            (salawatSlug, null),
-          ])
-            _adhanItem(context, l, adhan, slug, muezzin, arabic, digits),
+          for (final m in muezzins)
+            _adhanItem(context, l, adhan, m.slug, m, arabic, digits),
+        ];
+
+        // ── أذكار وإبتهالات: the library's reciters, the salawat (Minshawi)
+        // and the after-prayer dua.
+        final adhkarItems = [
+          for (final m in dhikrReciters)
+            _adhanItem(context, l, adhan, m.slug, m, arabic, digits),
+          _adhanItem(context, l, adhan, salawatSlug, null, arabic, digits),
+          _adhanItem(context, l, adhan, duaSlug, null, arabic, digits),
         ];
 
         // ── أدوات
@@ -1328,6 +1335,7 @@ class _CatalogBuilder extends ConsumerWidget {
           DownloadsSection.recitations: recitations,
           DownloadsSection.tafsir: tafsirItems,
           DownloadsSection.adhan: adhanItems,
+          DownloadsSection.adhkar: adhkarItems,
           DownloadsSection.resources: resources,
         });
       },

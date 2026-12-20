@@ -15,7 +15,8 @@ const adhanLicenseUrl = 'https://creativecommons.org/licenses/by-nc-sa/4.0/';
 class Muezzin {
   const Muezzin(this.slug, this.arabic, this.english);
 
-  /// The folder on the server.
+  /// The device slug (the server folder for the adhan; for the adhkar
+  /// reciters it carries [dhikrPrefix], see [serverFolderOf]).
   final String slug;
   final String arabic;
   final String english;
@@ -76,6 +77,54 @@ List<String> salawatFilesFor({required bool apple}) => [
 
 /// The server (and device) folder of a download.
 String adhanFolderOf(String slug) => slug == salawatSlug ? duaSlug : slug;
+
+/// «أذكار وإبتهالات»: the recitations of the adhkar library, on the server
+/// under `packs/adhkar/v1/<folder>/` with the same file names as a muezzin.
+/// Their slugs carry [dhikrPrefix] on the device, so a reciter who is also
+/// a muezzin (Fashni, Omran…) keeps two folders.
+const adhkarBaseUrl = 'https://tibyan.ahmedhelal.dev/mirror/packs/adhkar/v1';
+const dhikrPrefix = 'dhikr_';
+
+/// The adhkar library, in the order shown.
+const dhikrReciters = [
+  Muezzin('dhikr_fashni', 'طه الفشني', 'Taha al-Fashni'),
+  Muezzin(
+    'dhikr_abdulbasit',
+    'عبد الباسط عبد الصمد',
+    'Abdul Basit Abdul Samad',
+  ),
+  Muezzin('dhikr_omran', 'محمد عمران', 'Muhammad Omran'),
+  Muezzin('dhikr_naqshbandi', 'سيد النقشبندي', 'Sayed al-Naqshbandi'),
+  Muezzin('dhikr_bahtimi', 'كامل يوسف البهتيمي', 'Kamel Youssef al-Bahtimi'),
+  Muezzin('dhikr_dosari', 'ياسر الدوسري', 'Yasser al-Dosari'),
+];
+
+bool isDhikrSlug(String slug) => slug.startsWith(dhikrPrefix);
+
+/// The salawat's reciters the user can pick (with the adhan and the
+/// salawat reminder): Minshawi, then the library. The dua is never here.
+final salawatReciterSlugs = [salawatSlug, ...dhikrSlugs];
+
+/// The recording of [slug] played as the salawat: Minshawi's clip, or the
+/// ≤30 s clip of a library reciter (its `short.m4a`).
+String salawatFileName(String slug) =>
+    isDhikrSlug(slug) ? 'short.m4a' : 'salawat_minshawi.m4a';
+
+/// The Apple notification cut (≤30 s .caf) of [slug]'s salawat.
+String salawatAppleFileName(String slug) =>
+    isDhikrSlug(slug) ? 'short.caf' : 'salawat_minshawi.caf';
+
+/// Each library reciter's slug, in the order shown.
+final dhikrSlugs = [for (final m in dhikrReciters) m.slug];
+
+/// The base URL a slug's files come from.
+String baseUrlOf(String slug) =>
+    isDhikrSlug(slug) ? adhkarBaseUrl : adhanBaseUrl;
+
+/// The folder on the server (the device folder keeps the prefix).
+String serverFolderOf(String slug) => isDhikrSlug(slug)
+    ? slug.substring(dhikrPrefix.length)
+    : adhanFolderOf(slug);
 
 /// Muezzins who are also reciters in the bundled library
 /// (`assets/reciters/<id>.webp`): their photo shows even offline, and

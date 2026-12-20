@@ -195,7 +195,7 @@ class PrayerAlarms {
     final main = await adhan.fileOf(slug, whole ? 'full.m4a' : 'short.m4a');
     if (!await main.exists()) return const [];
     final dua = await adhan.fileOf(duaSlug, 'dua_shaarawy.m4a');
-    final salawat = salawatAfter ? await salawatFile() : null;
+    final salawat = salawatAfter ? await salawatFile(s.salawatReciter) : null;
     return afterAdhanQueue(
       main.path,
       salawat: salawat,
@@ -206,16 +206,16 @@ class PrayerAlarms {
     );
   }
 
-  /// Minshawi's salawat on the device, or null.
-  Future<String?> salawatFile() async {
-    if (!adhan.isInstalled(salawatSlug)) return null;
-    final f = await adhan.fileOf(salawatSlug, 'salawat_minshawi.m4a');
+  /// The chosen reciter's salawat on the device, or null.
+  Future<String?> salawatFile(String reciter) async {
+    if (!adhan.isInstalled(reciter)) return null;
+    final f = await adhan.fileOf(reciter, salawatFileName(reciter));
     return await f.exists() ? f.path : null;
   }
 
   /// The salawat's length (read once per file), for «before the adhan».
-  Future<Duration?> salawatLength() async {
-    final path = await salawatFile();
+  Future<Duration?> salawatLength(String reciter) async {
+    final path = await salawatFile(reciter);
     if (path == null) return null;
     if (_lengthOf?.$1 == path) return _lengthOf!.$2;
     final d = await m4aDuration(File(path));
@@ -350,7 +350,7 @@ class PrayerAlarms {
     // adhan starts; an adhan with no time left for it gets it after.
     final length = s.salawatAdhan == SalawatPlacement.off
         ? null
-        : await salawatLength();
+        : await salawatLength(s.salawatReciter);
     final cues = length == null
         ? const <SalawatCue>[]
         : planSalawatBefore(plan, s, length, when);
@@ -446,7 +446,7 @@ class PrayerAlarms {
         // One alert the system refused: the others still go.
       }
     }
-    final salawat = await salawatFile();
+    final salawat = await salawatFile(s.salawatReciter);
     if (salawat != null && cues.isNotEmpty) {
       await _salawatCues(cues, s, l, salawat, fln, exact, natives);
     }
@@ -492,7 +492,7 @@ class PrayerAlarms {
       } else if (Platform.isIOS &&
           fln != null &&
           c.id < salawatAdhanIdBase + salawatAdhanAppleMax) {
-        final sound = await _salawatAppleSound();
+        final sound = await _salawatAppleSound(s.salawatReciter);
         final darwin = DarwinNotificationDetails(
           sound: sound,
           // The in-app cue plays while iOS is in the foreground.
@@ -515,19 +515,16 @@ class PrayerAlarms {
 
   /// iOS: the salawat's PCM cut where a notification can play it (the one
   /// the salawat reminder uses).
-  Future<String?> _salawatAppleSound() async {
+  Future<String?> _salawatAppleSound(String reciter) async {
     try {
       const name = 'tibyan_salawat.caf';
       final lib = await getLibraryDirectory();
       final dir = Directory(p.join(lib.path, 'Sounds'));
       await dir.create(recursive: true);
       final target = File(p.join(dir.path, name));
-      if (!await target.exists()) {
-        await (await adhan.fileOf(
-          salawatSlug,
-          'salawat_minshawi.caf',
-        )).copy(target.path);
-      }
+      // The chosen reciter's cut replaces an older one.
+      final source = await adhan.fileOf(reciter, salawatAppleFileName(reciter));
+      if (await source.exists()) await source.copy(target.path);
       return name;
     } catch (_) {
       return null;
@@ -564,7 +561,7 @@ class PrayerAlarms {
     final placement = prayer == null ? s.salawatAdhan : s.salawatFor(prayer);
     final salawat = placement == SalawatPlacement.off
         ? null
-        : await salawatFile();
+        : await salawatFile(s.salawatReciter);
     final files = [
       if (salawat != null && placement == SalawatPlacement.before) salawat,
       ...await adhanFiles(

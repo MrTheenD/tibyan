@@ -5837,7 +5837,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get salawatAdhanNote =>
-      'Muhammad Siddiq al-Minshawi\'s recording. The adhan is never delayed.';
+      'The recording you choose from the library. The adhan is never delayed.';
 
   @override
   String get salawatBeforeAdhan => 'Before the adhan';
@@ -6480,6 +6480,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get salawatNoticeTitle => 'Salawat on the Prophet';
+
+  @override
+  String get salawatReciterTitle => 'Salawat reciter';
+
+  @override
+  String get salawatReciterNote =>
+      'Used with the adhan and the salawat reminder';
+
+  @override
+  String get adhkarLibrarySection => 'Adhkar and devotional recitations';
 
   @override
   String get salawatEvery => 'Repeat every';

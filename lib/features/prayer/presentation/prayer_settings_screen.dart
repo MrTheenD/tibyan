@@ -28,6 +28,7 @@ import 'adhan_preview_button.dart';
 import 'prayer_alert_sheet.dart' show PrayerAdhanRow;
 import 'prayer_enable.dart';
 import 'prayer_widgets.dart';
+import 'salawat_reciter_tile.dart';
 
 /// «إعدادات المواقيت»: the place, the calculation, the adhan, the extra
 /// alerts, Ramadan, and on the desktops the tray and login item.
@@ -357,8 +358,12 @@ class PrayerSettingsScreen extends ConsumerWidget {
             key: const ValueKey('prayer-salawat'),
             secondary: AdhanPreviewButton(
               key: const ValueKey('prayer-salawat-play'),
-              slug: salawatSlug,
-              name: l.salawatAudioName,
+              slug: s.salawatReciter,
+              name: salawatReciterName(
+                l,
+                s.salawatReciter,
+                l.localeName == 'ar',
+              ),
             ),
             title: Text(l.salawatAdhanTitle),
             subtitle: Text(l.salawatAdhanNote),
@@ -371,9 +376,16 @@ class PrayerSettingsScreen extends ConsumerWidget {
                       : SalawatPlacement.off,
                 ),
               );
-              if (v && !adhan.isInstalled(salawatSlug)) {
+              if (v && !adhan.isInstalled(s.salawatReciter)) {
                 unawaited(
-                  adhan.download(salawatSlug, label: l.salawatAudioName),
+                  adhan.download(
+                    s.salawatReciter,
+                    label: salawatReciterName(
+                      l,
+                      s.salawatReciter,
+                      l.localeName == 'ar',
+                    ),
+                  ),
                 );
               }
             },
@@ -384,6 +396,7 @@ class PrayerSettingsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const SalawatReciterTile(),
                   SegmentedButton<SalawatPlacement>(
                     key: const ValueKey('prayer-salawat-place'),
                     segments: [

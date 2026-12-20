@@ -165,6 +165,44 @@ void main() {
     expect(changes.last.$2.dx, closeTo(-0.1 + 40 / size.width, 0.001));
   });
 
+  testWidgets('a double tap while zoomed resets to the page at once', (
+    tester,
+  ) async {
+    final changes = <(double, Offset)>[];
+    var zoomed = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.android),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: MushafPageZoom(
+            resetToken: 0,
+            initialScale: 2,
+            onZoomChanged: (z) => zoomed = z,
+            onTransform: (s, o) => changes.add((s, o)),
+            // The page fills the viewport, as in the app.
+            child: const SizedBox.expand(key: verse),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final size = tester.getSize(find.byType(MushafPageZoom));
+    expect(tester.getRect(find.byKey(verse)).width, closeTo(size.width * 2, 1));
+
+    // Two quick taps anywhere on the page. A real double tap has a gap,
+    // and the test clock must move between the two taps.
+    final spot = Offset(size.width * .7, size.height * .3);
+    await tester.tapAt(spot);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tapAt(spot);
+    await tester.pumpAndSettle();
+    expect(zoomed, isFalse);
+    expect(tester.getRect(find.byKey(verse)).width, closeTo(size.width, 1));
+    expect(changes.last.$1, 1);
+  });
+
   testWidgets('desktop buttons zoom and paging clears the zoom', (
     tester,
   ) async {

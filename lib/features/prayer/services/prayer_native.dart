@@ -91,6 +91,10 @@ AdhanPartKind adhanPartKindOf(String path) {
   final name = p.basename(path);
   if (name.startsWith('dua_shaarawy')) return AdhanPartKind.dua;
   if (name.startsWith('salawat_minshawi')) return AdhanPartKind.salawat;
+  // A library reciter's clip (its folder is `dhikr_…`) is a salawat too:
+  // the library's reciters are never muezzins.
+  final folder = p.basename(p.dirname(path));
+  if (folder.startsWith('dhikr_')) return AdhanPartKind.salawat;
   return AdhanPartKind.adhan;
 }
 

@@ -85,7 +85,9 @@ class AdhanDownloads implements DownloadHandler {
   /// Slugs whose last download failed its checksum or the network.
   final failed = <String>{};
 
-  Map<String, String>? _sums;
+  /// Each source's `SHA256SUMS`, by base URL (the adhan and the adhkar
+  /// library have their own).
+  final _sums = <String, Map<String, String>>{};
   final _installed = <String, int>{};
   final _placing = <String>{};
 
@@ -124,7 +126,7 @@ class AdhanDownloads implements DownloadHandler {
       );
       if (await file.exists() && await file.length() > 0) return file;
       final bytes = await _fetchBytes(
-        Uri.parse('$adhanBaseUrl/${adhanFolderOf(slug)}/photo.jpg'),
+        Uri.parse('${baseUrlOf(slug)}/${serverFolderOf(slug)}/photo.jpg'),
       );
       await file.parent.create(recursive: true);
       final tmp = File('${file.path}.part');
@@ -181,7 +183,12 @@ class AdhanDownloads implements DownloadHandler {
   /// change); every file must be present.
   Future<void> refresh() async {
     _installed.clear();
-    for (final slug in [...muezzins.map((m) => m.slug), duaSlug, salawatSlug]) {
+    for (final slug in [
+      ...muezzins.map((m) => m.slug),
+      ...dhikrReciters.map((m) => m.slug),
+      duaSlug,
+      salawatSlug,
+    ]) {
       var bytes = 0;
       var all = true;
       for (final f in filesOf(slug)) {
@@ -235,9 +242,8 @@ class AdhanDownloads implements DownloadHandler {
     );
   }
 
-  Future<Map<String, String>> _checksums() async => _sums ??= parseSums(
-    await _fetchText(Uri.parse('$adhanBaseUrl/SHA256SUMS')),
-  );
+  Future<Map<String, String>> _checksums(String base) async => _sums[base] ??=
+      parseSums(await _fetchText(Uri.parse('$base/SHA256SUMS')));
 
   /// Queues every missing file of [slug]. False when the checksums could
   /// not be read (offline).
@@ -251,14 +257,16 @@ class AdhanDownloads implements DownloadHandler {
     failed.remove(slug);
     final Map<String, String> sums;
     try {
-      sums = await _checksums();
+      sums = await _checksums(baseUrlOf(slug));
     } catch (_) {
       failed.add(slug);
       changes.value++;
       return false;
     }
+    final base = baseUrlOf(slug);
+    final server = serverFolderOf(slug);
     for (final f in filesOf(slug)) {
-      final hash = sums['${adhanFolderOf(slug)}/$f'];
+      final hash = sums['$server/$f'];
       if (hash == null) continue;
       final target = await fileOf(slug, f);
       if (await fileMatches(target, hash)) continue;
@@ -273,7 +281,7 @@ class AdhanDownloads implements DownloadHandler {
       await _downloads.enqueue(
         DownloadTask(
           taskId: id,
-          url: '$adhanBaseUrl/${adhanFolderOf(slug)}/$f',
+          url: '$base/$server/$f',
           filename: '$slug-$f',
           directory: folder,
           baseDirectory: BaseDirectory.applicationSupport,

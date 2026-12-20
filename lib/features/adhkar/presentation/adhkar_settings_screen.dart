@@ -16,6 +16,8 @@ import '../../prayer/data/adhan_catalog.dart';
 import '../../prayer/data/adhan_downloads.dart';
 import '../../prayer/presentation/adhan_library_screen.dart';
 import '../../prayer/presentation/adhan_preview_button.dart';
+import '../../prayer/presentation/salawat_reciter_tile.dart';
+import '../../prayer/prayer_providers.dart';
 import '../adhkar_providers.dart';
 import '../domain/adhkar_settings.dart';
 
@@ -131,7 +133,11 @@ class AdhkarSettingsScreen extends ConsumerWidget {
           ListenableBuilder(
             listenable: adhan.changes,
             builder: (context, _) {
-              final st = adhan.stateOf(salawatSlug);
+              final reciter = ref.watch(
+                prayerSettingsProvider.select((x) => x.salawatReciter),
+              );
+              final name = salawatReciterName(l, reciter, l.localeName == 'ar');
+              final st = adhan.stateOf(reciter);
               return Card(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -143,30 +149,27 @@ class AdhkarSettingsScreen extends ConsumerWidget {
                       value: s.salawatOn,
                       onChanged: (v) async {
                         if (v && !await _permit(ref)) return;
-                        if (v && !adhan.isInstalled(salawatSlug)) {
-                          await adhan.download(
-                            salawatSlug,
-                            label: l.salawatAudioName,
-                          );
+                        if (v && !adhan.isInstalled(reciter)) {
+                          await adhan.download(reciter, label: name);
                         }
                         await ctrl.update((x) => x.copyWith(salawatOn: v));
                       },
                     ),
                     _AudioRow(
                       state: st,
+                      slug: reciter,
+                      name: name,
                       onDelete: () async {
                         final ok = await confirmDeleteDownload(
                           context,
-                          name: l.salawatAudioName,
+                          name: name,
                           bytes: st.bytes,
                         );
-                        if (ok) await adhan.delete(salawatSlug);
+                        if (ok) await adhan.delete(reciter);
                       },
-                      onDownload: () => adhan.download(
-                        salawatSlug,
-                        label: l.salawatAudioName,
-                      ),
+                      onDownload: () => adhan.download(reciter, label: name),
                     ),
+                    const SalawatReciterTile(),
                     if (s.salawatOn) ...[
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -310,11 +313,17 @@ class AdhkarSettingsScreen extends ConsumerWidget {
 class _AudioRow extends StatelessWidget {
   const _AudioRow({
     required this.state,
+    required this.slug,
+    required this.name,
     required this.onDelete,
     required this.onDownload,
   });
 
   final AdhanState state;
+
+  /// The chosen salawat reciter's slug and its name in the interface.
+  final String slug;
+  final String name;
   final VoidCallback onDelete;
   final VoidCallback onDownload;
 
@@ -327,7 +336,7 @@ class _AudioRow extends StatelessWidget {
         l.adhanDownloaded,
         IconButton(
           key: const ValueKey('salawat-delete'),
-          tooltip: l.adhanDelete(l.salawatAudioName),
+          tooltip: l.adhanDelete(name),
           onPressed: onDelete,
           icon: const Icon(Icons.delete_outline),
         ),
@@ -348,7 +357,7 @@ class _AudioRow extends StatelessWidget {
         l.adhanNotDownloaded,
         IconButton(
           key: const ValueKey('salawat-download'),
-          tooltip: l.adhanDownload(l.salawatAudioName),
+          tooltip: l.adhanDownload(name),
           onPressed: onDownload,
           icon: const Icon(Icons.download),
         ),
@@ -357,14 +366,14 @@ class _AudioRow extends StatelessWidget {
     final Widget? play = state.phase == AdhanPhase.installed
         ? AdhanPreviewButton(
             key: const ValueKey('salawat-play'),
-            slug: salawatSlug,
-            name: l.salawatAudioName,
+            slug: slug,
+            name: name,
           )
         : null;
     return ListTile(
       minTileHeight: 56,
-      leading: MuezzinAvatar(muezzin: muezzinOf('minshawi'), size: 40),
-      title: Text(l.salawatAudioName),
+      leading: MuezzinAvatar(muezzin: salawatReciterOf(slug), size: 40),
+      title: Text(name),
       subtitle: Text('$status · ${l.adhanLicense(adhanLicense)}'),
       trailing: play == null
           ? action

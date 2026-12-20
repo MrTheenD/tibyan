@@ -5920,7 +5920,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get salawatAdhanNote =>
-      'تسجيل الشيخ محمد صديق المنشاوي، ولا يتأخر الأذان عن وقته أبدًا';
+      'التسجيل الذي تختاره من المكتبة، ولا يتأخر الأذان عن وقته أبدًا';
 
   @override
   String get salawatBeforeAdhan => 'قبل الأذان';
@@ -6559,6 +6559,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get salawatNoticeTitle => 'الصلاة على النبي';
+
+  @override
+  String get salawatReciterTitle => 'مقرئ الصلاة على النبي';
+
+  @override
+  String get salawatReciterNote => 'يُستخدم مع الأذان وتذكير الصلاة على النبي';
+
+  @override
+  String get adhkarLibrarySection => 'أذكار وإبتهالات';
 
   @override
   String get salawatEvery => 'التكرار كل';
