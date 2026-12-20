@@ -247,6 +247,35 @@ class TasmeeEngine {
   /// The first expected word not settled yet.
   int get cursor => _cursor;
 
+  /// Applies a word status produced by an external engine (such as Tilawa v5)
+  /// and advances [cursor] past settled words.
+  void applyExternalStatus(int index, WordStatus status, {String? heard}) {
+    if (index < 0 || index >= _status.length) return;
+    _status[index] = status;
+    if (heard != null) _heard[index] = heard;
+    while (_cursor < _status.length && _status[_cursor].isSettled) {
+      _cursor++;
+    }
+  }
+
+  /// Marks all still-hidden words up through [index] as [WordStatus.correct]
+  /// and advances [cursor] past [index].
+  void revealUpTo(int index) {
+    if (_status.isEmpty) return;
+    final limit = index.clamp(0, _status.length - 1);
+    for (var i = 0; i <= limit; i++) {
+      if (_status[i] == WordStatus.hidden) {
+        _status[i] = WordStatus.correct;
+      }
+    }
+    if (_cursor <= limit) {
+      _cursor = limit + 1;
+    }
+    while (_cursor < _status.length && _status[_cursor].isSettled) {
+      _cursor++;
+    }
+  }
+
   /// Stop to correct: the wrong word the engine waits on.
   int? get waitingAt => _waitingAt;
 

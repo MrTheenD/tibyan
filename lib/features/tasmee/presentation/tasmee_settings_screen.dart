@@ -73,6 +73,7 @@ class TasmeeSettingsScreen extends ConsumerWidget {
     final t = context.tokens.colors;
     final s = ref.watch(tasmeeSettingsProvider);
     final c = ref.read(tasmeeSettingsProvider.notifier);
+    final tilawaState = ref.watch(tilawaModelManagerProvider);
     final model = ref.watch(tasmeeModelInfoProvider);
     final update = ref.watch(tasmeeModelUpdateProvider).value;
 
@@ -98,6 +99,8 @@ class TasmeeSettingsScreen extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                 children: [
+                  title(l.tilawaSectionTitle),
+                  const _TilawaModelManagerCard(),
                   title(l.tasmeeMode),
                   Card(
                     child: RadioGroup<TasmeeMode>(
@@ -198,8 +201,7 @@ class TasmeeSettingsScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  title(l.tilawaSectionTitle),
-                  const _TilawaModelManagerCard(),
+                  if (tilawaState.engineType == RecitationEngineType.sherpa) ...[
                   title(l.tasmeeModelTitle),
                   Card(
                     child: Column(
@@ -272,6 +274,7 @@ class TasmeeSettingsScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  ],
                   title(l.tasmeeHistory),
                   Card(
                     child: ListTile(
@@ -412,6 +415,19 @@ class _TilawaModelManagerCard extends ConsumerWidget {
                 Text(
                   l.tasmeeModelSpace(context.digits(sizeMb)),
                   style: TextStyle(color: t.muted),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    Localizations.localeOf(context).languageCode == 'ar'
+                        ? (state.isReadyOffline
+                            ? 'يعمل 100% دون إنترنت — محرك تلاوة v5 مفعّل ولا يحتاج لنموذج تبيان الإضافي.'
+                            : 'تحميل لمرة واحدة للتسميع دون إنترنت — يغني تماماً عن نموذج تبيان القديم.')
+                        : (state.isReadyOffline
+                            ? '100% offline — Tilawa v5 is active; no separate Tibyan model needed.'
+                            : 'One-time download for 100% offline recitation — replaces Tibyan\'s legacy model.'),
+                    style: TextStyle(color: t.muted, fontSize: 12),
+                  ),
                 ),
                 if (state.installedSha256 != null &&
                     state.installedSha256!.isNotEmpty)

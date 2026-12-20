@@ -48,6 +48,7 @@ import '../../hifz/data/memorize_prefs.dart';
 import '../../hifz/domain/memorize_session.dart';
 import '../../hifz/presentation/memorize_voice.dart';
 import '../../tasmee/data/tasmee_backend.dart';
+import '../../tasmee/data/tilawa_model_manager.dart';
 import '../../tasmee/data/tasmee_settings.dart';
 import '../../tasmee/domain/recitation_range.dart';
 import '../../hifz/data/recitation_service.dart';
@@ -3472,7 +3473,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   /// What reveal by reciting can do in this edition, on this device.
   _VoiceState _voiceState() {
     if (ref.read(editionProvider).isRiwaya) return _VoiceState.edition;
-    return ref.read(installedRecitationModelProvider).value != null
+    return ref.read(tilawaModelManagerProvider).isReadyOffline
         ? _VoiceState.available
         : _VoiceState.needsModel;
   }
@@ -3485,6 +3486,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       backend: ref.read(tasmeeBackendProvider),
       db: ref.read(contentDatabaseProvider),
       settings: ref.read(tasmeeSettingsProvider),
+      tilawaManager: ref.read(tilawaModelManagerProvider.notifier),
+      readTilawaState: () => ref.read(tilawaModelManagerProvider),
       range: VerseRange(
         fromSurah: verses.first.surah,
         fromAyah: verses.first.ayah,

@@ -21,6 +21,7 @@ import '../../mushaf/mushaf_providers.dart';
 import '../data/model_auto_updater.dart';
 import '../data/tasmee_backend.dart';
 import '../data/tasmee_settings.dart';
+import '../data/tilawa_model_manager.dart';
 import '../domain/alignment_engine.dart';
 import '../domain/expected_words.dart';
 import '../domain/recitation_range.dart';
@@ -74,6 +75,8 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
       strictness: settings.strictness,
       toastSeconds: settings.toastSeconds,
       vibration: settings.vibration,
+      tilawaManager: ref.read(tilawaModelManagerProvider.notifier),
+      readTilawaState: () => ref.read(tilawaModelManagerProvider),
     )..addListener(_changed);
     WidgetsBinding.instance.addPostFrameCallback((_) => _open());
   }
@@ -188,11 +191,9 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
   );
 
   Future<void> _showModelSheet() => _sheet<void>(
-    (context) => ModelSheet(
-      backend: ref.read(tasmeeBackendProvider),
-      onAbout: () => this.context.push('/mushaf/about'),
-      onInstalled: (model) {
-        _session.modelInstalled(model);
+    (context) => _TilawaDownloadSheet(
+      onReady: () {
+        _session.tilawaModelReady();
         Navigator.pop(context);
       },
     ),
@@ -368,6 +369,8 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
       cursor: s.phase == TasmeePhase.listening ? s.cursorWord : null,
       waitingAt: s.engine.waitingAt,
       revealAll: finished,
+      pronunciationMistakes: s.pronunciationMistakes,
+      dueOmissions: s.dueOmissions,
     );
     final edition = ref.watch(editionProvider);
     final Widget pageView = edition == MushafEdition.madina1441
@@ -705,6 +708,114 @@ class _WordsView extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+
+/// Offline Tilawa v3 Lite + V5 Pronunciation model download sheet (replaces
+/// Tibyan's legacy Sherpa-ONNX model prompt).
+class _TilawaDownloadSheet extends ConsumerWidget {
+  const _TilawaDownloadSheet({required this.onReady});
+
+  final VoidCallback onReady;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens.colors;
+    final state = ref.watch(tilawaModelManagerProvider);
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final pct = (state.progressFraction * 100).round();
+
+    return Container(
+      decoration: BoxDecoration(
+        color: t.bg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        16,
+        20,
+        24 + MediaQuery.viewPaddingOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: t.muted.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          Text(
+            isAr
+                ? 'تحميل محرك تلاوة (Tilawa v5) للعمل دون إنترنت'
+                : 'Download Tilawa v5 Offline Engine',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: t.ink,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            isAr
+                ? 'سيتم تحميل نموذج تلاوة الخفيف (~${state.estimatedMb} ميجابايت) مع مدقق النطق والتجويد V5 ليعمل التسميع محلياً 100% دون إنترنت (لا حاجة لنموذج تبيان الإضافي).'
+                : 'Downloads Tilawa Lite (~${state.estimatedMb} MB) + V5 Pronunciation/Tajweed verifier for 100% offline recitation (no separate Tibyan model needed).',
+            style: TextStyle(fontSize: 14, color: t.muted, height: 1.5),
+          ),
+          const SizedBox(height: 16),
+          if (state.isDownloading) ...[
+            LinearProgressIndicator(
+              value: state.progressFraction > 0 ? state.progressFraction : null,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              isAr ? 'جارٍ التحميل... $pct%' : 'Downloading... $pct%',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: t.muted),
+            ),
+          ] else if (state.error != null) ...[
+            Text(
+              state.error!,
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: state.isDownloading
+                ? null
+                : () async {
+                    try {
+                      await ref
+                          .read(tilawaModelManagerProvider.notifier)
+                          .ensureReady();
+                      if (context.mounted) onReady();
+                    } catch (_) {
+                      // Error state is already shown in the sheet.
+                    }
+                  },
+            icon: const Icon(Icons.download_rounded),
+            label: Text(
+              state.isReadyOffline
+                  ? (isAr ? 'جاهز — متابعة' : 'Ready — Continue')
+                  : (isAr
+                      ? 'تحميل Tilawa Lite (~${state.estimatedMb} MB)'
+                      : 'Download Tilawa Lite (~${state.estimatedMb} MB)'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
