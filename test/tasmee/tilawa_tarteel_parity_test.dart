@@ -10,6 +10,14 @@ import 'package:tibyan/features/hifz/data/tilawa_analytics_repository.dart';
 import 'package:tibyan/features/hifz/domain/hifz_analytics_calculator.dart';
 import 'package:tibyan/features/tasmee/data/mistake_audio_player.dart';
 import 'package:tibyan/features/tasmee/data/session_audio_recorder.dart';
+import 'package:tibyan/features/tasmee/data/tasmee_backend.dart';
+import 'package:tibyan/features/tasmee/data/tasmee_feedback.dart';
+import 'package:tibyan/features/tasmee/domain/alignment_engine.dart';
+import 'package:tibyan/features/tasmee/domain/expected_words.dart';
+import 'package:tibyan/features/tasmee/domain/recitation_range.dart';
+import 'package:tibyan/features/tasmee/domain/tasmee_session_request.dart';
+import 'package:tibyan/features/tasmee/domain/word_match.dart';
+import 'package:tibyan/features/tasmee/presentation/tasmee_session_controller.dart';
 import 'package:tibyan/features/tasmee/data/tilawa_model_manager.dart';
 import 'package:tibyan/features/tasmee/data/tilawa_recitation_engine.dart';
 import 'package:tibyan/features/tasmee/domain/alignment_engine.dart';
@@ -428,4 +436,185 @@ void main() {
       expect((await repo.weakSpots(category: 'pronunciation')).first.count, 1);
     });
   });
+
+  group('TasmeeFeedback Word-Only Alerts', () {
+    test(
+      'triggers 2x mistake alert + sound on word mistakes, 1x on correction, and ignores Tajweed/harakat/madd/ghunnah',
+      () {
+        final spy = _SpyTasmeeFeedback();
+        final words = [
+          const ExpectedWord(
+            index: 0,
+            verseId: 1,
+            surah: 1,
+            ayah: 1,
+            word: 1,
+            page: 1,
+            display: 'بِسْمِ',
+            matching: 'بسم',
+            isLastInVerse: false,
+          ),
+          const ExpectedWord(
+            index: 1,
+            verseId: 1,
+            surah: 1,
+            ayah: 1,
+            word: 2,
+            page: 1,
+            display: 'ٱللَّهِ',
+            matching: 'الله',
+            isLastInVerse: true,
+          ),
+        ];
+        final ctrl = TasmeeSessionController(
+          request: TasmeeSessionRequest(
+            range: const VerseRange(
+              fromSurah: 1,
+              fromAyah: 1,
+              toSurah: 1,
+              toAyah: 1,
+            ),
+            words: words,
+            mode: TasmeeMode.continuous,
+          ),
+          backend: TasmeeBackend(),
+          onError: ErrorBehavior.continueReading,
+          strictness: MatchStrictness.medium,
+          toastSeconds: 2,
+          vibration: true,
+          feedback: spy,
+        );
+        addTearDown(ctrl.dispose);
+
+        // 1. Tajweed / harakat / madd / ghunnah mistakes MUST NOT trigger alerts.
+        for (final cls in const ['short_vowel', 'madd_natural', 'ghunnah', 'shadda']) {
+          ctrl.handleTilawaEventForTest(
+            RecitationMistakeEvent(
+              RecitationMistake(
+                id: 'taj_$cls',
+                location: (surah: 1, ayah: 1, word: 1),
+                category: RecitationErrorCategory.pronunciation,
+                errorClass: cls,
+                state: RecitationMistakeState.confirmed,
+                due: false,
+                confidence: 0.9,
+                elapsedAudioMs: 500,
+              ),
+            ),
+            phase: TasmeePhase.listening,
+          );
+          ctrl.handleTilawaEventForTest(
+            RecitationMistakeEvent(
+              RecitationMistake(
+                id: 'taj_$cls',
+                location: (surah: 1, ayah: 1, word: 1),
+                category: RecitationErrorCategory.pronunciation,
+                errorClass: cls,
+                state: RecitationMistakeState.resolved,
+                due: false,
+                confidence: 0.9,
+                elapsedAudioMs: 700,
+              ),
+            ),
+            phase: TasmeePhase.listening,
+          );
+        }
+        expect(spy.mistakeCalls, 0);
+        expect(spy.correctionCalls, 0);
+
+        // 2. Word omission (due: true) followed by confirmed for same ID fires ONCE.
+        ctrl.handleTilawaEventForTest(
+          RecitationMistakeEvent(
+            const RecitationMistake(
+              id: 'm1',
+              location: (surah: 1, ayah: 1, word: 2),
+              category: RecitationErrorCategory.memorization,
+              errorClass: 'omitted_word',
+              state: RecitationMistakeState.suspected,
+              due: true,
+              confidence: 0.85,
+              elapsedAudioMs: 1200,
+            ),
+          ),
+          phase: TasmeePhase.listening,
+        );
+        ctrl.handleTilawaEventForTest(
+          RecitationMistakeEvent(
+            const RecitationMistake(
+              id: 'm1',
+              location: (surah: 1, ayah: 1, word: 2),
+              category: RecitationErrorCategory.memorization,
+              errorClass: 'omitted_word',
+              state: RecitationMistakeState.confirmed,
+              due: true,
+              confidence: 0.95,
+              elapsedAudioMs: 1400,
+            ),
+          ),
+          phase: TasmeePhase.listening,
+        );
+        expect(spy.mistakeCalls, 1);
+        expect(spy.correctionCalls, 0);
+
+        // 3. Correction (resolved) fires 1x correction vibration and no extra mistake alert.
+        ctrl.handleTilawaEventForTest(
+          RecitationMistakeEvent(
+            const RecitationMistake(
+              id: 'm1',
+              location: (surah: 1, ayah: 1, word: 2),
+              category: RecitationErrorCategory.memorization,
+              errorClass: 'omitted_word',
+              state: RecitationMistakeState.resolved,
+              due: false,
+              confidence: 0.95,
+              elapsedAudioMs: 1800,
+            ),
+          ),
+          phase: TasmeePhase.listening,
+        );
+        expect(spy.mistakeCalls, 1);
+        expect(spy.correctionCalls, 1);
+
+        // 4. When paused (not listening), word mistakes do not trigger alerts.
+        ctrl.handleTilawaEventForTest(
+          RecitationMistakeEvent(
+            const RecitationMistake(
+              id: 'm2',
+              location: (surah: 1, ayah: 1, word: 1),
+              category: RecitationErrorCategory.memorization,
+              errorClass: 'wrong_word',
+              state: RecitationMistakeState.confirmed,
+              due: false,
+              confidence: 0.9,
+              elapsedAudioMs: 2200,
+            ),
+          ),
+          phase: TasmeePhase.paused,
+        );
+        expect(spy.mistakeCalls, 1);
+      },
+    );
+  });
+}
+
+
+class _SpyTasmeeFeedback extends TasmeeFeedback {
+  int mistakeCalls = 0;
+  int correctionCalls = 0;
+
+  @override
+  Future<void> warmUp() async {}
+
+  @override
+  Future<void> onWordMistake({required bool vibrate}) async {
+    mistakeCalls++;
+  }
+
+  @override
+  Future<void> onWordCorrected({required bool vibrate}) async {
+    correctionCalls++;
+  }
+
+  @override
+  Future<void> dispose() async {}
 }

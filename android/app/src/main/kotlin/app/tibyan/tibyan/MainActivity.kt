@@ -9,6 +9,9 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.provider.MediaStore
 import android.provider.Settings
 import android.view.KeyEvent
@@ -68,6 +71,47 @@ class MainActivity : AudioServiceActivity() {
                     return@setMethodCallHandler
                 }
                 saveAll(paths, result)
+            }
+        // Tasmee intense mistake / correction haptics (2x intense on word mistake, 1x on correction).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tibyan/tasmee_feedback")
+            .setMethodCallHandler { call, result ->
+                val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    (getSystemService(VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+                } else {
+                    @Suppress("DEPRECATION")
+                    getSystemService(VIBRATOR_SERVICE) as? Vibrator
+                }
+                when (call.method) {
+                    "vibrateMistake" -> {
+                        if (vibrator != null && vibrator.hasVibrator()) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                vibrator.vibrate(
+                                    VibrationEffect.createWaveform(
+                                        longArrayOf(0L, 120L, 90L, 120L),
+                                        intArrayOf(0, 255, 0, 255),
+                                        -1,
+                                    ),
+                                )
+                            } else {
+                                @Suppress("DEPRECATION")
+                                vibrator.vibrate(longArrayOf(0L, 120L, 90L, 120L), -1)
+                            }
+                        }
+                        result.success(null)
+                    }
+                    "vibrateCorrection" -> {
+                        if (vibrator != null && vibrator.hasVibrator()) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                vibrator.vibrate(VibrationEffect.createOneShot(75L, 210))
+                            } else {
+                                @Suppress("DEPRECATION")
+                                vibrator.vibrate(75L)
+                            }
+                        }
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
             }
         // The tasmee's «open device settings» when the microphone is off.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tibyan/settings")

@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 
 import '../data/model_store.dart';
 import '../data/tasmee_audio_capture.dart';
 import '../data/session_audio_recorder.dart';
 import '../data/tasmee_backend.dart';
+import '../data/tasmee_feedback.dart';
 import '../data/tilawa_model_manager.dart';
 import '../data/tilawa_recitation_engine.dart';
 import '../domain/recitation_engine.dart';
@@ -57,7 +57,9 @@ class TasmeeSessionController extends ChangeNotifier {
     required this.vibration,
     this.tilawaManager,
     this.readTilawaState,
-  }) : engine = TasmeeEngine(
+    TasmeeFeedback? feedback,
+  }) : _feedback = feedback ?? TasmeeFeedback(),
+       engine = TasmeeEngine(
          request.words,
          options: TasmeeEngineOptions(strictness: strictness, onError: onError),
        ) {
@@ -80,6 +82,8 @@ class TasmeeSessionController extends ChangeNotifier {
   final TasmeeEngine engine;
   final TilawaModelManager? tilawaManager;
   final TilawaModelState Function()? readTilawaState;
+  final TasmeeFeedback _feedback;
+  final Set<String> _alertedWordMistakeIds = <String>{};
 
   bool get usesTilawa =>
       tilawaManager != null &&
@@ -275,6 +279,7 @@ class TasmeeSessionController extends ChangeNotifier {
     _busy = true;
     error = null;
     try {
+      unawaited(_feedback.warmUp());
       if (usesTilawa) {
         await _ensureTilawaEngine();
         final mic = _mic ??= backend.microphone();
@@ -424,7 +429,9 @@ class TasmeeSessionController extends ChangeNotifier {
       _tilawaMistakesById[mistake.id] = mistake;
       mistakesByWord[idx] = mistake;
     }
+    final isListening = _phase == TasmeePhase.listening;
     if (mistake.category == RecitationErrorCategory.pronunciation) {
+      // Strictly NO vibration or error sound for Tajweed / harakat / madd / ghunnah.
       if (mistake.isResolved) {
         pronunciationMistakes.remove(idx);
       } else if (mistake.isVisible) {
@@ -435,12 +442,20 @@ class TasmeeSessionController extends ChangeNotifier {
       }
     } else if (mistake.isResolved) {
       dueOmissions.remove(idx);
+      final wasError =
+          _alertedWordMistakeIds.remove(mistake.id) ||
+          engine.statusOf(idx).isError;
       engine.applyExternalStatus(idx, WordStatus.correctedAfterError);
+      if (isListening && wasError) {
+        unawaited(_feedback.onWordCorrected(vibrate: vibration));
+      }
     } else if (mistake.due &&
         mistake.state == RecitationMistakeState.suspected) {
       dueOmissions.add(idx);
       engine.applyExternalStatus(idx, WordStatus.skipped);
-      if (vibration) unawaited(HapticFeedback.mediumImpact());
+      if (isListening && _alertedWordMistakeIds.add(mistake.id)) {
+        unawaited(_feedback.onWordMistake(vibrate: vibration));
+      }
     } else if (mistake.isVisible) {
       dueOmissions.remove(idx);
       engine.applyExternalStatus(
@@ -451,7 +466,9 @@ class TasmeeSessionController extends ChangeNotifier {
             : WordStatus.wrong,
         heard: mistake.observedPhonemes,
       );
-      if (vibration) unawaited(HapticFeedback.mediumImpact());
+      if (isListening && _alertedWordMistakeIds.add(mistake.id)) {
+        unawaited(_feedback.onWordMistake(vibrate: vibration));
+      }
     }
     _notify();
   }
@@ -482,10 +499,18 @@ class TasmeeSessionController extends ChangeNotifier {
   }
 
   void _react(List<TasmeeEvent> events) {
+    final isListening = _phase == TasmeePhase.listening;
     for (final e in events) {
       switch (e) {
         case WordSettled(:final status) when status.isError:
-          if (vibration) unawaited(HapticFeedback.mediumImpact());
+          if (isListening) {
+            unawaited(_feedback.onWordMistake(vibrate: vibration));
+          }
+        case WordSettled(:final status)
+            when status == WordStatus.correctedAfterError:
+          if (isListening) {
+            unawaited(_feedback.onWordCorrected(vibrate: vibration));
+          }
         case VerseCompleted(:final score) when mode == TasmeeMode.continuous:
           _showToast(score.verseId);
         default:
@@ -662,11 +687,18 @@ class TasmeeSessionController extends ChangeNotifier {
     unawaited(raw?.cancel());
   }
 
+  @visibleForTesting
+  void handleTilawaEventForTest(RecitationEngineEvent event, {TasmeePhase? phase}) {
+    if (phase != null) _phase = phase;
+    _onTilawaEvent(event);
+  }
+
   @override
   void dispose() {
     _disposed = true;
     _clock?.cancel();
     _toastTimer?.cancel();
+    unawaited(_feedback.dispose());
     unawaited(_release());
     bands.dispose();
     super.dispose();
