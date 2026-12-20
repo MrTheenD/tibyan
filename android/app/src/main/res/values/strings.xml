@@ -52,6 +52,8 @@
     <!-- «مواقيت الصلاة»: the adhan service's notification. -->
     <string name="adhan_channel_name">Adhan</string>
     <string name="adhan_stop">Stop</string>
+    <!-- The dua and the salawat: the short «إيقاف» (the queue stops). -->
+    <string name="adhan_stop_short">Stop</string>
     <string name="adhan_play">Play the adhan</string>
     <string name="adhan_notice_channel_name">Adhan time (notification)</string>
     <string name="adhan_silent_channel_name">Adhan time (silent)</string>
