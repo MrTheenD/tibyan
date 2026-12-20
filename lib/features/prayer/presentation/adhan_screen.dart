@@ -210,15 +210,21 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
     return native.session.value?.partAt(DateTime.now());
   }
 
+  /// The prayer's name in the adhan's own phrase: «أذان الجمعة» on Friday.
+  String _adhanName(AppLocalizations l, PrayerSettings s) => adhanPrayerName(
+    l,
+    widget.prayer,
+    friday: isFridayAt(widget.missedAt ?? DateTime.now(), s.place),
+  );
+
   /// The scene's heading: the prayer's adhan, or while the dua or the
   /// salawat sounds, its own title (the test shows it too).
   String _title(AppLocalizations l, PrayerSettings s) {
     final kind = _currentPart(s)?.kind;
     return switch (kind) {
-      AdhanPartKind.dua => l.adhanDuaTitle(prayerName(l, widget.prayer)),
+      AdhanPartKind.dua => l.adhanDuaTitle(_adhanName(l, s)),
       AdhanPartKind.salawat => l.adhanSalawatTitle,
-      _ =>
-        widget.test ? l.adhanTestBody : l.adhanOf(prayerName(l, widget.prayer)),
+      _ => widget.test ? l.adhanTestBody : l.adhanOf(_adhanName(l, s)),
     };
   }
 

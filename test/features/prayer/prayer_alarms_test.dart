@@ -27,6 +27,59 @@ void main() {
         ramadan: ramadan,
       );
 
+  test('the noon adhan on Friday is the Jumu\'ah adhan', () {
+    // Friday 20 Nov 2026, 13:50 in Cairo (the noon adhan).
+    final friday = DateTime.utc(2026, 11, 20, 11, 50);
+    final fridayAlert = PlannedAlert(
+      id: prayerIdBase,
+      at: friday,
+      prayer: PrayerKind.dhuhr,
+      kind: AlertKind.atTime,
+      sound: AlertSound.adhan,
+      prayerAt: friday,
+      minutes: 0,
+      ramadan: false,
+    );
+    expect(
+      alertTexts(ar, fridayAlert, cairo).title,
+      'حان الآن موعد أذان الجمعة',
+    );
+    expect(
+      alertTexts(en, fridayAlert, cairo).title,
+      'It is time for the Jumu\'ah adhan',
+    );
+    final beforeFriday = PlannedAlert(
+      id: prayerIdBase,
+      at: friday.subtract(const Duration(minutes: 10)),
+      prayer: PrayerKind.dhuhr,
+      kind: AlertKind.before,
+      sound: AlertSound.adhan,
+      prayerAt: friday,
+      minutes: 10,
+      ramadan: false,
+    );
+    expect(
+      alertTexts(ar, beforeFriday, cairo).title,
+      'بقي ١٠ دقائق على أذان الجمعة',
+    );
+  });
+
+  test('the noon adhan on other days keeps the Dhuhr name', () {
+    // Thursday 19 Nov 2026, 13:50 in Cairo.
+    final thursday = DateTime.utc(2026, 11, 19, 11, 50);
+    final dhuhr = PlannedAlert(
+      id: prayerIdBase,
+      at: thursday,
+      prayer: PrayerKind.dhuhr,
+      kind: AlertKind.atTime,
+      sound: AlertSound.adhan,
+      prayerAt: thursday,
+      minutes: 0,
+      ramadan: false,
+    );
+    expect(alertTexts(ar, dhuhr, cairo).title, 'حان الآن موعد أذان الظهر');
+  });
+
   test('times read in the place\'s zone, Arabic digits in Arabic', () {
     expect(formatPrayerTime(ar, maghrib, cairo), '٤:٥٩ م');
     expect(formatPrayerTime(en, maghrib, cairo), '4:59 PM');

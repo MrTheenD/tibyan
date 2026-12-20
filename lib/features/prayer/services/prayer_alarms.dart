@@ -31,6 +31,22 @@ String prayerName(AppLocalizations l, PrayerKind p) => switch (p) {
   PrayerKind.isha => l.prayerIsha,
 };
 
+/// The name the adhan gets: on Friday the noon adhan is the Jumu'ah adhan
+/// («أذان الجمعة»). Every other time keeps [prayerName].
+String adhanPrayerName(
+  AppLocalizations l,
+  PrayerKind p, {
+  required bool friday,
+}) => p == PrayerKind.dhuhr && friday ? l.prayerJumuah : prayerName(l, p);
+
+/// Whether [at] is a Friday at the place (this device's day when no place).
+bool isFridayAt(DateTime at, PrayerPlace? place) {
+  final day = place == null
+      ? at.toLocal()
+      : tz.TZDateTime.from(at.toUtc(), locationOf(place));
+  return day.weekday == DateTime.friday;
+}
+
 /// A time of day at the place, in the interface language («٤:٥٩ م»).
 String formatPrayerTime(AppLocalizations l, DateTime at, PrayerPlace place) {
   final local = tz.TZDateTime.from(at.toUtc(), locationOf(place));
@@ -55,6 +71,11 @@ String alertPayload(PlannedAlert a) => a.kind == AlertKind.atTime
   final city = place.label(l.localeName == 'ar');
   final time = formatPrayerTime(l, a.prayerAt, place);
   final name = prayerName(l, a.prayer);
+  final adhan = adhanPrayerName(
+    l,
+    a.prayer,
+    friday: isFridayAt(a.prayerAt, place),
+  );
   final n = NumberFormatter(Locale(l.localeName))(a.minutes);
   return switch (a.kind) {
     AlertKind.atTime when a.ramadan => (
@@ -64,9 +85,9 @@ String alertPayload(PlannedAlert a) => a.kind == AlertKind.atTime
     AlertKind.atTime
         when a.prayer == PrayerKind.shuruq || a.prayer == PrayerKind.duha =>
       (title: l.prayerTimeOf(name), body: '$city · $time'),
-    AlertKind.atTime => (title: l.prayerAdhanNow(name), body: '$city · $time'),
+    AlertKind.atTime => (title: l.prayerAdhanNow(adhan), body: '$city · $time'),
     AlertKind.before => (
-      title: l.prayerBefore(a.minutes, n, name),
+      title: l.prayerBefore(a.minutes, n, adhan),
       body: '$city · $time',
     ),
     AlertKind.suhoor => (
