@@ -8465,4 +8465,79 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get duaAudioName => 'دعاء الشيخ الشعراوي';
+
+  @override
+  String get tilawaSectionTitle => 'محرك تلاوة دون اتصال';
+
+  @override
+  String get tilawaTierLite => 'تلاوة v3 الخفيف (افتراضي)';
+
+  @override
+  String get tilawaTierLiteHint =>
+      'نحو 25 م.ب + المرجع + مدقق التجويد V5 · الأسرع على معالجات الهواتف';
+
+  @override
+  String get tilawaTierFull => 'تلاوة v3 الكامل';
+
+  @override
+  String get tilawaTierFullHint => 'نحو 68 م.ب · دقة أعلى للأجهزة القوية';
+
+  @override
+  String get tilawaReadyOffline => 'جاهز دون اتصال';
+
+  @override
+  String get tilawaNotDownloaded => 'غير محمّل بعد';
+
+  @override
+  String get tilawaDownloadModel => 'تحميل نموذج تلاوة';
+
+  @override
+  String tilawaDownloading(String stage, String percent) {
+    return 'جارٍ التحميل: $stage ($percent%)';
+  }
+
+  @override
+  String get tilawaDeleteModel => 'مسح ذاكرة تلاوة';
+
+  @override
+  String get tilawaShaVerified => 'تم التحقق بـ SHA-256';
+
+  @override
+  String get tilawaHafsOnlyNotice =>
+      'يدعم محرك تلاوة رواية حفص فقط. الروايات الأخرى تعود تلقائيًا إلى المحرك السابق.';
+
+  @override
+  String get tilawaPronunciationMode => 'وضع النطق والتجويد (v5)';
+
+  @override
+  String get tilawaPronunciationModeHint =>
+      'يدقق الحركات والشدة والمد والغنة والتفخيم والقلقلة والمخارج دون اتصال';
+
+  @override
+  String get tilawaImmediateConfirm => 'تأكيد فوري للأخطاء';
+
+  @override
+  String get tilawaImmediateConfirmHint =>
+      'ينبه للخطأ فور بدء الكلمة التالية (موصى به)';
+
+  @override
+  String get tilawaCountSelfCorrections => 'احتساب التصحيح الذاتي';
+
+  @override
+  String get tilawaCountSelfCorrectionsHint =>
+      'تضمين الأخطاء التي صححتها فورًا في إجمالي الأخطاء';
+
+  @override
+  String get tilawaAttributionTitle => 'محرك تلاوة للتعرف الصوتي دون اتصال';
+
+  @override
+  String get tilawaAttributionPublisher => 'مشروع تلاوة (yazinsai/tilawa)';
+
+  @override
+  String get tilawaAttributionLicense =>
+      'الشيفرة: MIT · أوزان النموذج: CC BY 4.0';
+
+  @override
+  String get tilawaAttributionCredit =>
+      'متابعة التلاوة وتدقيق النطق والتجويد v5 على الجهاز عبر محرك تلاوة (MIT) وأوزان نماذج تلاوة (CC BY 4.0). يبقى الصوت على جهازك بالكامل.';
 }

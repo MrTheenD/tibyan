@@ -129,10 +129,41 @@ class AboutMushafScreen extends ConsumerWidget {
                       ),
                     ),
                   for (final s in bundledSources)
-                    if (s.key == recitationModelSourceKey)
+                    if (s.key == recitationModelSourceKey) ...[
+                      Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: ExpansionTile(
+                          leading: Icon(Icons.graphic_eq, color: t.goldText),
+                          title: Text(l.tilawaAttributionTitle),
+                          subtitle: Text(
+                            l.tilawaAttributionPublisher,
+                            style: TextStyle(color: t.muted),
+                          ),
+                          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                          childrenPadding: const EdgeInsets.fromLTRB(
+                            16,
+                            0,
+                            16,
+                            16,
+                          ),
+                          children: [
+                            Text(l.licenseLabel(l.tilawaAttributionLicense)),
+                            SelectableText(
+                              'https://github.com/yazinsai/tilawa',
+                              style: TextStyle(color: t.accent),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              l.tilawaAttributionCredit,
+                              style: TextStyle(color: t.muted),
+                            ),
+                          ],
+                        ),
+                      ),
                       _RecitationModelSource(
                         url: Credits.remoteEntry(s.key)?.url ?? s.url,
-                      )
+                      ),
+                    ]
                     else
                       Card(
                         margin: const EdgeInsets.only(bottom: 12),

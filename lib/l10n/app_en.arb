@@ -831,7 +831,19 @@
   "journalEdit": "Edit",
   "journalOpenVerse": "Open the verse",
   "journalVersesRef": "{surah} | verses {from}–{to}",
-  "@journalVersesRef": {"placeholders": {"surah": {"type": "String"}, "from": {"type": "String"}, "to": {"type": "String"}}},
+  "@journalVersesRef": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "journalVerseRef": "{surah} | verse {ayah}",
   "journalSaved": "Note saved",
   "journalEarlier": "Your notes on this verse",
@@ -877,7 +889,19 @@
   "hifzStartTest": "Start a test",
   "hifzClear": "Clear memorization of these verses",
   "hifzClearBody": "{n, plural, =1{{count} verse in {where} goes back to «not memorized».} other{{count} verses in {where} go back to «not memorized».}} It is cleared on your other devices at the next sync.",
-  "@hifzClearBody": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}, "where": {"type": "String"}}},
+  "@hifzClearBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      },
+      "where": {
+        "type": "String"
+      }
+    }
+  },
   "hifzClearDone": "Memorization cleared",
   "hifzClearNone": "No memorized verses here",
   "hifzMap": "Hifz map",
@@ -2360,10 +2384,22 @@
   "prayedCardLate": "Late",
   "prayedCardMissed": "Did not pray",
   "prayedAfterIqama": "After the iqama of {prayer}",
-  "@prayedAfterIqama": {"placeholders": {"prayer": {"type": "String"}}},
+  "@prayedAfterIqama": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "prayedClose": "Close",
   "prayedSaved": "{prayer} is recorded in your prayers",
-  "@prayedSaved": {"placeholders": {"prayer": {"type": "String"}}},
+  "@prayedSaved": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "prayedBarDismiss": "Later",
   "prayedClear": "Clear",
   "prayedAsk": "How did you pray {prayer}?",
@@ -2891,11 +2927,38 @@
   "sgDays": "{n, plural, =1{{count} day} other{{count} days}}",
   "sgPages": "{n, plural, =1{{count} page} other{{count} pages}}",
   "sgPagesObl": "{n, plural, =1{{count} page} other{{count} pages}}",
-  "@sgPagesObl": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgPagesObl": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgDaysObl": "{n, plural, =1{{count} day} other{{count} days}}",
-  "@sgDaysObl": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgDaysObl": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgDaysBy": "{n, plural, =1{{count} day} other{{count} days}}",
-  "@sgDaysBy": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgDaysBy": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgWords": "{n, plural, =1{{count} word} other{{count} words}}",
   "sgSessions": "{n, plural, =1{{count} session} other{{count} sessions}}",
   "sgNotes": "{n, plural, =1{{count} note} other{{count} notes}}",
@@ -3072,7 +3135,16 @@
   "rmTimesNote": "Times come from your city's prayer times.",
   "rmPreviewNote": "Preview with a test date.",
   "rmDaysLeft": "{n, plural, =1{{count} day} other{{count} days}} left in Ramadan",
-  "@rmDaysLeft": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@rmDaysLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "rmCardTitle": "Your Ramadan plan is ready",
   "sgHomeMore": "Plan, map and journey",
   "sgKindAdhanHealth": "Adhan",
@@ -3096,52 +3168,163 @@
   "iqamaSection": "Iqama",
   "iqamaNote": "The minutes between the adhan and the iqama of each prayer, as in most mosques in Egypt. «هل صليت؟» comes five minutes after the iqama, and the «between adhan and iqama» suggestion uses them.",
   "iqamaReset": "Restore the default ({minutes})",
-  "@iqamaReset": {"placeholders": {"minutes": {"type": "String"}}},
+  "@iqamaReset": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "iqamaLess": "Fewer minutes before the {prayer} iqama",
-  "@iqamaLess": {"placeholders": {"prayer": {"type": "String"}}},
+  "@iqamaLess": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "iqamaMore": "More minutes before the {prayer} iqama",
-  "@iqamaMore": {"placeholders": {"prayer": {"type": "String"}}},
+  "@iqamaMore": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "iqamaValue": "{prayer} iqama {minutes} after the adhan",
-  "@iqamaValue": {"placeholders": {"prayer": {"type": "String"}, "minutes": {"type": "String"}}},
+  "@iqamaValue": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "prayedAskTitle": "Did you pray {prayer}?",
-  "@prayedAskTitle": {"placeholders": {"prayer": {"type": "String"}}},
+  "@prayedAskTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "prayedAskBody": "Tap «Yes, I prayed» to record it in «صلواتي».",
   "prayedAskYes": "Yes, I prayed",
   "prayedAskChannel": "Did you pray?",
   "hcHifzDue": "Reviews due today: {count}",
-  "@hcHifzDue": {"placeholders": {"count": {"type": "String"}}},
+  "@hcHifzDue": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "hcHifzNew": "New today: {verses}",
-  "@hcHifzNew": {"placeholders": {"verses": {"type": "String"}}},
+  "@hcHifzNew": {
+    "placeholders": {
+      "verses": {
+        "type": "String"
+      }
+    }
+  },
   "hcMapRead": "{percent} of the mushaf read",
-  "@hcMapRead": {"placeholders": {"percent": {"type": "String"}}},
+  "@hcMapRead": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "hcJourneyStep": "{surah}: step {step} of {total}",
-  "@hcJourneyStep": {"placeholders": {"surah": {"type": "String"}, "step": {"type": "String"}, "total": {"type": "String"}}},
+  "@hcJourneyStep": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "step": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "hcJourneyDone": "{surah}: journey complete",
-  "@hcJourneyDone": {"placeholders": {"surah": {"type": "String"}}},
+  "@hcJourneyDone": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
   "sgPreviewGroup": "Preview",
   "sgRamadanPreviewNote": "The plan appears two weeks before Ramadan; this previews it now.",
   "deleteDownloadOk": "Delete",
   "deleteDownloadButton": "Delete {name}",
-  "@deleteDownloadButton": {"placeholders": {"name": {"type": "String"}}},
+  "@deleteDownloadButton": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "deleteInUseTitle": "“{name}” is open for reading",
-  "@deleteInUseTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@deleteInUseTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "deleteInUseBody": "The mushaf you are reading can't be deleted. Switch to another edition first.",
   "deleteInUseSwitch": "Switch to {name} and delete",
-  "@deleteInUseSwitch": {"placeholders": {"name": {"type": "String"}}},
+  "@deleteInUseSwitch": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "guideHow": "How?",
   "guideSheetTitle": "Steps in Settings",
   "guideStepLabel": "Step {n}",
-  "@guideStepLabel": {"placeholders": {"n": {"type": "String"}}},
+  "@guideStepLabel": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "guideOpen": "Open settings",
   "guideDone": "Done",
   "guideOpens": "The button opens Tibyan's page in your device settings.",
   "guideComeBack": "Then return to Tibyan; it checks again by itself.",
   "guideTap": "Tap “{item}”.",
-  "@guideTap": {"placeholders": {"item": {"type": "String"}}},
+  "@guideTap": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
   "guideTurnOn": "Turn on “{item}”.",
-  "@guideTurnOn": {"placeholders": {"item": {"type": "String"}}},
+  "@guideTurnOn": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
   "guideChoose": "Choose “{item}”.",
-  "@guideChoose": {"placeholders": {"item": {"type": "String"}}},
+  "@guideChoose": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
   "gmSettings": "Settings",
   "gmApps": "Apps",
   "gmAppInfo": "App info",
@@ -3198,5 +3381,37 @@
   "adhanSalawatTitle": "Blessings and peace upon the Messenger of Allah",
   "adhanVoiceShaarawy": "By Sheikh al-Shaarawy",
   "adhanVoiceMinshawi": "By Sheikh al-Minshawi",
-  "duaAudioName": "Sheikh al-Shaarawy's dua"
+  "duaAudioName": "Sheikh al-Shaarawy's dua",
+  "tilawaSectionTitle": "Tilawa Offline Engine",
+  "tilawaTierLite": "Tilawa v3 Lite (Default)",
+  "tilawaTierLiteHint": "~25 MB int8 + reference + V5 Tajweed verifier · fastest on mobile CPUs",
+  "tilawaTierFull": "Tilawa v3 Full",
+  "tilawaTierFullHint": "~68 MB int8 · higher accuracy on powerful devices",
+  "tilawaReadyOffline": "Ready offline",
+  "tilawaNotDownloaded": "Not downloaded yet",
+  "tilawaDownloadModel": "Download Tilawa model",
+  "tilawaDownloading": "Downloading {stage} ({percent}%)",
+  "@tilawaDownloading": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "tilawaDeleteModel": "Clear Tilawa cache",
+  "tilawaShaVerified": "SHA-256 verified",
+  "tilawaHafsOnlyNotice": "Tilawa supports Hafs recitation only. Non-Hafs editions automatically fall back to Tibyan's legacy recognizer.",
+  "tilawaPronunciationMode": "Pronunciation & Tajweed Mode (v5)",
+  "tilawaPronunciationModeHint": "Checks harakat, shadda, madd, ghunna, tafkheem, qalqalah & makharij offline",
+  "tilawaImmediateConfirm": "Immediate mistake confirmation",
+  "tilawaImmediateConfirmHint": "Flags slips as soon as the next word begins (recommended)",
+  "tilawaCountSelfCorrections": "Count self-corrections",
+  "tilawaCountSelfCorrectionsHint": "Include slips you immediately corrected in mistake totals",
+  "tilawaAttributionTitle": "Tilawa Offline Recitation Engine",
+  "tilawaAttributionPublisher": "yazinsai / Tilawa",
+  "tilawaAttributionLicense": "Code: MIT · Model weights: CC BY 4.0",
+  "tilawaAttributionCredit": "On-device Quran recitation tracking and v5 Tajweed/pronunciation verification powered by Tilawa (MIT) and Tilawa model weights (CC BY 4.0). Audio never leaves your device."
 }

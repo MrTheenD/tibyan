@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/ui/look_kit.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tilawa_sdk/tilawa_sdk.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
@@ -13,6 +14,7 @@ import '../data/model_store.dart';
 import '../data/model_update_checker.dart';
 import '../data/tasmee_backend.dart';
 import '../data/tasmee_settings.dart';
+import '../data/tilawa_model_manager.dart';
 import '../domain/alignment_engine.dart';
 import '../domain/tasmee_session_request.dart';
 import '../domain/word_match.dart';
@@ -196,6 +198,8 @@ class TasmeeSettingsScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  title(l.tilawaSectionTitle),
+                  const _TilawaModelManagerCard(),
                   title(l.tasmeeModelTitle),
                   Card(
                     child: Column(
@@ -369,5 +373,171 @@ class TasmeeSettingsScreen extends ConsumerWidget {
       return;
     }
     unawaited(ref.read(tasmeeSettingsProvider.notifier).clearHistory());
+  }
+}
+
+
+class _TilawaModelManagerCard extends ConsumerWidget {
+  const _TilawaModelManagerCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens.colors;
+    final state = ref.watch(tilawaModelManagerProvider);
+    final manager = ref.read(tilawaModelManagerProvider.notifier);
+
+    final sizeMb = state.cachedBytes > 0
+        ? (state.cachedBytes / (1024 * 1024)).round()
+        : state.estimatedMb;
+
+    return Card(
+      child: Column(
+        children: [
+          ListTile(
+            leading: Icon(
+              state.isReadyOffline
+                  ? Icons.offline_pin_outlined
+                  : Icons.cloud_download_outlined,
+              color: state.isReadyOffline ? Colors.green.shade700 : t.goldText,
+            ),
+            title: Text(
+              state.isReadyOffline
+                  ? l.tilawaReadyOffline
+                  : l.tilawaNotDownloaded,
+            ),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.tasmeeModelSpace(context.digits(sizeMb)),
+                  style: TextStyle(color: t.muted),
+                ),
+                if (state.installedSha256 != null &&
+                    state.installedSha256!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      '${l.tilawaShaVerified} · ${state.installedSha256!.substring(0, state.installedSha256!.length.clamp(0, 12))}…',
+                      style: TextStyle(color: t.muted, fontSize: 12),
+                    ),
+                  ),
+                if (state.error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      state.error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (state.isDownloading)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LinearProgressIndicator(
+                    value: state.progressFraction > 0
+                        ? state.progressFraction
+                        : null,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l.tilawaDownloading(
+                      state.progressStage ?? 'model',
+                      context.digits((state.progressFraction * 100).round()),
+                    ),
+                    style: TextStyle(color: t.muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          RadioGroup<TilawaTier>(
+            groupValue: state.tier,
+            onChanged: state.isDownloading
+                ? (_) {}
+                : (v) {
+                    if (v != null) unawaited(manager.setTier(v));
+                  },
+            child: Column(
+              children: [
+                RadioListTile<TilawaTier>(
+                  value: TilawaTier.lite,
+                  title: Text(l.tilawaTierLite),
+                  subtitle: Text(l.tilawaTierLiteHint),
+                ),
+                RadioListTile<TilawaTier>(
+                  value: TilawaTier.full,
+                  title: Text(l.tilawaTierFull),
+                  subtitle: Text(l.tilawaTierFullHint),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          SwitchListTile(
+            title: Text(l.tilawaPronunciationMode),
+            subtitle: Text(l.tilawaPronunciationModeHint),
+            value: state.pronunciationEnabled,
+            onChanged: manager.setPronunciationEnabled,
+          ),
+          SwitchListTile(
+            title: Text(l.tilawaImmediateConfirm),
+            subtitle: Text(l.tilawaImmediateConfirmHint),
+            value: state.confirmMode == TilawaConfirmMode.nextWord,
+            onChanged: (v) => manager.setConfirmMode(
+              v ? TilawaConfirmMode.nextWord : TilawaConfirmMode.delay2500ms,
+            ),
+          ),
+          SwitchListTile(
+            title: Text(l.tilawaCountSelfCorrections),
+            subtitle: Text(l.tilawaCountSelfCorrectionsHint),
+            value: state.countSelfCorrections,
+            onChanged: manager.setCountSelfCorrections,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.download),
+            title: Text(l.tilawaDownloadModel),
+            enabled: !state.isDownloading,
+            onTap: () async {
+              try {
+                await manager.ensureReady();
+              } catch (_) {
+                // Error is captured in TilawaModelState.error.
+              }
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.delete_outline),
+            title: Text(l.tilawaDeleteModel),
+            enabled: !state.isDownloading && state.hasAnyInstalledModel,
+            onTap: () => unawaited(manager.clearCachedModels()),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, size: 18, color: t.muted),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l.tilawaHafsOnlyNotice,
+                    style: TextStyle(color: t.muted, fontSize: 12, height: 1.5),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

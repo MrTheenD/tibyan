@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -13818,6 +13815,138 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'دعاء الشيخ الشعراوي'**
   String get duaAudioName;
+
+  /// No description provided for @tilawaSectionTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'محرك تلاوة دون اتصال'**
+  String get tilawaSectionTitle;
+
+  /// No description provided for @tilawaTierLite.
+  ///
+  /// In ar, this message translates to:
+  /// **'تلاوة v3 الخفيف (افتراضي)'**
+  String get tilawaTierLite;
+
+  /// No description provided for @tilawaTierLiteHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحو 25 م.ب + المرجع + مدقق التجويد V5 · الأسرع على معالجات الهواتف'**
+  String get tilawaTierLiteHint;
+
+  /// No description provided for @tilawaTierFull.
+  ///
+  /// In ar, this message translates to:
+  /// **'تلاوة v3 الكامل'**
+  String get tilawaTierFull;
+
+  /// No description provided for @tilawaTierFullHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحو 68 م.ب · دقة أعلى للأجهزة القوية'**
+  String get tilawaTierFullHint;
+
+  /// No description provided for @tilawaReadyOffline.
+  ///
+  /// In ar, this message translates to:
+  /// **'جاهز دون اتصال'**
+  String get tilawaReadyOffline;
+
+  /// No description provided for @tilawaNotDownloaded.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير محمّل بعد'**
+  String get tilawaNotDownloaded;
+
+  /// No description provided for @tilawaDownloadModel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحميل نموذج تلاوة'**
+  String get tilawaDownloadModel;
+
+  /// No description provided for @tilawaDownloading.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ التحميل: {stage} ({percent}%)'**
+  String tilawaDownloading(String stage, String percent);
+
+  /// No description provided for @tilawaDeleteModel.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح ذاكرة تلاوة'**
+  String get tilawaDeleteModel;
+
+  /// No description provided for @tilawaShaVerified.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم التحقق بـ SHA-256'**
+  String get tilawaShaVerified;
+
+  /// No description provided for @tilawaHafsOnlyNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'يدعم محرك تلاوة رواية حفص فقط. الروايات الأخرى تعود تلقائيًا إلى المحرك السابق.'**
+  String get tilawaHafsOnlyNotice;
+
+  /// No description provided for @tilawaPronunciationMode.
+  ///
+  /// In ar, this message translates to:
+  /// **'وضع النطق والتجويد (v5)'**
+  String get tilawaPronunciationMode;
+
+  /// No description provided for @tilawaPronunciationModeHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'يدقق الحركات والشدة والمد والغنة والتفخيم والقلقلة والمخارج دون اتصال'**
+  String get tilawaPronunciationModeHint;
+
+  /// No description provided for @tilawaImmediateConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكيد فوري للأخطاء'**
+  String get tilawaImmediateConfirm;
+
+  /// No description provided for @tilawaImmediateConfirmHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ينبه للخطأ فور بدء الكلمة التالية (موصى به)'**
+  String get tilawaImmediateConfirmHint;
+
+  /// No description provided for @tilawaCountSelfCorrections.
+  ///
+  /// In ar, this message translates to:
+  /// **'احتساب التصحيح الذاتي'**
+  String get tilawaCountSelfCorrections;
+
+  /// No description provided for @tilawaCountSelfCorrectionsHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'تضمين الأخطاء التي صححتها فورًا في إجمالي الأخطاء'**
+  String get tilawaCountSelfCorrectionsHint;
+
+  /// No description provided for @tilawaAttributionTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'محرك تلاوة للتعرف الصوتي دون اتصال'**
+  String get tilawaAttributionTitle;
+
+  /// No description provided for @tilawaAttributionPublisher.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشروع تلاوة (yazinsai/tilawa)'**
+  String get tilawaAttributionPublisher;
+
+  /// No description provided for @tilawaAttributionLicense.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشيفرة: MIT · أوزان النموذج: CC BY 4.0'**
+  String get tilawaAttributionLicense;
+
+  /// No description provided for @tilawaAttributionCredit.
+  ///
+  /// In ar, this message translates to:
+  /// **'متابعة التلاوة وتدقيق النطق والتجويد v5 على الجهاز عبر محرك تلاوة (MIT) وأوزان نماذج تلاوة (CC BY 4.0). يبقى الصوت على جهازك بالكامل.'**
+  String get tilawaAttributionCredit;
 }
 
 class _AppLocalizationsDelegate
