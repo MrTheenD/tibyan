@@ -108,5 +108,5 @@
 ## Final Verification Checklist (Pending Local Android SDK / Device)
 - [x] `flutter analyze` passes with 0 errors / 0 warnings on all modified/created files
 - [x] `flutter test test/tasmee/tilawa_tarteel_parity_test.dart` passes (7/7)
-- [ ] `flutter build apk --release --split-per-abi` (run locally on machine with Android SDK & `git lfs pull`)
+- [x] `flutter build apk --release --split-per-abi --target-platform android-arm64` (built `app-arm64-v8a-release.apk`, 167 MB; resolved duplicate `libonnxruntime.so` conflict in favor of `onnxruntime-android:1.32.0`)
 - [ ] Physical ARM64 Android device check: Airplane Mode offline recitation, RTF <= 0.45x on Lite, `AudioSource.UNPROCESSED` capture, and mistake clip playback

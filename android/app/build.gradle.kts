@@ -88,6 +88,12 @@ android {
     }
     sourceSets["main"].java.srcDir(if (huaweiBuild) "src/huawei/kotlin" else "src/gms/kotlin")
 
+    packaging {
+        jniLibs {
+            pickFirsts += "**/libonnxruntime.so"
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("upload")
