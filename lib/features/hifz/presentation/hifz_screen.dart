@@ -19,6 +19,7 @@ import '../domain/strength.dart';
 import '../hifz_providers.dart';
 import 'goals_tab.dart';
 import 'hifz_sheets.dart';
+import '../../tasmee/domain/recitation_range.dart';
 import 'hifz_progress_hub_screen.dart';
 import 'progress_tabs.dart';
 import 'strength_style.dart';
@@ -121,7 +122,20 @@ class HifzScreen extends StatelessWidget {
                       icon: const Icon(Icons.insights_rounded),
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => const HifzProgressHubScreen(),
+                          builder: (_) => HifzProgressHubScreen(
+                            onPracticeWeakVerse: (surah, ayah) {
+                              Navigator.of(context).pop();
+                              context.push(
+                                '/tasmee',
+                                extra: VerseRange(
+                                  fromSurah: surah,
+                                  fromAyah: ayah,
+                                  toSurah: surah,
+                                  toAyah: ayah,
+                                ),
+                              );
+                            },
+                          ),
                         ),
                       ),
                     ),

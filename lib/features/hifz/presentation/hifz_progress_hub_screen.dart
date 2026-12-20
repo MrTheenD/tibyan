@@ -174,8 +174,35 @@ class _HifzProgressHubScreenState extends ConsumerState<HifzProgressHubScreen> {
         .read(tilawaAnalyticsRepositoryProvider)
         .getSession(sid);
     final path = session?.audioFilePath;
-    if (path == null || path.isEmpty) return;
-    await _audioPlayer.playMistake(wavPath: path, elapsedAudioMs: offset);
+    if (path == null || path.isEmpty) {
+      if (!mounted) return;
+      final isAr = Localizations.localeOf(context).languageCode == 'ar';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isAr
+                ? 'التسجيل الصوتي لهذه الجلسة غير متوفر.'
+                : 'Audio recording is unavailable for this session.',
+          ),
+        ),
+      );
+      return;
+    }
+    try {
+      await _audioPlayer.playMistake(wavPath: path, elapsedAudioMs: offset);
+    } catch (_) {
+      if (!mounted) return;
+      final isAr = Localizations.localeOf(context).languageCode == 'ar';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isAr
+                ? 'تعذّر تشغيل مقطع التلاوة.'
+                : 'Could not play recitation clip.',
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -205,6 +232,19 @@ class _HifzProgressHubScreenState extends ConsumerState<HifzProgressHubScreen> {
                 key: ValueKey('$_refreshTick-$_categoryFilter'),
                 future: _load(repo),
                 builder: (context, snap) {
+                  if (snap.hasError) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          isAr
+                              ? 'تعذّر تحميل بيانات التقدم.'
+                              : 'Could not load progress analytics.',
+                          style: TextStyle(color: t.muted),
+                        ),
+                      ),
+                    );
+                  }
                   if (!snap.hasData) {
                     return const Center(child: CircularProgressIndicator());
                   }
@@ -469,7 +509,7 @@ class _BadgesCard extends StatelessWidget {
                   for (final b in badges)
                     Chip(
                       avatar: Icon(Icons.emoji_events_outlined, color: t.goldText, size: 18),
-                      label: Text(b.badgeKey),
+                      label: Text(_badgeTitle(b.badgeKey, isAr)),
                     ),
                 ],
               ),
@@ -532,3 +572,16 @@ class _ErrorBreakdownCard extends StatelessWidget {
     );
   }
 }
+
+
+String _badgeTitle(String key, bool isAr) => switch (key) {
+  'streak_3' => isAr ? 'سلسلة ٣ أيام' : '3-Day Streak',
+  'streak_7' => isAr ? 'سلسلة ٧ أيام' : '7-Day Streak',
+  'streak_30' => isAr ? 'سلسلة ٣٠ يوماً' : '30-Day Streak',
+  'streak_100' => isAr ? 'سلسلة ١٠٠ يوم' : '100-Day Streak',
+  'first_session' => isAr ? 'أول جلسة تسميع' : 'First Recitation',
+  'verses_100' => isAr ? '١٠٠ آية' : '100 Verses',
+  'verses_500' => isAr ? '٥٠٠ آية' : '500 Verses',
+  'verses_1000' => isAr ? '١٠٠٠ آية' : '1,000 Verses',
+  _ => key.replaceAll('_', ' '),
+};

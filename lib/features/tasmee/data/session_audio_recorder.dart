@@ -17,7 +17,9 @@ class SessionWavRecorder {
   final String filePath;
   RandomAccessFile? _raf;
   int _dataBytes = 0;
+  bool _closing = false;
   bool _finalized = false;
+  Future<void> _writeChain = Future<void>.value();
 
   /// Total audio duration written so far, in milliseconds.
   int get elapsedAudioMs {
@@ -44,30 +46,47 @@ class SessionWavRecorder {
     return Directory(p.join(base.path, 'tasmee_recordings'));
   }
 
-  /// Appends 16 kHz mono PCM16 samples to the WAV file.
-  Future<void> writePcm16(Int16List samples) async {
-    final raf = _raf;
-    if (_finalized || raf == null || samples.isEmpty) return;
+  /// Appends 16 kHz mono PCM16 samples to the WAV file in strict FIFO order.
+  /// Serialized internally so concurrent frame callbacks never race on [RandomAccessFile].
+  Future<void> writePcm16(Int16List samples) {
+    if (_closing || _finalized || _raf == null || samples.isEmpty) {
+      return Future<void>.value();
+    }
     final bytes = Uint8List(samples.length * 2);
     final view = ByteData.sublistView(bytes);
     for (var i = 0; i < samples.length; i++) {
       view.setInt16(i * 2, samples[i], Endian.little);
     }
-    await raf.writeFrom(bytes);
-    _dataBytes += bytes.length;
+    _writeChain = _writeChain.then((_) async {
+      final raf = _raf;
+      if (_finalized || raf == null) return;
+      await raf.writeFrom(bytes);
+      _dataBytes += bytes.length;
+    }).catchError((Object _) {
+      // Prevent one failed I/O write from poisoning subsequent writes/finalize.
+    });
+    return _writeChain;
   }
 
-  /// Writes the final RIFF/WAVE header and closes the file. Returns [filePath].
+  /// Drains pending writes, patches the final RIFF/WAVE header, and closes the file.
   Future<String> finalize() async {
-    if (_finalized) return filePath;
+    if (_finalized || _closing) {
+      await _writeChain;
+      return filePath;
+    }
+    _closing = true;
+    await _writeChain;
     _finalized = true;
     final raf = _raf;
     _raf = null;
     if (raf != null) {
-      await raf.setPosition(0);
-      await raf.writeFrom(buildWavHeader(_dataBytes));
-      await raf.flush();
-      await raf.close();
+      try {
+        await raf.setPosition(0);
+        await raf.writeFrom(buildWavHeader(_dataBytes));
+        await raf.flush();
+      } finally {
+        await raf.close();
+      }
     }
     return filePath;
   }

@@ -3473,9 +3473,16 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   /// What reveal by reciting can do in this edition, on this device.
   _VoiceState _voiceState() {
     if (ref.read(editionProvider).isRiwaya) return _VoiceState.edition;
-    return ref.read(tilawaModelManagerProvider).isReadyOffline
-        ? _VoiceState.available
-        : _VoiceState.needsModel;
+    final tilawa = ref.read(tilawaModelManagerProvider);
+    if (tilawa.engineType == RecitationEngineType.tilawa) {
+      return tilawa.isReadyOffline
+          ? _VoiceState.available
+          : _VoiceState.needsModel;
+    }
+    return switch (ref.read(installedRecitationModelProvider)) {
+      AsyncData(value: _?) => _VoiceState.available,
+      _ => _VoiceState.needsModel,
+    };
   }
 
   /// Reveal by reciting over the verses in scope on screen.
@@ -3563,6 +3570,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     final l = AppLocalizations.of(context);
     final digits = NumberFormatter(Localizations.localeOf(context));
     // Watched, so the bar follows the model and the pages' words.
+    ref.watch(tilawaModelManagerProvider);
     ref.watch(installedRecitationModelProvider);
     final pages = _shownPagesNow;
     final boxes = {for (final pg in pages) pg: _watchBoxes(pg)};

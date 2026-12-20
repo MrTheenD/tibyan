@@ -122,6 +122,7 @@ class TilawaRecitationEngine implements RecitationEngine {
   bool _paused = false;
   bool _active = false;
   bool _disposed = false;
+  Future<void> _pushChain = Future<void>.value();
 
   @override
   Stream<RecitationEngineEvent> get events => _events.stream;
@@ -203,21 +204,31 @@ class TilawaRecitationEngine implements RecitationEngine {
   }
 
   @override
-  Future<void> pushPcm16(Int16List samples) async {
-    if (!_active || _paused || _disposed || samples.isEmpty) return;
-    final session = _session;
-    if (session == null || session.isEnded) return;
-
+  Future<void> pushPcm16(Int16List samples) {
+    if (!_active || _paused || _disposed || samples.isEmpty) {
+      return Future<void>.value();
+    }
     final chunkAudioMs = samples.length * 1000.0 / RecitationEngine.sampleRate;
     final floats = pcm16ToFloat32(samples);
-    final sw = Stopwatch()..start();
-    await session.pushAudio(floats, sampleRate: RecitationEngine.sampleRate);
-    sw.stop();
+    final sampleCount = samples.length;
+    _pushChain = _pushChain.then((_) async {
+      if (_disposed) return;
+      final session = _session;
+      if (session == null || session.isEnded) return;
+      final sw = Stopwatch()..start();
+      await session.pushAudio(floats, sampleRate: RecitationEngine.sampleRate);
+      sw.stop();
 
-    _currentTakeSamples += samples.length;
-    final procMs = sw.elapsedMicroseconds / 1000.0;
-    final rtf = chunkAudioMs > 0 ? procMs / chunkAudioMs : 0.0;
-    _recordRtf(chunkAudioMs, procMs, rtf);
+      _currentTakeSamples += sampleCount;
+      final procMs = sw.elapsedMicroseconds / 1000.0;
+      final rtf = chunkAudioMs > 0 ? procMs / chunkAudioMs : 0.0;
+      _recordRtf(chunkAudioMs, procMs, rtf);
+    }).catchError((Object err, StackTrace st) {
+      if (!_events.isClosed && !_disposed) {
+        _events.addError(err, st);
+      }
+    });
+    return _pushChain;
   }
 
   void _recordRtf(double chunkAudioMs, double processingMs, double sampleRtf) {
@@ -288,6 +299,8 @@ class TilawaRecitationEngine implements RecitationEngine {
   }
 
   Future<void> _closeCurrentTake({required bool drain}) async {
+    // Wait for any in-flight PCM16 frames to finish queuing before draining.
+    await _pushChain;
     final baseOffset = _completedTakesMs;
     _completedTakesMs = elapsedAudioMs;
     _currentTakeSamples = 0;

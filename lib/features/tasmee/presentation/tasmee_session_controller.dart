@@ -104,6 +104,18 @@ class TasmeeSessionController extends ChangeNotifier {
   final Map<int, RecitationMistake> pronunciationMistakes =
       <int, RecitationMistake>{};
 
+  /// Latest Tilawa mistake (memorization or pronunciation) keyed by word index,
+  /// enabling tap-to-inspect + timestamped audio replay on any flagged word.
+  final Map<int, RecitationMistake> mistakesByWord =
+      <int, RecitationMistake>{};
+
+  final Map<String, RecitationMistake> _tilawaMistakesById =
+      <String, RecitationMistake>{};
+
+  /// All Tilawa mistakes recorded in this session (for Hifz Analytics persistence).
+  List<RecitationMistake> get tilawaMistakes =>
+      List.unmodifiable(_tilawaMistakesById.values);
+
   /// Word indices flagged early with `due: true` omissions.
   final Set<int> dueOmissions = <int>{};
 
@@ -222,7 +234,11 @@ class TasmeeSessionController extends ChangeNotifier {
   Future<void> load() async {
     if (usesTilawa) {
       final st = readTilawaState?.call();
-      _tilawaReady = st?.isReadyOffline ?? false;
+      var ready = st?.isReadyOffline ?? false;
+      if (ready && tilawaManager != null) {
+        ready = await tilawaManager!.verifyCacheOnDisk();
+      }
+      _tilawaReady = ready;
       _set(_tilawaReady ? TasmeePhase.ready : TasmeePhase.needsModel);
       return;
     }
@@ -320,7 +336,14 @@ class TasmeeSessionController extends ChangeNotifier {
 
   Future<void> _ensureTilawaEngine() async {
     if (_tilawaEngine != null) {
-      await _tilawaEngine!.resume();
+      if (mode == TasmeeMode.verseByVerse) {
+        final v = currentVerseFirst;
+        await _tilawaEngine!.startMemorization(
+          RecitationPassage(surah: v.surah, fromAyah: v.ayah, toAyah: v.ayah),
+        );
+      } else {
+        await _tilawaEngine!.resume();
+      }
       return;
     }
     final manager = tilawaManager!;
@@ -344,7 +367,12 @@ class TasmeeSessionController extends ChangeNotifier {
     } catch (_) {
       // Best-effort local WAV teeing; never block recitation.
     }
-    if (words.isNotEmpty && words.first.surah == words.last.surah) {
+    if (mode == TasmeeMode.verseByVerse && words.isNotEmpty) {
+      final v = currentVerseFirst;
+      await tEngine.startMemorization(
+        RecitationPassage(surah: v.surah, fromAyah: v.ayah, toAyah: v.ayah),
+      );
+    } else if (words.isNotEmpty && words.first.surah == words.last.surah) {
       await tEngine.startMemorization(
         RecitationPassage(
           surah: words.first.surah,
@@ -365,52 +393,67 @@ class TasmeeSessionController extends ChangeNotifier {
         final idx = _wordIndexByCoord[(word.surah, word.ayah, word.word)];
         if (idx != null) {
           engine.revealUpTo(idx);
-          if (engine.isComplete && _phase == TasmeePhase.listening) {
+          if (mode == TasmeeMode.verseByVerse) {
+            final indices = words.where((w) => w.verseId == currentVerseId);
+            if (_phase == TasmeePhase.listening &&
+                indices.every((w) => engine.statusOf(w.index).isSettled)) {
+              unawaited(finishVerse());
+            }
+          } else if (engine.isComplete && _phase == TasmeePhase.listening) {
             unawaited(end());
           }
           _notify();
         }
       case RecitationMistakeEvent(:final mistake):
-        final idx = _wordIndexByCoord[(
-          mistake.location.surah,
-          mistake.location.ayah,
-          mistake.location.word,
-        )];
-        if (idx != null) {
-          if (mistake.category == RecitationErrorCategory.pronunciation) {
-            if (mistake.isResolved) {
-              pronunciationMistakes.remove(idx);
-            } else if (mistake.isVisible) {
-              pronunciationMistakes[idx] = mistake;
-              if (engine.statusOf(idx) == WordStatus.hidden) {
-                engine.applyExternalStatus(idx, WordStatus.correct);
-              }
-            }
-          } else if (mistake.isResolved) {
-            dueOmissions.remove(idx);
-            engine.applyExternalStatus(idx, WordStatus.correctedAfterError);
-          } else if (mistake.due &&
-              mistake.state == RecitationMistakeState.suspected) {
-            dueOmissions.add(idx);
-            engine.applyExternalStatus(idx, WordStatus.skipped);
-            if (vibration) unawaited(HapticFeedback.mediumImpact());
-          } else if (mistake.isVisible) {
-            dueOmissions.remove(idx);
-            engine.applyExternalStatus(
-              idx,
-              mistake.errorClass == 'omitted_word' ||
-                      mistake.errorClass == 'skipped_passage'
-                  ? WordStatus.skipped
-                  : WordStatus.wrong,
-              heard: mistake.observedPhonemes,
-            );
-            if (vibration) unawaited(HapticFeedback.mediumImpact());
-          }
-          _notify();
-        }
+        _applyTilawaMistake(mistake);
       default:
         break;
     }
+  }
+
+  void _applyTilawaMistake(RecitationMistake mistake) {
+    final idx = _wordIndexByCoord[(
+      mistake.location.surah,
+      mistake.location.ayah,
+      mistake.location.word,
+    )];
+    if (idx == null) return;
+    if (mistake.isResolved) {
+      _tilawaMistakesById.remove(mistake.id);
+    } else if (mistake.isVisible) {
+      _tilawaMistakesById[mistake.id] = mistake;
+      mistakesByWord[idx] = mistake;
+    }
+    if (mistake.category == RecitationErrorCategory.pronunciation) {
+      if (mistake.isResolved) {
+        pronunciationMistakes.remove(idx);
+      } else if (mistake.isVisible) {
+        pronunciationMistakes[idx] = mistake;
+        if (engine.statusOf(idx) == WordStatus.hidden) {
+          engine.applyExternalStatus(idx, WordStatus.correct);
+        }
+      }
+    } else if (mistake.isResolved) {
+      dueOmissions.remove(idx);
+      engine.applyExternalStatus(idx, WordStatus.correctedAfterError);
+    } else if (mistake.due &&
+        mistake.state == RecitationMistakeState.suspected) {
+      dueOmissions.add(idx);
+      engine.applyExternalStatus(idx, WordStatus.skipped);
+      if (vibration) unawaited(HapticFeedback.mediumImpact());
+    } else if (mistake.isVisible) {
+      dueOmissions.remove(idx);
+      engine.applyExternalStatus(
+        idx,
+        mistake.errorClass == 'omitted_word' ||
+                mistake.errorClass == 'skipped_passage'
+            ? WordStatus.skipped
+            : WordStatus.wrong,
+        heard: mistake.observedPhonemes,
+      );
+      if (vibration) unawaited(HapticFeedback.mediumImpact());
+    }
+    _notify();
   }
 
   void _onFrame(Int16List frame) {
@@ -515,9 +558,13 @@ class TasmeeSessionController extends ChangeNotifier {
     try {
       _set(TasmeePhase.paused);
       await _stopMic();
-      await _flush();
+      if (usesTilawa) {
+        await _tilawaEngine?.pause();
+      } else {
+        await _flush();
+        _react(engine.addWords(_joiner.flush()));
+      }
       final verseId = currentVerseId;
-      _react(engine.addWords(_joiner.flush()));
       _react(engine.finishVerse(verseId));
       _showToast(verseId);
       _verse++;
@@ -548,14 +595,35 @@ class TasmeeSessionController extends ChangeNotifier {
     _notify();
   }
 
-  /// Ends the session: the words still unsure are settled.
+  /// Ends the session: drains Tilawa & finalizes WAV before settling the report.
   Future<void> end() async {
     if (_phase case TasmeePhase.finishing || TasmeePhase.finished) return;
     final wasListening = _phase == TasmeePhase.listening;
     _set(TasmeePhase.finishing);
     await _stopMic();
-    if (wasListening) await _flush();
-    engine.addWords(_joiner.flush());
+    if (usesTilawa) {
+      // Drain Tilawa & finalize WAV BEFORE marking finished so late mistakes
+      // and the finalized WAV file are available to SummarySheet & analytics.
+      final tEngine = _tilawaEngine;
+      if (tEngine != null) {
+        try {
+          final finalMistakes = await tEngine.end();
+          for (final m in finalMistakes) {
+            _applyTilawaMistake(m);
+          }
+        } catch (_) {}
+      }
+      final wav = _wavRecorder;
+      _wavRecorder = null;
+      if (wav != null) {
+        try {
+          recordedAudioPath = await wav.finalize();
+        } catch (_) {}
+      }
+    } else {
+      if (wasListening) await _flush();
+      engine.addWords(_joiner.flush());
+    }
     engine.finish();
     _toastTimer?.cancel();
     _toast = null;

@@ -30,6 +30,7 @@ import '../../prayer/presentation/adhan_preview_button.dart';
 import '../../search/semantic/meaning_providers.dart';
 import '../../tasmee/data/background_model_download.dart';
 import '../../tasmee/data/tasmee_backend.dart';
+import '../../tasmee/data/tilawa_model_manager.dart';
 import '../../tasmee/presentation/tasmee_settings_screen.dart'
     show tasmeeModelInfoProvider;
 import '../data/page_pack.dart';
@@ -734,6 +735,15 @@ class _DownloadsSectionScreenState
   }
 
   Future<void> _downloadModel() async {
+    if (ref.read(tilawaModelManagerProvider).engineType ==
+        RecitationEngineType.tilawa) {
+      try {
+        await ref.read(tilawaModelManagerProvider.notifier).ensureReady();
+      } catch (_) {
+        // Error captured in TilawaModelState.error.
+      }
+      return;
+    }
     final backend = ref.read(tasmeeBackendProvider);
     try {
       final m = await backend.fetchManifest();
@@ -1225,54 +1235,96 @@ class _CatalogBuilder extends ConsumerWidget {
         ];
 
         // ── أدوات
-        final modelBusy = model.active != null;
-        final modelHere = info?.$1 != null;
+        final tilawa = ref.watch(tilawaModelManagerProvider);
+        final useTilawa = tilawa.engineType == RecitationEngineType.tilawa;
+        final modelBusy = useTilawa ? tilawa.isDownloading : model.active != null;
+        final modelHere = useTilawa ? tilawa.isReadyOffline : info?.$1 != null;
+        final modelBytes = useTilawa
+            ? (tilawa.cachedBytes > 0
+                  ? tilawa.cachedBytes
+                  : tilawa.estimatedMb * 1024 * 1024)
+            : (info?.$2 ?? 0);
+        final modelTitle = useTilawa ? l.tilawaSectionTitle : l.tasmeeModelTitle;
         final resources = [
           _Item(
             section: DownloadsSection.resources,
             id: 'tasmee-model',
-            title: l.tasmeeModelTitle,
+            title: modelTitle,
             installed: modelHere,
-            bytes: modelHere ? info!.$2 : 0,
+            bytes: modelHere ? modelBytes : 0,
             busy: modelBusy,
-            fraction: modelBusy
-                ? _mean([
-                    for (final r in records)
-                      if (r.group == BackgroundModelDownload.kGroup) r,
-                  ])
-                : null,
-            row: (context) => modelBusy
+            fraction: useTilawa
+                ? (tilawa.isDownloading ? tilawa.progressFraction : null)
+                : (modelBusy
+                      ? _mean([
+                          for (final r in records)
+                            if (r.group == BackgroundModelDownload.kGroup) r,
+                        ])
+                      : null),
+            row: (context) => !useTilawa && modelBusy
                 ? const BackgroundDownloadsList(recitations: false)
                 : DownloadRow(
                     key: const ValueKey('downloads-tasmee-model-idle'),
                     leading: const _IconTile(Icons.mic_none),
-                    title: l.tasmeeModelTitle,
-                    fraction: modelHere ? 1 : 0,
-                    done: true,
-                    status: modelHere
-                        ? l.downloadsOnDevice(_mb(context, info!.$2))
-                        : l.downloadsAvailableShort,
+                    title: modelTitle,
+                    fraction: modelBusy
+                        ? tilawa.progressFraction
+                        : (modelHere ? 1 : 0),
+                    done: !modelBusy,
+                    status: modelBusy
+                        ? l.tilawaDownloading(
+                            tilawa.progressStage ?? 'model',
+                            digits((tilawa.progressFraction * 100).round()),
+                          )
+                        : (modelHere
+                              ? l.downloadsOnDevice(_mb(context, modelBytes))
+                              : l.downloadsAvailableShort),
                     actions: [
                       SizedBox(
                         width: 48,
                         child: Center(
-                          child: modelHere
+                          child: modelBusy
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : modelHere
                               ? DeleteDownloadButton(
                                   key: const ValueKey(
                                     'downloads-delete-tasmee-model',
                                   ),
-                                  name: l.tasmeeModelTitle,
-                                  bytes: info!.$2,
+                                  name: modelTitle,
+                                  bytes: modelBytes,
                                   onDelete: () async {
-                                    await ref
-                                        .read(tasmeeBackendProvider)
-                                        .deleteModel();
-                                    ref.invalidate(tasmeeModelInfoProvider);
+                                    if (useTilawa) {
+                                      await ref
+                                          .read(
+                                            tilawaModelManagerProvider.notifier,
+                                          )
+                                          .clearCachedModels();
+                                    } else {
+                                      await ref
+                                          .read(tasmeeBackendProvider)
+                                          .deleteModel();
+                                      ref.invalidate(tasmeeModelInfoProvider);
+                                    }
                                   },
                                 )
                               : IconButton(
                                   tooltip: l.downloadStart,
                                   onPressed: () async {
+                                    if (useTilawa) {
+                                      try {
+                                        await ref
+                                            .read(
+                                              tilawaModelManagerProvider
+                                                  .notifier,
+                                            )
+                                            .ensureReady();
+                                      } catch (_) {}
+                                      return;
+                                    }
                                     final backend = ref.read(
                                       tasmeeBackendProvider,
                                     );

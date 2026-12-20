@@ -341,6 +341,46 @@ class TilawaModelManager extends Notifier<TilawaModelState> {
     }
   }
 
+  /// Verifies that the native Tilawa cache directory still exists on disk when
+  /// preferences claim a model is installed (handles user clearing app cache).
+  Future<bool> verifyCacheOnDisk() async {
+    if (!state.isReadyOffline) return false;
+    if (kIsWeb || !Platform.isAndroid) return true;
+    try {
+      final support = await getApplicationSupportDirectory();
+      final tilawaDir = Directory(
+        p.join(support.parent.path, 'no_backup', 'tilawa'),
+      );
+      if (await tilawaDir.exists()) {
+        var hasFiles = false;
+        await for (final entity in tilawaDir.list(
+          recursive: true,
+          followLinks: false,
+        )) {
+          if (entity is File && await entity.length() > 1024) {
+            hasFiles = true;
+            break;
+          }
+        }
+        if (hasFiles) return true;
+      }
+      // Directory was wiped externally — reset stale metadata.
+      await _prefs.remove(_kInstalledModelId);
+      await _prefs.remove(_kInstalledTier);
+      await _prefs.remove(_kInstalledSha256);
+      await _prefs.remove(_kCachedBytes);
+      state = state.copyWith(
+        installedModelId: () => null,
+        installedTier: () => null,
+        installedSha256: () => null,
+        cachedBytes: 0,
+      );
+      return false;
+    } catch (_) {
+      return state.isReadyOffline;
+    }
+  }
+
   /// Deletes cached Tilawa model files from disk (Android `noBackupFilesDir/tilawa`)
   /// and resets stored metadata.
   Future<void> clearCachedModels() async {

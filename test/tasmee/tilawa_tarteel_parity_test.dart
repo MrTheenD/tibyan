@@ -241,6 +241,26 @@ void main() {
         await tmp.delete(recursive: true);
       }
     });
+    test(
+      'concurrent unawaited writePcm16 calls serialize cleanly before finalize',
+      () async {
+        final tmp = await Directory.systemTemp.createTemp('tilawa_wav_race_');
+        addTearDown(() => tmp.delete(recursive: true));
+
+        final recorder = await SessionWavRecorder.create(directory: tmp);
+        final frame = Int16List.fromList(List<int>.filled(512, 1000));
+        // Fire 50 concurrent writes without awaiting each one (simulating 32 ms mic frames).
+        for (var i = 0; i < 50; i++) {
+          recorder.writePcm16(frame);
+        }
+        final wavPath = await recorder.finalize();
+        final bytes = await File(wavPath).readAsBytes();
+        // 44-byte header + 50 * 512 samples * 2 bytes/sample = 51244 bytes.
+        expect(bytes.length, 44 + 50 * 512 * 2);
+        expect(String.fromCharCodes(bytes.sublist(0, 4)), 'RIFF');
+        expect(String.fromCharCodes(bytes.sublist(8, 12)), 'WAVE');
+      },
+    );
   });
 
   group('HifzAnalyticsCalculator Streaks & Badges', () {

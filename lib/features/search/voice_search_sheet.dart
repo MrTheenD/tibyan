@@ -51,6 +51,7 @@ class _VoiceSearchSheetState extends ConsumerState<VoiceSearchSheet> {
   StreamSubscription<RecitationEngineEvent>? _sub;
 
   bool _listening = false;
+  bool _micDenied = false;
   bool _autoJump = false;
   String? _error;
   VoiceSearchMatch? _match;
@@ -63,7 +64,15 @@ class _VoiceSearchSheetState extends ConsumerState<VoiceSearchSheet> {
   }
 
   Future<void> _startListening() async {
+    if (mounted) {
+      setState(() {
+        _error = null;
+        _micDenied = false;
+      });
+    }
     try {
+      await _sub?.cancel();
+      await _engine?.dispose();
       final modelState = ref.read(tilawaModelManagerProvider);
       final manager = ref.read(tilawaModelManagerProvider.notifier);
       final engine = TilawaRecitationEngine(
@@ -81,6 +90,13 @@ class _VoiceSearchSheetState extends ConsumerState<VoiceSearchSheet> {
         onFrame: _onFrame,
       );
       if (mounted) setState(() => _listening = true);
+    } on MicrophonePermissionDenied {
+      if (mounted) {
+        setState(() {
+          _listening = false;
+          _micDenied = true;
+        });
+      }
     } catch (e) {
       _onError(e);
     }
@@ -141,6 +157,7 @@ class _VoiceSearchSheetState extends ConsumerState<VoiceSearchSheet> {
   Widget build(BuildContext context) {
     final t = context.tokens.colors;
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final modelState = ref.watch(tilawaModelManagerProvider);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
@@ -197,11 +214,47 @@ class _VoiceSearchSheetState extends ConsumerState<VoiceSearchSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            if (_error != null)
+            if (modelState.isDownloading) ...[
+              LinearProgressIndicator(
+                value: modelState.progressFraction > 0
+                    ? modelState.progressFraction
+                    : null,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isAr
+                    ? 'جارٍ تحميل محرك تلاوة (~${modelState.estimatedMb} م.ب)... ${(modelState.progressFraction * 100).round()}%'
+                    : 'Downloading Tilawa (~${modelState.estimatedMb} MB)... ${(modelState.progressFraction * 100).round()}%',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: t.muted, fontSize: 13),
+              ),
+            ] else if (_micDenied) ...[
+              Text(
+                isAr
+                    ? 'يرجى منح إذن الميكروفون لاستخدام البحث الصوتي.'
+                    : 'Please grant microphone permission to use voice search.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: _startListening,
+                icon: const Icon(Icons.refresh),
+                label: Text(isAr ? 'إعادة المحاولة' : 'Retry'),
+              ),
+            ] else if (_error != null) ...[
               Text(
                 _error!,
+                textAlign: TextAlign.center,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
-              )
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: _startListening,
+                icon: const Icon(Icons.refresh),
+                label: Text(isAr ? 'إعادة المحاولة' : 'Retry'),
+              ),
+            ]
             else if (_match != null) ...[
               Card(
                 child: Padding(

@@ -55,6 +55,7 @@ class TasmeePage extends ConsumerWidget {
     required this.page,
     required this.words,
     required this.state,
+    this.onWordTap,
   });
 
   final int page;
@@ -62,6 +63,9 @@ class TasmeePage extends ConsumerWidget {
   /// The session's words printed on [page], in order.
   final List<ExpectedWord> words;
   final TasmeePageState state;
+
+  /// Invoked when the reader taps a revealed/flagged word on the page.
+  final ValueChanged<ExpectedWord>? onWordTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -154,6 +158,20 @@ class TasmeePage extends ConsumerWidget {
       onVerseLongPress: (_) {},
       onMarkerTap: (_) {},
       onHandleDrag: (_, _) {},
+      onPick: onWordTap == null || boxes == null
+          ? null
+          : (point, _) {
+              for (final w in words) {
+                final rects = boxes[(w.surah, w.ayah, w.word)];
+                if (rects == null || rects.isEmpty) continue;
+                for (final r in rects) {
+                  if (r.inflate(4).contains(point)) {
+                    onWordTap!(w);
+                    return;
+                  }
+                }
+              }
+            },
       hidden: hidden,
       hiddenWords: hiddenWords,
       revealedWords: revealedWords,

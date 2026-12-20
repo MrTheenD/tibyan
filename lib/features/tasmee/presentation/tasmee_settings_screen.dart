@@ -519,8 +519,16 @@ class _TilawaModelManagerCard extends ConsumerWidget {
           ),
           const Divider(height: 1),
           ListTile(
-            leading: const Icon(Icons.download),
-            title: Text(l.tilawaDownloadModel),
+            leading: Icon(
+              state.isReadyOffline ? Icons.verified_outlined : Icons.download,
+            ),
+            title: Text(
+              state.isReadyOffline
+                  ? (Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'التحقق من النموذج المحلي'
+                        : 'Verify / Reload Offline Model')
+                  : l.tilawaDownloadModel,
+            ),
             enabled: !state.isDownloading,
             onTap: () async {
               try {
