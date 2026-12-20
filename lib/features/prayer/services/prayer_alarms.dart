@@ -39,6 +39,15 @@ String adhanPrayerName(
   required bool friday,
 }) => p == PrayerKind.dhuhr && friday ? l.prayerJumuah : prayerName(l, p);
 
+/// A prayer's name on its own day and time: the noon time on Friday is
+/// «الجمعة»; every other is [prayerName].
+String dayPrayerName(
+  AppLocalizations l,
+  PrayerKind p,
+  DateTime at,
+  PrayerPlace? place,
+) => adhanPrayerName(l, p, friday: isFridayAt(at, place));
+
 /// Whether [at] is a Friday at the place (this device's day when no place).
 bool isFridayAt(DateTime at, PrayerPlace? place) {
   final day = place == null

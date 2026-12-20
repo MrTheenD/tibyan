@@ -16,7 +16,7 @@ import '../prayer/presentation/prayer_times_screen.dart'
     show prayerTimesLocation;
 import '../prayer/prayer_providers.dart';
 import '../prayer/services/prayer_alarms.dart'
-    show formatPrayerTime, prayerName;
+    show dayPrayerName, formatPrayerTime;
 
 /// The colours of the sky before [p] (top, middle, horizon).
 List<Color> skyColors(PrayerKind p) => switch (p) {
@@ -94,7 +94,7 @@ class _NextPrayerCardState extends ConsumerState<NextPrayerCard> {
     final w = prayerWindow(place, now, s);
     final digits = NumberFormatter(Localizations.localeOf(context));
     final arabic = l.localeName == 'ar';
-    final name = prayerName(l, w.next);
+    final name = dayPrayerName(l, w.next, w.nextAt, place);
     // The time and its «ص/م» stay together (no-break space).
     String time(DateTime t) =>
         formatPrayerTime(l, t, place).replaceAll(' ', '\u00A0');
@@ -210,7 +210,7 @@ class _NextPrayerCardState extends ConsumerState<NextPrayerCard> {
                         spacing: 12,
                         children: [
                           Text(
-                            '${prayerName(l, w.previous)} ${time(w.previousAt)}',
+                            '${dayPrayerName(l, w.previous, w.previousAt, place)} ${time(w.previousAt)}',
                             style: small,
                           ),
                           Text('$name $adhan', style: small),

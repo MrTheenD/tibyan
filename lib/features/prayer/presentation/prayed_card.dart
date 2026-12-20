@@ -16,7 +16,7 @@ import '../data/prayer_log_repository.dart';
 import '../domain/prayed_prompt.dart';
 import '../domain/prayer_settings.dart';
 import '../prayer_providers.dart' show iqamaProvider, prayerSettingsProvider;
-import '../services/prayer_alarms.dart' show prayerName;
+import '../services/prayer_alarms.dart' show dayPrayerName;
 
 /// The clock «هل صليت؟» reads (tests move it).
 final prayedPromptClockProvider = Provider<DateTime Function()>(
@@ -160,7 +160,12 @@ class PrayedAskCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final prayer = prayerName(l, ask.prayer);
+    final prayer = dayPrayerName(
+      l,
+      ask.prayer,
+      ask.at,
+      ref.read(prayerSettingsProvider).place,
+    );
     final night =
         ask.prayer == PrayerKind.isha || ask.prayer == PrayerKind.fajr;
     return Semantics(
@@ -531,7 +536,12 @@ class PrayedAskBar extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final look = context.look;
     final ask = asks.first;
-    final prayer = prayerName(l, ask.prayer);
+    final prayer = dayPrayerName(
+      l,
+      ask.prayer,
+      ask.at,
+      ref.read(prayerSettingsProvider).place,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: DecoratedBox(

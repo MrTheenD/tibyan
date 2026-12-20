@@ -11,7 +11,7 @@ import '../domain/iqama.dart';
 import '../domain/prayed_ask.dart';
 import '../domain/prayer_plan.dart';
 import '../domain/prayer_settings.dart';
-import 'prayer_alarms.dart' show prayerName;
+import 'prayer_alarms.dart' show dayPrayerName;
 import 'prayer_native.dart';
 
 /// The Apple category of «هل صليت؟» (its «نعم، صليت» action).
@@ -95,6 +95,7 @@ class PrayedAsks {
     IqamaDelays iqama,
     AppLocalizations l, {
     DateTime? now,
+    PrayerPlace? place,
   }) async {
     final asks = planPrayedAsks(plan, iqama, now ?? DateTime.now());
     if (_android) {
@@ -105,7 +106,7 @@ class PrayedAsks {
             'at': a.at.millisecondsSinceEpoch,
             'day': a.day,
             'prayer': a.prayer.name,
-            'title': l.prayedAskTitle(prayerName(l, a.prayer)),
+            'title': l.prayedAskTitle(dayPrayerName(l, a.prayer, a.at, place)),
             'body': l.prayedAskBody,
             'yes': l.prayedAskYes,
             'channel': l.prayedAskChannel,
@@ -144,7 +145,7 @@ class PrayedAsks {
             ),
           ),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          title: l.prayedAskTitle(prayerName(l, a.prayer)),
+          title: l.prayedAskTitle(dayPrayerName(l, a.prayer, a.at, place)),
           body: l.prayedAskBody,
           payload: prayedAskPayload(prayer: a.prayer, day: a.day, file: file),
         );

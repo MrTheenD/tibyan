@@ -80,6 +80,18 @@ void main() {
     expect(alertTexts(ar, dhuhr, cairo).title, 'حان الآن موعد أذان الظهر');
   });
 
+  test(
+    'a time on its own day: Friday noon is الجمعة, the rest keep their names',
+    () {
+      final friday = DateTime.utc(2026, 11, 20, 11, 50);
+      final thursday = DateTime.utc(2026, 11, 19, 11, 50);
+      expect(dayPrayerName(ar, PrayerKind.dhuhr, friday, cairo), 'الجمعة');
+      expect(dayPrayerName(ar, PrayerKind.dhuhr, thursday, cairo), 'الظهر');
+      expect(dayPrayerName(ar, PrayerKind.asr, friday, cairo), 'العصر');
+      expect(dayPrayerName(en, PrayerKind.dhuhr, friday, cairo), "Jumu'ah");
+    },
+  );
+
   test('times read in the place\'s zone, Arabic digits in Arabic', () {
     expect(formatPrayerTime(ar, maghrib, cairo), '٤:٥٩ م');
     expect(formatPrayerTime(en, maghrib, cairo), '4:59 PM');
