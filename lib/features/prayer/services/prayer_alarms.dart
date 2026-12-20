@@ -483,7 +483,7 @@ class PrayerAlarms {
             payload: 'tibyan://prayer',
             volume: s.forPrayer(c.prayer).adhanVolume,
             stopLabel: l.adhanStop,
-            playLabel: l.adhanPlay,
+            playLabel: l.salawatPlay,
             inUse: s.inUse.name,
             quiet: true,
             salawatCueFor: c.adhanAt,

@@ -116,8 +116,17 @@ class AdhanDownloads implements DownloadHandler {
       return _localPhotos[slug] ??= fileOf(slug, 'photo.jpg');
     }
     _localPhotos.removeWhere((k, _) => k == slug);
+    final failedAt = _photoFailedAt[slug];
+    if (failedAt != null &&
+        DateTime.now().difference(failedAt) > const Duration(minutes: 1)) {
+      _photoFailedAt.remove(slug);
+      _cachedPhotos.remove(slug);
+    }
     return _cachedPhotos[slug] ??= _cachedPhoto(slug);
   }
+
+  /// When a photo last failed to load (offline, a server error).
+  final _photoFailedAt = <String, DateTime>{};
 
   Future<File?> _cachedPhoto(String slug) async {
     try {
@@ -134,7 +143,10 @@ class AdhanDownloads implements DownloadHandler {
       await tmp.rename(file.path);
       return file;
     } catch (_) {
-      _cachedPhotos.removeWhere((k, _) => k == slug);
+      // Asked again a minute later, not on every rebuild: a download's
+      // progress rebuilds the rows many times a second, and each new
+      // request flashed the placeholder.
+      _photoFailedAt[slug] = DateTime.now();
       return null;
     }
   }

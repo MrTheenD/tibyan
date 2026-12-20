@@ -10082,6 +10082,18 @@ abstract class AppLocalizations {
   /// **'اختر المؤذن، واستمع للمعاينة قبل التحميل. يُحمَّل كل أذان مرة واحدة ويعمل بعدها دون اتصال.'**
   String get adhanLibraryIntro;
 
+  /// No description provided for @adhkarLibraryIntro.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر الشيخ الذي تسمع منه الصلاة على النبي مع الأذان وفي التذكير، واستمع للمعاينة قبل التحميل.'**
+  String get adhkarLibraryIntro;
+
+  /// No description provided for @salawatTestMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تُحمَّل الصلاة على النبي بعد، ويجري تحميلها الآن؛ يعمل هذا الاختبار بدونها.'**
+  String get salawatTestMissing;
+
   /// No description provided for @adhanLicense.
   ///
   /// In ar, this message translates to:
@@ -10932,6 +10944,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الصلاة على النبي — محمد صديق المنشاوي'**
   String get salawatAudioName;
+
+  /// No description provided for @salawatPlay.
+  ///
+  /// In ar, this message translates to:
+  /// **'تشغيل الصلاة على النبي'**
+  String get salawatPlay;
 
   /// No description provided for @salawatNoticeTitle.
   ///

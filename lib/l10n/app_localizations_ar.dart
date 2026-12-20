@@ -6040,6 +6040,14 @@ class AppLocalizationsAr extends AppLocalizations {
       'اختر المؤذن، واستمع للمعاينة قبل التحميل. يُحمَّل كل أذان مرة واحدة ويعمل بعدها دون اتصال.';
 
   @override
+  String get adhkarLibraryIntro =>
+      'اختر الشيخ الذي تسمع منه الصلاة على النبي مع الأذان وفي التذكير، واستمع للمعاينة قبل التحميل.';
+
+  @override
+  String get salawatTestMissing =>
+      'لم تُحمَّل الصلاة على النبي بعد، ويجري تحميلها الآن؛ يعمل هذا الاختبار بدونها.';
+
+  @override
   String adhanLicense(String license) {
     return 'تحت رخصة المشاع الإبداعي $license';
   }
@@ -6556,6 +6564,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get salawatAudioName => 'الصلاة على النبي — محمد صديق المنشاوي';
+
+  @override
+  String get salawatPlay => 'تشغيل الصلاة على النبي';
 
   @override
   String get salawatNoticeTitle => 'الصلاة على النبي';

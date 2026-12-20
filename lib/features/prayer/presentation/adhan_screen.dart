@@ -19,6 +19,7 @@ import 'adhan_portrait.dart';
 import 'adhan_scene.dart';
 import 'prayer_times_screen.dart' show prayerTimesLocation;
 import 'prayer_widgets.dart';
+import 'salawat_reciter_tile.dart' show salawatReciterName;
 
 export 'adhan_scene.dart' show AdhanScene, AdhanBackdrop;
 
@@ -118,16 +119,24 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
     // The scene leaves even if the platform side fails to answer.
     try {
       if (stopAudio) await native.stop().timeout(const Duration(seconds: 2));
+    } catch (_) {}
+    // The scene goes first, then the lock screen: leaving it first sent
+    // the app to the background with the scene still open, and reopening
+    // the app showed it again, with a button that no longer answered.
+    if (mounted) {
+      final nav = Navigator.of(context);
+      final router = GoRouter.maybeOf(context);
+      if (nav.canPop()) {
+        nav.pop();
+      } else if (router != null) {
+        await openOverHome(router, prayerTimesLocation);
+      }
+    }
+    try {
       await native.leaveLockScreen().timeout(const Duration(seconds: 2));
     } catch (_) {}
-    if (!mounted) return;
-    final nav = Navigator.of(context);
-    final router = GoRouter.maybeOf(context);
-    if (nav.canPop()) {
-      nav.pop();
-    } else if (router != null) {
-      await openOverHome(router, prayerTimesLocation);
-    }
+    // Still here (the route could not leave): the button works again.
+    _closing = false;
   }
 
   /// The adhan the screen follows is on Android, played by the service
@@ -165,6 +174,14 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
     unawaited(ref.read(prayerNativeProvider).syncPlayingPart());
     _playing = ref.read(prayerNativeProvider).playing..addListener(_onPlaying);
     _heard = _playing!.value;
+    // Opened again (the lock screen's link) after the reader stopped it,
+    // with nothing playing: the scene does not come back.
+    final stopped = ref.read(prayerNativeProvider);
+    if (!widget.test && !stopped.playing.value && stopped.stoppedRecently) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(_close(stopAudio: false)),
+      );
+    }
     final at = widget.at;
     if (at != null) {
       final late = DateTime.now().difference(at);
@@ -235,7 +252,10 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
     final part = _currentPart(s);
     return switch (part?.kind) {
       AdhanPartKind.dua => l.adhanVoiceShaarawy,
-      AdhanPartKind.salawat => l.adhanVoiceMinshawi,
+      // The reciter the reader chose (Minshawi by default).
+      AdhanPartKind.salawat => l.adhanByMuezzin(
+        salawatReciterName(l, s.salawatReciter, arabic),
+      ),
       _ => l.adhanByMuezzin(
         muezzinOf(part?.slug ?? _resolvedSlug(s)).name(arabic),
       ),

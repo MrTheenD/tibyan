@@ -271,17 +271,16 @@ class _HubState extends State<_Hub> {
                         height: 1.6,
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: () {
-                        if (context.canPop()) {
-                          context.pop();
-                        } else {
-                          context.go('/mushaf');
-                        }
-                      },
-                      child: Text(l.doneLabel),
-                    ),
+                    // «تم» only where there is no back button (the first
+                    // run opens the center on its own); elsewhere the app
+                    // bar's back is the way out.
+                    if (!Navigator.canPop(context)) ...[
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: () => context.go('/mushaf'),
+                        child: Text(l.doneLabel),
+                      ),
+                    ],
                   ],
                 ),
               ),

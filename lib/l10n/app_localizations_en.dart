@@ -5959,6 +5959,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose a muezzin and listen before downloading. Each adhan downloads once and then works offline.';
 
   @override
+  String get adhkarLibraryIntro =>
+      'Choose the sheikh whose salawat you hear with the adhan and in the reminder. Listen before downloading.';
+
+  @override
+  String get salawatTestMissing =>
+      'The salawat is not downloaded yet and is downloading now; this test runs without it.';
+
+  @override
   String adhanLicense(String license) {
     return 'Under a Creative Commons licence, $license';
   }
@@ -6477,6 +6485,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get salawatAudioName =>
       'Salawat on the Prophet — Muhammad Siddiq al-Minshawi';
+
+  @override
+  String get salawatPlay => 'Play the salawat';
 
   @override
   String get salawatNoticeTitle => 'Salawat on the Prophet';

@@ -68,7 +68,7 @@ List<NativeAdhan> salawatNatives(
         payload: salawatPayload,
         volume: prayer.adhanVolume,
         stopLabel: l.adhanStop,
-        playLabel: l.adhanPlay,
+        playLabel: l.salawatPlay,
         inUse: prayer.inUse.name,
         quiet: true,
       ),
