@@ -19,10 +19,11 @@ class TasmeeFeedback {
   bool _loaded = false;
   bool _disposed = false;
 
-  /// Preloads the bundled error sound without requesting OS audio focus so
-  /// Android microphone capture is never interrupted or ducked.
+  /// Preloads the fallback player on non-Android platforms (Android preloads
+  /// `R.raw.tasmee_error` directly in native `SoundPool`).
   Future<void> warmUp() async {
     if (_disposed || _loaded) return;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) return;
     try {
       final p = _player ??= AudioPlayer(
         handleInterruptions: false,
@@ -77,6 +78,14 @@ class TasmeeFeedback {
 
   Future<void> _playErrorSound() async {
     if (_disposed) return;
+    try {
+      await _channel.invokeMethod<void>('playErrorSound');
+      return;
+    } on MissingPluginException {
+      // Fall through to just_audio on non-Android platforms.
+    } catch (e) {
+      if (kDebugMode) debugPrint('TasmeeFeedback native play failed: $e');
+    }
     try {
       if (!_loaded) await warmUp();
       final p = _player;

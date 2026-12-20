@@ -4,7 +4,10 @@ import android.Manifest
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
 import android.media.AudioManager
+import android.media.MediaPlayer
+import android.media.SoundPool
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -27,6 +30,9 @@ class MainActivity : AudioServiceActivity() {
     private var pendingSave: Pair<List<String>, MethodChannel.Result>? = null
     private var tasbih: TasbihNative? = null
     private var prayer: PrayerNative? = null
+    private var tasmeeSoundPool: SoundPool? = null
+    private var tasmeeErrorSoundId: Int = 0
+    private var tasmeeErrorSoundLoaded: Boolean = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -72,7 +78,27 @@ class MainActivity : AudioServiceActivity() {
                 }
                 saveAll(paths, result)
             }
-        // Tasmee intense mistake / correction haptics (2x intense on word mistake, 1x on correction).
+        // Tasmee intense mistake / correction haptics + zero-latency SoundPool error SFX
+        // (bypasses just_audio_background MediaItem requirement & never steals mic audio focus).
+        tasmeeSoundPool?.release()
+        tasmeeErrorSoundLoaded = false
+        val sp = SoundPool.Builder()
+            .setMaxStreams(2)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            )
+            .build()
+        sp.setOnLoadCompleteListener { _, sampleId, status ->
+            if (sampleId == tasmeeErrorSoundId && status == 0) {
+                tasmeeErrorSoundLoaded = true
+            }
+        }
+        tasmeeErrorSoundId = sp.load(applicationContext, R.raw.tasmee_error, 1)
+        tasmeeSoundPool = sp
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.tibyan/tasmee_feedback")
             .setMethodCallHandler { call, result ->
                 val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -96,6 +122,24 @@ class MainActivity : AudioServiceActivity() {
                                 @Suppress("DEPRECATION")
                                 vibrator.vibrate(longArrayOf(0L, 120L, 90L, 120L), -1)
                             }
+                        }
+                        result.success(null)
+                    }
+                    "playErrorSound" -> {
+                        val pool = tasmeeSoundPool
+                        if (pool != null && tasmeeErrorSoundLoaded && tasmeeErrorSoundId != 0) {
+                            pool.play(tasmeeErrorSoundId, 1.0f, 1.0f, 1, 0, 1.0f)
+                        } else {
+                            // Fallback if SoundPool is still decoding on first instant mistake.
+                            try {
+                                val mp = MediaPlayer.create(applicationContext, R.raw.tasmee_error)
+                                mp?.setOnCompletionListener { it.release() }
+                                mp?.setOnErrorListener { player, _, _ ->
+                                    player.release()
+                                    true
+                                }
+                                mp?.start()
+                            } catch (_: Throwable) {}
                         }
                         result.success(null)
                     }
@@ -187,6 +231,9 @@ class MainActivity : AudioServiceActivity() {
         WatchBridge.onPending = null
         tasbih?.dispose()
         tasbih = null
+        tasmeeSoundPool?.release()
+        tasmeeSoundPool = null
+        tasmeeErrorSoundLoaded = false
         super.onDestroy()
     }
 
