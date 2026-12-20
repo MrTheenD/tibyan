@@ -3,7 +3,7 @@ import 'dart:convert';
 import '../../../l10n/app_localizations.dart';
 import '../domain/prayer_calc.dart';
 import '../domain/prayer_settings.dart';
-import 'prayer_alarms.dart' show formatPrayerTime, prayerName;
+import 'prayer_alarms.dart' show dayPrayerName, formatPrayerTime;
 
 /// How many days of prayer times the widget is given: it picks the next
 /// prayer by the clock, so it keeps going while the app stays closed.
@@ -45,7 +45,7 @@ Map<String, String> prayerWidgetEntries(
       for (final p in obligatoryPrayers)
         {
           'k': p.name,
-          'n': prayerName(l, p),
+          'n': dayPrayerName(l, p, day[p], place),
           't': day[p].millisecondsSinceEpoch,
           's': formatPrayerTime(l, day[p], place),
         },

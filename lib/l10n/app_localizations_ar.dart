@@ -6548,11 +6548,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get salawatTitle => 'تذكير «الصلاة على النبي»';
+  String get salawatTitle => 'تكرار «الصلاة على النبي»';
 
   @override
   String get salawatNote =>
-      'يشغّل تسجيل الشيخ محمد صديق المنشاوي على فترات تختارها';
+      'يشغّل الصلاة على النبي بالمقرئ الذي تختاره، على الفترات التي تحددها';
 
   @override
   String get salawatAudioName => 'الصلاة على النبي — محمد صديق المنشاوي';

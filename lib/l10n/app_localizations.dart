@@ -10918,13 +10918,13 @@ abstract class AppLocalizations {
   /// No description provided for @salawatTitle.
   ///
   /// In ar, this message translates to:
-  /// **'تذكير «الصلاة على النبي»'**
+  /// **'تكرار «الصلاة على النبي»'**
   String get salawatTitle;
 
   /// No description provided for @salawatNote.
   ///
   /// In ar, this message translates to:
-  /// **'يشغّل تسجيل الشيخ محمد صديق المنشاوي على فترات تختارها'**
+  /// **'يشغّل الصلاة على النبي بالمقرئ الذي تختاره، على الفترات التي تحددها'**
   String get salawatNote;
 
   /// No description provided for @salawatAudioName.

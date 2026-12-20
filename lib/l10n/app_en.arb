@@ -2466,8 +2466,8 @@
       }
     }
   },
-  "salawatTitle": "«Salawat on the Prophet» reminder",
-  "salawatNote": "Plays Sheikh Muhammad Siddiq al-Minshawi's recording at the intervals you choose",
+  "salawatTitle": "Repeated «Salawat on the Prophet»",
+  "salawatNote": "Plays Salawat on the Prophet in the reciter you choose, at the intervals you set",
   "salawatAudioName": "Salawat on the Prophet — Muhammad Siddiq al-Minshawi",
   "salawatNoticeTitle": "Salawat on the Prophet",
   "salawatEvery": "Repeat every",

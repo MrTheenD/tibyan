@@ -337,7 +337,12 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
                                 child: Text(
                                   l
                                       .adhanMissedEarlier(
-                                        prayerName(l, widget.missed!),
+                                        dayPrayerName(
+                                          l,
+                                          widget.missed!,
+                                          widget.missedAt ?? DateTime.now(),
+                                          place,
+                                        ),
                                         widget.missedAt != null && place != null
                                             ? formatPrayerTime(
                                                 l,

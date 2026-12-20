@@ -189,7 +189,13 @@ class PrayerRuntime {
         );
         await _c
             .read(prayedAsksProvider)
-            .sync(askPlan, _c.read(iqamaProvider), _l, now: now);
+            .sync(
+              askPlan,
+              _c.read(iqamaProvider),
+              _l,
+              now: now,
+              place: _c.read(prayerSettingsProvider).place,
+            );
       } catch (e) {
         debugPrint('prayer alerts: $e');
       }
