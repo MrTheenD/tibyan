@@ -124,6 +124,26 @@ class TilawaRecitationEngine implements RecitationEngine {
   bool _disposed = false;
   Future<void> _pushChain = Future<void>.value();
 
+  /// Bumped whenever a take is abandoned without draining (resync,
+  /// dispose, restart): events and queued audio frames stamped with an
+  /// older generation are dropped, so nothing from a take the reader has
+  /// jumped away from can reach listeners or the next take.
+  int _generation = 0;
+
+  /// True while [resync] is swapping takes; audio pushed meanwhile is
+  /// the far-ahead recitation and is dropped, never replayed.
+  bool _resyncing = false;
+
+  /// Serializes start/pause/resume/resync/end/dispose so a pause or end
+  /// requested mid-resync runs after the swap instead of racing it.
+  Future<void> _lifecycle = Future<void>.value();
+
+  Future<T> _serialized<T>(Future<T> Function() op) {
+    final result = _lifecycle.then((_) => op());
+    _lifecycle = result.then((_) {}, onError: (Object _) {});
+    return result;
+  }
+
   @override
   Stream<RecitationEngineEvent> get events => _events.stream;
 
@@ -141,27 +161,64 @@ class TilawaRecitationEngine implements RecitationEngine {
   bool get isActive => _active;
 
   @override
-  Future<void> startMemorization(RecitationPassage passage) async {
-    _mode = RecitationSessionMode.memorization;
+  Future<void> startMemorization(RecitationPassage passage) =>
+      _serialized(() => _start(passage));
+
+  @override
+  Future<void> startFollowAlong() => _serialized(() => _start(null));
+
+  Future<void> _start(RecitationPassage? passage) async {
+    // A fresh session replaces any take still open (verse by verse
+    // restarts per verse): close it without draining so its subscription
+    // and pending events cannot leak into the new session.
+    await _closeCurrentTake(drain: false);
+    _mode = passage == null
+        ? RecitationSessionMode.followAlong
+        : RecitationSessionMode.memorization;
     _passage = passage;
     _completedTakesMs = 0;
     _currentTakeSamples = 0;
     _mistakesById.clear();
+    _lastConfirmedWord = null;
     await _openTake(passage);
   }
 
-  @override
-  Future<void> startFollowAlong() async {
-    _mode = RecitationSessionMode.followAlong;
-    _passage = null;
-    _completedTakesMs = 0;
-    _currentTakeSamples = 0;
-    _mistakesById.clear();
-    await _openTake(null);
-  }
+  /// Restarts the take at [passage] (null: free recitation) without
+  /// ending the logical session.
+  ///
+  /// Used when the reader jumped beyond the follow window: the SDK has
+  /// internally followed them to the far passage, so merely ignoring
+  /// its events would leave it desynced when they return to the cursor.
+  /// The current take is closed WITHOUT draining — its pending events
+  /// belong to the far recitation and must never reach listeners — and
+  /// a new take opens scoped from the cursor. Recorded mistakes and
+  /// elapsed-audio accounting are preserved; [_lastConfirmedWord] is
+  /// forgotten so a later [resume] cannot restart from the far ayah.
+  /// Audio pushed while the swap is in flight is dropped.
+  Future<void> resync({RecitationPassage? passage}) => _serialized(() async {
+    if (_disposed || !_active || _paused) return;
+    _resyncing = true;
+    try {
+      await _closeCurrentTake(drain: false);
+      _mode = passage == null
+          ? RecitationSessionMode.followAlong
+          : RecitationSessionMode.memorization;
+      _passage = passage;
+      _lastConfirmedWord = null;
+      await _openTake(passage);
+    } catch (_) {
+      _active = false;
+      rethrow;
+    } finally {
+      _resyncing = false;
+    }
+  });
 
   Future<void> _openTake(RecitationPassage? passage) async {
     if (_disposed) throw StateError('TilawaRecitationEngine is disposed');
+    // Never overwrite a live take: its subscription would keep feeding
+    // events from the abandoned session into this one.
+    if (_session != null) await _closeCurrentTake(drain: false);
     _tilawa ??= await _loadTilawa();
     final policy = _modelState.toSessionPolicy();
     final session = passage != null
@@ -180,10 +237,15 @@ class TilawaRecitationEngine implements RecitationEngine {
     _paused = false;
     _currentTakeSamples = 0;
 
+    final generation = _generation;
     final baseOffset = _completedTakesMs;
     _sub = session.events.listen(
-      (event) => _handleTilawaEvent(event, baseOffset),
+      (event) {
+        if (generation != _generation) return;
+        _handleTilawaEvent(event, baseOffset);
+      },
       onError: (Object err, StackTrace st) {
+        if (generation != _generation) return;
         if (!_events.isClosed) _events.addError(err, st);
       },
     );
@@ -209,10 +271,23 @@ class TilawaRecitationEngine implements RecitationEngine {
       return Future<void>.value();
     }
     final chunkAudioMs = samples.length * 1000.0 / RecitationEngine.sampleRate;
+    if (_resyncing) {
+      // Far-ahead audio heard while the take is being swapped: drop it
+      // (counted in the elapsed timeline, never fed to either take).
+      _completedTakesMs += chunkAudioMs.round();
+      return Future<void>.value();
+    }
     final floats = pcm16ToFloat32(samples);
     final sampleCount = samples.length;
+    final generation = _generation;
     _pushChain = _pushChain.then((_) async {
       if (_disposed) return;
+      if (generation != _generation) {
+        // Queued before a resync/restart abandoned its take: drop it
+        // rather than replaying far-ahead audio into the new take.
+        _completedTakesMs += chunkAudioMs.round();
+        return;
+      }
       final session = _session;
       if (session == null || session.isEnded) return;
       final sw = Stopwatch()..start();
@@ -260,16 +335,16 @@ class TilawaRecitationEngine implements RecitationEngine {
   }
 
   @override
-  Future<void> pause() async {
+  Future<void> pause() => _serialized(() async {
     if (!_active || _paused || _disposed) return;
     _paused = true;
     // End the current single-take Tilawa session cleanly so open mistakes settle
     // and resume() can start a seamless continuation take from the last word.
     await _closeCurrentTake(drain: true);
-  }
+  });
 
   @override
-  Future<void> resume() async {
+  Future<void> resume() => _serialized(() async {
     if (!_active || !_paused || _disposed) return;
     RecitationPassage? nextPassage = _passage;
     if (_mode == RecitationSessionMode.memorization &&
@@ -285,10 +360,10 @@ class TilawaRecitationEngine implements RecitationEngine {
       );
     }
     await _openTake(nextPassage);
-  }
+  });
 
   @override
-  Future<List<RecitationMistake>> end() async {
+  Future<List<RecitationMistake>> end() => _serialized(() async {
     if (!_active) {
       return _confirmedMistakes();
     }
@@ -296,10 +371,16 @@ class TilawaRecitationEngine implements RecitationEngine {
     _paused = false;
     await _closeCurrentTake(drain: true);
     return _confirmedMistakes();
-  }
+  });
 
   Future<void> _closeCurrentTake({required bool drain}) async {
+    if (!drain) {
+      // Abandoning the take: invalidate its listener and any queued
+      // audio first, so nothing of it can surface after this point.
+      _generation++;
+    }
     // Wait for any in-flight PCM16 frames to finish queuing before draining.
+    // (When not draining they drop themselves on the generation check.)
     await _pushChain;
     final baseOffset = _completedTakesMs;
     _completedTakesMs = elapsedAudioMs;
@@ -310,6 +391,10 @@ class TilawaRecitationEngine implements RecitationEngine {
     _session = null;
     _sub = null;
 
+    // Unsubscribe before ending/disposing the session so drained events
+    // are handled exactly once, from the list [TilawaSession.end]
+    // returns, and no late event slips in beside them.
+    await sub?.cancel();
     if (session != null) {
       try {
         if (drain && !session.isEnded) {
@@ -323,7 +408,6 @@ class TilawaRecitationEngine implements RecitationEngine {
         await session.dispose();
       } catch (_) {}
     }
-    await sub?.cancel();
   }
 
   List<RecitationMistake> _confirmedMistakes() => [
@@ -335,12 +419,12 @@ class TilawaRecitationEngine implements RecitationEngine {
   ];
 
   @override
-  Future<void> dispose() async {
+  Future<void> dispose() => _serialized(() async {
     if (_disposed) return;
     _disposed = true;
     _active = false;
     _paused = false;
     await _closeCurrentTake(drain: false);
     await _events.close();
-  }
+  });
 }

@@ -1,5 +1,6 @@
 import 'alignment_engine.dart';
 import 'expected_words.dart';
+import 'follow_window.dart';
 import 'recitation_engine.dart';
 
 /// Pure, unit-testable Mushaf word-state reducer driven by [RecitationEngineEvent]s.
@@ -53,24 +54,43 @@ class TilawaMushafState {
   bool apply(RecitationEngineEvent event) {
     switch (event) {
       case RecitationPositionEvent(:final word, :final withdrawn):
+        final idx = _indexByRef[word];
+        // Memorization only follows the next two words (see
+        // follow_window.dart): a position further ahead — whole ayahs
+        // skipped — reveals nothing and does not move the cursor, and
+        // its withdrawn list must not touch far words either.
+        // Follow-along (hideVerses == false) is free recitation and is
+        // deliberately not gated.
+        if (hideVerses &&
+            idx != null &&
+            isBeyondFollowWindow(cursor: _cursor, index: idx)) {
+          return false;
+        }
         var changed = false;
         for (final w in withdrawn) {
-          final idx = _indexByRef[w];
-          if (idx != null && _statuses[idx] == WordStatus.correct) {
-            _statuses.remove(idx);
+          final wIdx = _indexByRef[w];
+          if (wIdx != null &&
+              !(hideVerses &&
+                  isBeyondFollowWindow(cursor: _cursor, index: wIdx)) &&
+              _statuses[wIdx] == WordStatus.correct) {
+            _statuses.remove(wIdx);
             changed = true;
           }
         }
-        final idx = _indexByRef[word];
         if (idx != null) {
           // Reveal every unjudged word up through the observed position.
+          // In memorization the gate above bounds this to the cursor
+          // word and the one after it.
           for (var i = 0; i <= idx; i++) {
             if (_statuses[i] == null || _statuses[i] == WordStatus.hidden) {
               _statuses[i] = WordStatus.correct;
               changed = true;
             }
           }
-          final nextCursor = (idx + 1).clamp(0, words.length);
+          var nextCursor = (idx + 1).clamp(0, words.length);
+          // A report behind the cursor never rewinds memorization;
+          // follow-along keeps following the reader wherever they go.
+          if (hideVerses && nextCursor < _cursor) nextCursor = _cursor;
           if (nextCursor != _cursor) {
             _cursor = nextCursor;
             changed = true;
@@ -79,8 +99,19 @@ class TilawaMushafState {
         return changed;
 
       case RecitationMistakeEvent(:final mistake):
-        _mistakesById[mistake.id] = mistake;
         final idx = _indexByRef[mistake.location];
+        // A mistake beyond the follow window belongs to a passage the
+        // reader jumped to without reciting what is in between: it is
+        // ignored entirely, not stored. A mistake already accepted
+        // in-window still resolves/uncertains normally even after the
+        // cursor has moved past it.
+        if (hideVerses &&
+            idx != null &&
+            isBeyondFollowWindow(cursor: _cursor, index: idx) &&
+            !_mistakesById.containsKey(mistake.id)) {
+          return false;
+        }
+        _mistakesById[mistake.id] = mistake;
         if (idx == null) return true;
 
         if (mistake.state == RecitationMistakeState.uncertain) {

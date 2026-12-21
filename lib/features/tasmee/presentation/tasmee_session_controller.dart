@@ -13,6 +13,7 @@ import '../data/tilawa_recitation_engine.dart';
 import '../domain/recitation_engine.dart';
 import '../domain/alignment_engine.dart';
 import '../domain/expected_words.dart';
+import '../domain/follow_window.dart';
 import '../domain/recitation_recognizer.dart';
 import '../domain/spectrum.dart';
 import '../domain/tasmee_report.dart';
@@ -61,7 +62,15 @@ class TasmeeSessionController extends ChangeNotifier {
   }) : _feedback = feedback ?? TasmeeFeedback(),
        engine = TasmeeEngine(
          request.words,
-         options: TasmeeEngineOptions(strictness: strictness, onError: onError),
+         options: TasmeeEngineOptions(
+           strictness: strictness,
+           onError: onError,
+           // Only the next two words are listened to: jumping ahead
+           // past unrecited ayahs must not reveal them (see
+           // follow_window.dart). The Tilawa path gates its events the
+           // same way in _onTilawaEvent/_applyTilawaMistake.
+           followWindow: tasmeeFollowWindow,
+         ),
        ) {
     _joiner = SegmentJoiner(
       similarity: engine.expectedSimilarity,
@@ -125,6 +134,20 @@ class TasmeeSessionController extends ChangeNotifier {
 
   final Map<(int, int, int), int> _wordIndexByCoord = <(int, int, int), int>{};
   TilawaRecitationEngine? _tilawaEngine;
+
+  /// A jump beyond the follow window is in progress: word-mistake
+  /// feedback has fired for it and must not repeat until the reader is
+  /// heard back inside the window (an accepted position, or a settled
+  /// word on the legacy path).
+  bool _farJumpEpisode = false;
+
+  /// The Tilawa take swap currently in flight, if any.
+  Future<void>? _tilawaResyncFuture;
+  DateTime? _lastTilawaResyncAt;
+
+  /// Continuing to recite the far passage must not restart the take
+  /// over and over; a later jump after this interval may resync again.
+  static const _tilawaResyncMinInterval = Duration(seconds: 4);
   StreamSubscription<RecitationEngineEvent>? _tilawaSub;
   SessionWavRecorder? _wavRecorder;
   String? recordedAudioPath;
@@ -278,6 +301,8 @@ class TasmeeSessionController extends ChangeNotifier {
     }
     _busy = true;
     error = null;
+    // A fresh stretch of listening is a fresh far-jump episode.
+    _farJumpEpisode = false;
     try {
       unawaited(_feedback.warmUp());
       if (usesTilawa) {
@@ -396,7 +421,17 @@ class TasmeeSessionController extends ChangeNotifier {
     switch (event) {
       case RecitationPositionEvent(:final word):
         final idx = _wordIndexByCoord[(word.surah, word.ayah, word.word)];
+        if (idx != null &&
+            isBeyondFollowWindow(cursor: engine.cursor, index: idx)) {
+          // Beyond the next two words: the reader skipped ahead (for
+          // example two ayahs) and recited there. Nothing between the
+          // cursor and there was recited, so nothing is revealed,
+          // settled, or completed; the take is resynced to the cursor.
+          _onFarTilawaJump();
+          return;
+        }
         if (idx != null) {
+          _farJumpEpisode = false;
           engine.revealUpTo(idx);
           if (mode == TasmeeMode.verseByVerse) {
             final indices = words.where((w) => w.verseId == currentVerseId);
@@ -416,6 +451,82 @@ class TasmeeSessionController extends ChangeNotifier {
     }
   }
 
+  /// A Tilawa position beyond the follow window: one word-mistake
+  /// feedback per episode, and the take is restarted scoped from the
+  /// cursor word's ayah — the SDK has internally followed the reader
+  /// to the far passage, so ignoring its events alone would leave it
+  /// desynced when they come back to the cursor.
+  void _onFarTilawaJump() {
+    if (_phase != TasmeePhase.listening) return;
+    if (!_farJumpEpisode) {
+      _farJumpEpisode = true;
+      unawaited(_feedback.onWordMistake(vibrate: vibration));
+    }
+    _maybeResyncTilawa();
+  }
+
+  void _maybeResyncTilawa({bool force = false}) {
+    if (_tilawaEngine == null || _tilawaResyncFuture != null) return;
+    final last = _lastTilawaResyncAt;
+    if (!force &&
+        last != null &&
+        DateTime.now().difference(last) < _tilawaResyncMinInterval) {
+      return;
+    }
+    final future = _resyncTilawaToCursor();
+    _tilawaResyncFuture = future;
+    unawaited(
+      future.whenComplete(() {
+        if (identical(_tilawaResyncFuture, future)) {
+          _tilawaResyncFuture = null;
+        }
+      }),
+    );
+  }
+
+  Future<void> _resyncTilawaToCursor() async {
+    final tEngine = _tilawaEngine;
+    if (tEngine == null || words.isEmpty) return;
+    final cursor = engine.cursor;
+    if (cursor >= words.length) return;
+    final at = words[cursor];
+    if (mode == TasmeeMode.verseByVerse && at.verseId != currentVerseId) {
+      // The cursor already stands in the next verse; finishing this
+      // verse starts its take anyway.
+      return;
+    }
+    _lastTilawaResyncAt = DateTime.now();
+    try {
+      if (mode == TasmeeMode.verseByVerse) {
+        await tEngine.resync(
+          passage: RecitationPassage(
+            surah: at.surah,
+            fromAyah: at.ayah,
+            toAyah: at.ayah,
+          ),
+        );
+      } else if (at.surah == words.last.surah) {
+        await tEngine.resync(
+          passage: RecitationPassage(
+            surah: at.surah,
+            fromAyah: at.ayah,
+            toAyah: words.last.ayah,
+          ),
+        );
+      } else {
+        // The range spans surahs, as at session start a single-surah
+        // passage cannot cover it: restart as free recitation. The
+        // follow-window gate above still protects every reveal.
+        await tEngine.resync();
+      }
+    } catch (e) {
+      if (!_disposed) {
+        error = '$e';
+        _notify();
+      }
+    }
+  }
+
   void _applyTilawaMistake(RecitationMistake mistake) {
     final idx = _wordIndexByCoord[(
       mistake.location.surah,
@@ -423,6 +534,15 @@ class TasmeeSessionController extends ChangeNotifier {
       mistake.location.word,
     )];
     if (idx == null) return;
+    // A mistake beyond the follow window belongs to the far passage
+    // the reader jumped to: ignored entirely — no status, no storage,
+    // no feedback (the far-jump feedback covers it). One already
+    // accepted in-window still resolves normally after the cursor has
+    // moved past it.
+    if (isBeyondFollowWindow(cursor: engine.cursor, index: idx) &&
+        !_tilawaMistakesById.containsKey(mistake.id)) {
+      return;
+    }
     if (mistake.isResolved) {
       _tilawaMistakesById.remove(mistake.id);
     } else if (mistake.isVisible) {
@@ -501,7 +621,15 @@ class TasmeeSessionController extends ChangeNotifier {
   void _react(List<TasmeeEvent> events) {
     final isListening = _phase == TasmeePhase.listening;
     for (final e in events) {
+      // Back inside the follow window: the next jump may alert again.
+      if (e is WordSettled) _farJumpEpisode = false;
       switch (e) {
+        case IgnoredWord(:final reason)
+            when reason == IgnoredReason.farAhead:
+          if (isListening && !_farJumpEpisode) {
+            _farJumpEpisode = true;
+            unawaited(_feedback.onWordMistake(vibrate: vibration));
+          }
         case WordSettled(:final status) when status.isError:
           if (isListening) {
             unawaited(_feedback.onWordMistake(vibrate: vibration));
@@ -567,6 +695,13 @@ class TasmeeSessionController extends ChangeNotifier {
     }
     _set(TasmeePhase.paused);
     await _stopMic();
+    if (usesTilawa && _farJumpEpisode) {
+      // Land the take back at the cursor before pausing, so resume()
+      // cannot restart it from the far ayah the reader jumped to.
+      _maybeResyncTilawa(force: true);
+      await _tilawaResyncFuture;
+      _farJumpEpisode = false;
+    }
     await _tilawaEngine?.pause();
     _notify();
   }
