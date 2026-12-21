@@ -228,15 +228,24 @@ abstract final class TajweedRuleCatalog {
   static String canonicalKey(String errorClass) {
     final e = errorClass.toLowerCase();
     if (_memorizationClasses.contains(e)) return e;
-    if (e.contains('harakat') || e.contains('vowel') || e.contains('tashkeel')) {
+    if (e.contains('harakat') ||
+        e.contains('vowel') ||
+        e.contains('tashkeel')) {
       return 'harakat';
     }
     if (e.contains('shadda') || e.contains('gemin')) return 'shadda';
     if (e.contains('madd') || e.contains('elong')) return 'madd';
-    if (e.contains('ghunna') || e.contains('ikhfa') || e.contains('idgham') || e.contains('iqlab')) {
+    if (e.contains('ghunna') ||
+        e.contains('ikhfa') ||
+        e.contains('idgham') ||
+        e.contains('iqlab')) {
       return 'ghunna';
     }
-    if (e.contains('tafkheem') || e.contains('tafkhim') || e.contains('tarqeeq') || e.contains('heavy') || e.contains('light')) {
+    if (e.contains('tafkheem') ||
+        e.contains('tafkhim') ||
+        e.contains('tarqeeq') ||
+        e.contains('heavy') ||
+        e.contains('light')) {
       return 'tafkheem';
     }
     if (e.contains('qalqal')) return 'qalqalah';
@@ -255,7 +264,8 @@ abstract final class TajweedRuleCatalog {
       titleAr: 'كلمة خاطئة',
       titleEn: 'Wrong Word',
       explanationAr: 'تمت تلاوة كلمة مختلفة عن الكلمة الموجودة في المصحف.',
-      explanationEn: 'A different word was recited in place of the Mushaf word.',
+      explanationEn:
+          'A different word was recited in place of the Mushaf word.',
     ),
     'omitted_word': TajweedRuleInfo(
       canonicalKey: 'omitted_word',
@@ -286,7 +296,8 @@ abstract final class TajweedRuleCatalog {
       category: RecitationErrorCategory.pronunciation,
       titleAr: 'خطأ في الحركة (التشكيل)',
       titleEn: 'Harakat (Short Vowel)',
-      explanationAr: 'تحقق من الفتحة أو الضمة أو الكسرة أو السكون في هذه الكلمة.',
+      explanationAr:
+          'تحقق من الفتحة أو الضمة أو الكسرة أو السكون في هذه الكلمة.',
       explanationEn: 'Check the fatha, damma, kasra, or sukun on this word.',
     ),
     'shadda': TajweedRuleInfo(
@@ -302,8 +313,10 @@ abstract final class TajweedRuleCatalog {
       category: RecitationErrorCategory.pronunciation,
       titleAr: 'المد',
       titleEn: 'Madd (Elongation)',
-      explanationAr: 'أعطِ حرف المد حقه من الحركات (طبيعي حركتان أو فرعي حسب الحكم).',
-      explanationEn: 'Sustain the vowel elongation for its required count of beats.',
+      explanationAr:
+          'أعطِ حرف المد حقه من الحركات (طبيعي حركتان أو فرعي حسب الحكم).',
+      explanationEn:
+          'Sustain the vowel elongation for its required count of beats.',
     ),
     'ghunna': TajweedRuleInfo(
       canonicalKey: 'ghunna',
@@ -311,14 +324,16 @@ abstract final class TajweedRuleCatalog {
       titleAr: 'الغنة',
       titleEn: 'Ghunna (Nasalization)',
       explanationAr: 'أظهر صوت الغنة من الخيشوم بمقدار حركتين (في النون والميم المشددتين أو الإخفاء والإدغام).',
-      explanationEn: 'Produce a clear two-beat nasal resonance from the nasal passage.',
+      explanationEn:
+          'Produce a clear two-beat nasal resonance from the nasal passage.',
     ),
     'tafkheem': TajweedRuleInfo(
       canonicalKey: 'tafkheem',
       category: RecitationErrorCategory.pronunciation,
       titleAr: 'التفخيم والترقيق',
       titleEn: 'Tafkheem & Tarqeeq',
-      explanationAr: 'انتبه لتفخيم حروف الاستعلاء والراء/اللام المفخمة وترقيق ما عداها.',
+      explanationAr:
+          'انتبه لتفخيم حروف الاستعلاء والراء/اللام المفخمة وترقيق ما عداها.',
       explanationEn: 'Check heavy (tafkheem) vs. light (tarqeeq) articulation on this letter.',
     ),
     'qalqalah': TajweedRuleInfo(

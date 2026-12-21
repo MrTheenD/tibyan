@@ -116,7 +116,8 @@ class HifzScreen extends StatelessWidget {
                   actions: [
                     IconButton(
                       key: const ValueKey('hifz-tilawa-hub'),
-                      tooltip: Localizations.localeOf(context).languageCode == 'ar'
+                      tooltip:
+                          Localizations.localeOf(context).languageCode == 'ar'
                           ? 'إحصائيات تلاوة والسلاسل'
                           : 'Tilawa Analytics & Streaks',
                       icon: const Icon(Icons.insights_rounded),

@@ -134,8 +134,14 @@ class _HifzProgressHubScreenState extends ConsumerState<HifzProgressHubScreen> {
               onPressed: () async {
                 final dur = int.tryParse(durationCtrl.text) ?? 15;
                 final surah = (int.tryParse(surahCtrl.text) ?? 1).clamp(1, 114);
-                final fromA = (int.tryParse(fromAyahCtrl.text) ?? 1).clamp(1, 286);
-                final toA = (int.tryParse(toAyahCtrl.text) ?? fromA).clamp(fromA, 286);
+                final fromA = (int.tryParse(fromAyahCtrl.text) ?? 1).clamp(
+                  1,
+                  286,
+                );
+                final toA = (int.tryParse(toAyahCtrl.text) ?? fromA).clamp(
+                  fromA,
+                  286,
+                );
                 await ref
                     .read(tilawaAnalyticsRepositoryProvider)
                     .logExternalSession(
@@ -265,7 +271,9 @@ class _HifzProgressHubScreenState extends ConsumerState<HifzProgressHubScreen> {
                       Row(
                         children: [
                           Text(
-                            isAr ? 'مواضع الضعف والأخطاء' : 'Weak Spots & Mistakes',
+                            isAr
+                                ? 'مواضع الضعف والأخطاء'
+                                : 'Weak Spots & Mistakes',
                             style: TextStyle(
                               color: t.goldText,
                               fontWeight: FontWeight.w700,
@@ -326,14 +334,21 @@ class _HifzProgressHubScreenState extends ConsumerState<HifzProgressHubScreen> {
                                 children: [
                                   if (spot.latestSessionId != null)
                                     IconButton(
-                                      tooltip: isAr ? 'استمع لتلاوتي' : 'Play my clip',
+                                      tooltip: isAr
+                                          ? 'استمع لتلاوتي'
+                                          : 'Play my clip',
                                       icon: const Icon(Icons.play_arrow),
-                                      onPressed: () => unawaited(_playWeakSpot(spot)),
+                                      onPressed: () =>
+                                          unawaited(_playWeakSpot(spot)),
                                     ),
                                   if (widget.onListenToQari != null)
                                     IconButton(
-                                      tooltip: isAr ? 'استمع للقارئ' : 'Listen to Qari',
-                                      icon: const Icon(Icons.record_voice_over_outlined),
+                                      tooltip: isAr
+                                          ? 'استمع للقارئ'
+                                          : 'Listen to Qari',
+                                      icon: const Icon(
+                                        Icons.record_voice_over_outlined,
+                                      ),
                                       onPressed: () => widget.onListenToQari!(
                                         spot.surah,
                                         spot.ayah,
@@ -341,12 +356,15 @@ class _HifzProgressHubScreenState extends ConsumerState<HifzProgressHubScreen> {
                                     ),
                                   if (widget.onPracticeWeakVerse != null)
                                     IconButton(
-                                      tooltip: isAr ? 'تدرّب على الآية' : 'Practice verse',
+                                      tooltip: isAr
+                                          ? 'تدرّب على الآية'
+                                          : 'Practice verse',
                                       icon: const Icon(Icons.mic_none),
-                                      onPressed: () => widget.onPracticeWeakVerse!(
-                                        spot.surah,
-                                        spot.ayah,
-                                      ),
+                                      onPressed: () =>
+                                          widget.onPracticeWeakVerse!(
+                                            spot.surah,
+                                            spot.ayah,
+                                          ),
                                     ),
                                 ],
                               ),
@@ -508,7 +526,11 @@ class _BadgesCard extends StatelessWidget {
                 children: [
                   for (final b in badges)
                     Chip(
-                      avatar: Icon(Icons.emoji_events_outlined, color: t.goldText, size: 18),
+                      avatar: Icon(
+                        Icons.emoji_events_outlined,
+                        color: t.goldText,
+                        size: 18,
+                      ),
                       label: Text(_badgeTitle(b.badgeKey, isAr)),
                     ),
                 ],
@@ -561,9 +583,7 @@ class _ErrorBreakdownCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 4),
-              LinearProgressIndicator(
-                value: total > 0 ? e.value / total : 0,
-              ),
+              LinearProgressIndicator(value: total > 0 ? e.value / total : 0),
               const SizedBox(height: 8),
             ],
           ],
@@ -572,7 +592,6 @@ class _ErrorBreakdownCard extends StatelessWidget {
     );
   }
 }
-
 
 String _badgeTitle(String key, bool isAr) => switch (key) {
   'streak_3' => isAr ? 'سلسلة ٣ أيام' : '3-Day Streak',

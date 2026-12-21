@@ -739,11 +739,7 @@ class _SidePanel extends StatelessWidget {
 /// Editions other than the new Madina one: the range's words in order
 /// (their pages differ from the 1441 pages the session follows).
 class _WordsView extends StatelessWidget {
-  const _WordsView({
-    required this.words,
-    required this.state,
-    this.onWordTap,
-  });
+  const _WordsView({required this.words, required this.state, this.onWordTap});
 
   final List<ExpectedWord> words;
   final TasmeePageState state;
@@ -805,7 +801,8 @@ class _WordsView extends StatelessWidget {
                         w.display,
                         textDirection: TextDirection.rtl,
                         style: TextStyle(
-                          color: state.pronunciationMistakes.containsKey(w.index)
+                          color:
+                              state.pronunciationMistakes.containsKey(w.index)
                               ? const Color(0xFFD97706)
                               : colour(w.index),
                           decoration:
@@ -827,7 +824,6 @@ class _WordsView extends StatelessWidget {
     );
   }
 }
-
 
 /// Offline Tilawa v3 Lite + V5 Pronunciation model download sheet (replaces
 /// Tibyan's legacy Sherpa-ONNX model prompt).
@@ -926,8 +922,8 @@ class _TilawaDownloadSheet extends ConsumerWidget {
               state.isReadyOffline
                   ? (isAr ? 'جاهز — متابعة' : 'Ready — Continue')
                   : (isAr
-                      ? 'تحميل ${state.tier == TilawaTier.full ? "Tilawa Full" : "Tilawa Lite"} (~${state.estimatedMb} MB)'
-                      : 'Download ${state.tier == TilawaTier.full ? "Tilawa Full" : "Tilawa Lite"} (~${state.estimatedMb} MB)'),
+                        ? 'تحميل ${state.tier == TilawaTier.full ? "Tilawa Full" : "Tilawa Lite"} (~${state.estimatedMb} MB)'
+                        : 'Download ${state.tier == TilawaTier.full ? "Tilawa Full" : "Tilawa Lite"} (~${state.estimatedMb} MB)'),
             ),
           ),
         ],

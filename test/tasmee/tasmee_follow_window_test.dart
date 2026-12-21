@@ -219,7 +219,16 @@ void main() {
     });
 
     test('al-Fatiha basmala forgiveness survives the window', () {
-      const keys = ['بسم', 'الله', 'الرحمن', 'الرحيم', 'الحمد', 'لله', 'رب', 'العالمين'];
+      const keys = [
+        'بسم',
+        'الله',
+        'الرحمن',
+        'الرحيم',
+        'الحمد',
+        'لله',
+        'رب',
+        'العالمين',
+      ];
       final words = [
         for (var i = 0; i < keys.length; i++)
           ExpectedWord(
@@ -280,10 +289,7 @@ void main() {
       addTearDown(ctrl.dispose);
 
       // Skip two ayahs and recite the third.
-      ctrl.handleTilawaEventForTest(
-        _position(8),
-        phase: TasmeePhase.listening,
-      );
+      ctrl.handleTilawaEventForTest(_position(8), phase: TasmeePhase.listening);
       ctrl.handleTilawaEventForTest(_position(9));
       ctrl.handleTilawaEventForTest(_position(11));
       expect(ctrl.engine.cursor, 0);
@@ -313,10 +319,7 @@ void main() {
       final ctrl = controller(spy);
       addTearDown(ctrl.dispose);
 
-      ctrl.handleTilawaEventForTest(
-        _position(1),
-        phase: TasmeePhase.listening,
-      );
+      ctrl.handleTilawaEventForTest(_position(1), phase: TasmeePhase.listening);
       expect(ctrl.engine.statusOf(0), WordStatus.correct);
       expect(ctrl.engine.statusOf(1), WordStatus.correct);
       expect(ctrl.engine.cursor, 2);

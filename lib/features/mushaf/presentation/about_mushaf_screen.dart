@@ -163,8 +163,7 @@ class AboutMushafScreen extends ConsumerWidget {
                       _RecitationModelSource(
                         url: Credits.remoteEntry(s.key)?.url ?? s.url,
                       ),
-                    ]
-                    else
+                    ] else
                       Card(
                         margin: const EdgeInsets.only(bottom: 12),
                         child: Builder(

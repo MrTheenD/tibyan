@@ -119,8 +119,7 @@ class TasmeeSessionController extends ChangeNotifier {
 
   /// Latest Tilawa mistake (memorization or pronunciation) keyed by word index,
   /// enabling tap-to-inspect + timestamped audio replay on any flagged word.
-  final Map<int, RecitationMistake> mistakesByWord =
-      <int, RecitationMistake>{};
+  final Map<int, RecitationMistake> mistakesByWord = <int, RecitationMistake>{};
 
   final Map<String, RecitationMistake> _tilawaMistakesById =
       <String, RecitationMistake>{};
@@ -528,11 +527,12 @@ class TasmeeSessionController extends ChangeNotifier {
   }
 
   void _applyTilawaMistake(RecitationMistake mistake) {
-    final idx = _wordIndexByCoord[(
-      mistake.location.surah,
-      mistake.location.ayah,
-      mistake.location.word,
-    )];
+    final idx =
+        _wordIndexByCoord[(
+          mistake.location.surah,
+          mistake.location.ayah,
+          mistake.location.word,
+        )];
     if (idx == null) return;
     // A mistake beyond the follow window belongs to the far passage
     // the reader jumped to: ignored entirely — no status, no storage,
@@ -624,8 +624,7 @@ class TasmeeSessionController extends ChangeNotifier {
       // Back inside the follow window: the next jump may alert again.
       if (e is WordSettled) _farJumpEpisode = false;
       switch (e) {
-        case IgnoredWord(:final reason)
-            when reason == IgnoredReason.farAhead:
+        case IgnoredWord(:final reason) when reason == IgnoredReason.farAhead:
           if (isListening && !_farJumpEpisode) {
             _farJumpEpisode = true;
             unawaited(_feedback.onWordMistake(vibrate: vibration));
@@ -823,7 +822,10 @@ class TasmeeSessionController extends ChangeNotifier {
   }
 
   @visibleForTesting
-  void handleTilawaEventForTest(RecitationEngineEvent event, {TasmeePhase? phase}) {
+  void handleTilawaEventForTest(
+    RecitationEngineEvent event, {
+    TasmeePhase? phase,
+  }) {
     if (phase != null) _phase = phase;
     _onTilawaEvent(event);
   }

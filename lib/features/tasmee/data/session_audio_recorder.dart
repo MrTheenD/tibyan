@@ -57,14 +57,16 @@ class SessionWavRecorder {
     for (var i = 0; i < samples.length; i++) {
       view.setInt16(i * 2, samples[i], Endian.little);
     }
-    _writeChain = _writeChain.then((_) async {
-      final raf = _raf;
-      if (_finalized || raf == null) return;
-      await raf.writeFrom(bytes);
-      _dataBytes += bytes.length;
-    }).catchError((Object _) {
-      // Prevent one failed I/O write from poisoning subsequent writes/finalize.
-    });
+    _writeChain = _writeChain
+        .then((_) async {
+          final raf = _raf;
+          if (_finalized || raf == null) return;
+          await raf.writeFrom(bytes);
+          _dataBytes += bytes.length;
+        })
+        .catchError((Object _) {
+          // Prevent one failed I/O write from poisoning subsequent writes/finalize.
+        });
     return _writeChain;
   }
 
@@ -132,7 +134,8 @@ class SessionWavRecorder {
       throw StateError('Source WAV is empty: $sourceWavPath');
     }
     final pcmData = all.sublist(headerBytes);
-    const bytesPerMs = (sampleRate * channels * (bitsPerSample ~/ 8)) ~/ 1000; // 32 bytes/ms
+    const bytesPerMs =
+        (sampleRate * channels * (bitsPerSample ~/ 8)) ~/ 1000; // 32 bytes/ms
     final startMs = (elapsedAudioMs - leadMs).clamp(0, 1 << 30);
     final endMs = elapsedAudioMs + tailMs;
     final startByte = (startMs * bytesPerMs).clamp(0, pcmData.length) & ~1;

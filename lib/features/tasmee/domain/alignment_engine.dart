@@ -549,10 +549,9 @@ class TasmeeEngine {
 
   /// [_maxSkip], widened at the very start of an al-Fatiha session so
   /// the basmala gap above can still settle as doubtful.
-  int _maxSkipFrom(int c) =>
-      c == 0 && _atSessionStart
-          ? math.max(_maxSkip, _fatihaOpeningWords)
-          : _maxSkip;
+  int _maxSkipFrom(int c) => c == 0 && _atSessionStart
+      ? math.max(_maxSkip, _fatihaOpeningWords)
+      : _maxSkip;
 
   /// Whether [key] matches a word from the cursor on, within a skip.
   bool _matchesAhead(String key) {

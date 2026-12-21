@@ -152,7 +152,8 @@ class TilawaRecitationEngine implements RecitationEngine {
 
   @override
   int get elapsedAudioMs =>
-      _completedTakesMs + ((_currentTakeSamples * 1000) ~/ RecitationEngine.sampleRate);
+      _completedTakesMs +
+      ((_currentTakeSamples * 1000) ~/ RecitationEngine.sampleRate);
 
   @override
   bool get isPaused => _paused;
@@ -280,29 +281,34 @@ class TilawaRecitationEngine implements RecitationEngine {
     final floats = pcm16ToFloat32(samples);
     final sampleCount = samples.length;
     final generation = _generation;
-    _pushChain = _pushChain.then((_) async {
-      if (_disposed) return;
-      if (generation != _generation) {
-        // Queued before a resync/restart abandoned its take: drop it
-        // rather than replaying far-ahead audio into the new take.
-        _completedTakesMs += chunkAudioMs.round();
-        return;
-      }
-      final session = _session;
-      if (session == null || session.isEnded) return;
-      final sw = Stopwatch()..start();
-      await session.pushAudio(floats, sampleRate: RecitationEngine.sampleRate);
-      sw.stop();
+    _pushChain = _pushChain
+        .then((_) async {
+          if (_disposed) return;
+          if (generation != _generation) {
+            // Queued before a resync/restart abandoned its take: drop it
+            // rather than replaying far-ahead audio into the new take.
+            _completedTakesMs += chunkAudioMs.round();
+            return;
+          }
+          final session = _session;
+          if (session == null || session.isEnded) return;
+          final sw = Stopwatch()..start();
+          await session.pushAudio(
+            floats,
+            sampleRate: RecitationEngine.sampleRate,
+          );
+          sw.stop();
 
-      _currentTakeSamples += sampleCount;
-      final procMs = sw.elapsedMicroseconds / 1000.0;
-      final rtf = chunkAudioMs > 0 ? procMs / chunkAudioMs : 0.0;
-      _recordRtf(chunkAudioMs, procMs, rtf);
-    }).catchError((Object err, StackTrace st) {
-      if (!_events.isClosed && !_disposed) {
-        _events.addError(err, st);
-      }
-    });
+          _currentTakeSamples += sampleCount;
+          final procMs = sw.elapsedMicroseconds / 1000.0;
+          final rtf = chunkAudioMs > 0 ? procMs / chunkAudioMs : 0.0;
+          _recordRtf(chunkAudioMs, procMs, rtf);
+        })
+        .catchError((Object err, StackTrace st) {
+          if (!_events.isClosed && !_disposed) {
+            _events.addError(err, st);
+          }
+        });
     return _pushChain;
   }
 

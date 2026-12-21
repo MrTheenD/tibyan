@@ -34,7 +34,10 @@ class TilawaAnalyticsRepository {
     String? audioFilePath,
     String? notes,
   }) async {
-    final durationSec = endedAt.difference(startedAt).inSeconds.clamp(0, 1 << 30);
+    final durationSec = endedAt
+        .difference(startedAt)
+        .inSeconds
+        .clamp(0, 1 << 30);
     final memCount = mistakes
         .where((m) => m.category == RecitationErrorCategory.memorization)
         .length;
@@ -42,24 +45,26 @@ class TilawaAnalyticsRepository {
         .where((m) => m.category == RecitationErrorCategory.pronunciation)
         .length;
 
-    final sessionId = await _db.into(_db.tilawaSessions).insert(
-      TilawaSessionsCompanion.insert(
-        startedAt: startedAt,
-        endedAt: endedAt,
-        durationSec: Value(durationSec),
-        mode: mode,
-        surahStart: surahStart,
-        ayahStart: ayahStart,
-        surahEnd: surahEnd,
-        ayahEnd: ayahEnd,
-        versesRecited: Value(versesRecited),
-        wordsRecited: Value(wordsRecited),
-        memorizationMistakesCount: Value(memCount),
-        tajweedMistakesCount: Value(tajweedCount),
-        audioFilePath: Value(audioFilePath),
-        notes: Value(notes),
-      ),
-    );
+    final sessionId = await _db
+        .into(_db.tilawaSessions)
+        .insert(
+          TilawaSessionsCompanion.insert(
+            startedAt: startedAt,
+            endedAt: endedAt,
+            durationSec: Value(durationSec),
+            mode: mode,
+            surahStart: surahStart,
+            ayahStart: ayahStart,
+            surahEnd: surahEnd,
+            ayahEnd: ayahEnd,
+            versesRecited: Value(versesRecited),
+            wordsRecited: Value(wordsRecited),
+            memorizationMistakesCount: Value(memCount),
+            tajweedMistakesCount: Value(tajweedCount),
+            audioFilePath: Value(audioFilePath),
+            notes: Value(notes),
+          ),
+        );
 
     if (mistakes.isNotEmpty) {
       await _db.batch((batch) {
@@ -101,20 +106,22 @@ class TilawaAnalyticsRepository {
   }) async {
     final durationSec = (durationMinutes * 60).clamp(0, 1 << 30);
     final endedAt = date.add(Duration(seconds: durationSec));
-    final id = await _db.into(_db.tilawaSessions).insert(
-      TilawaSessionsCompanion.insert(
-        startedAt: date,
-        endedAt: endedAt,
-        durationSec: Value(durationSec),
-        mode: 'external',
-        surahStart: surahStart,
-        ayahStart: ayahStart,
-        surahEnd: surahEnd,
-        ayahEnd: ayahEnd,
-        versesRecited: Value(versesRecited),
-        notes: Value(notes),
-      ),
-    );
+    final id = await _db
+        .into(_db.tilawaSessions)
+        .insert(
+          TilawaSessionsCompanion.insert(
+            startedAt: date,
+            endedAt: endedAt,
+            durationSec: Value(durationSec),
+            mode: 'external',
+            surahStart: surahStart,
+            ayahStart: ayahStart,
+            surahEnd: surahEnd,
+            ayahEnd: ayahEnd,
+            versesRecited: Value(versesRecited),
+            notes: Value(notes),
+          ),
+        );
     await refreshBadges();
     return id;
   }
@@ -126,9 +133,9 @@ class TilawaAnalyticsRepository {
     return q.get();
   }
 
-  Future<TilawaSessionRow?> getSession(int id) =>
-      (_db.select(_db.tilawaSessions)..where((t) => t.id.equals(id)))
-          .getSingleOrNull();
+  Future<TilawaSessionRow?> getSession(int id) => (_db.select(
+    _db.tilawaSessions,
+  )..where((t) => t.id.equals(id))).getSingleOrNull();
 
   /// Lists mistakes filtered optionally by [surah] and/or [category]
   /// (`memorization` | `pronunciation`).
@@ -212,15 +219,17 @@ class TilawaAnalyticsRepository {
     required String type,
     required int targetValue,
     String? reminderTime,
-  }) => _db.into(_db.tilawaHifzGoals).insert(
-    TilawaHifzGoalsCompanion.insert(
-      title: title,
-      type: type,
-      targetValue: targetValue,
-      reminderTime: Value(reminderTime),
-      createdAt: DateTime.now(),
-    ),
-  );
+  }) => _db
+      .into(_db.tilawaHifzGoals)
+      .insert(
+        TilawaHifzGoalsCompanion.insert(
+          title: title,
+          type: type,
+          targetValue: targetValue,
+          reminderTime: Value(reminderTime),
+          createdAt: DateTime.now(),
+        ),
+      );
 
   Future<List<TilawaHifzGoalRow>> listGoals({bool activeOnly = false}) {
     final q = _db.select(_db.tilawaHifzGoals)
@@ -234,10 +243,9 @@ class TilawaAnalyticsRepository {
 
   // -- Local Badges ----------------------------------------------------------
 
-  Future<List<UserBadgeRow>> listBadges() =>
-      (_db.select(_db.userBadges)
-            ..orderBy([(t) => OrderingTerm.desc(t.unlockedAt)]))
-          .get();
+  Future<List<UserBadgeRow>> listBadges() => (_db.select(
+    _db.userBadges,
+  )..orderBy([(t) => OrderingTerm.desc(t.unlockedAt)])).get();
 
   Future<void> refreshBadges({DateTime? now}) async {
     final sessions = await listSessions();
@@ -264,13 +272,15 @@ class TilawaAnalyticsRepository {
     );
     final ts = now ?? DateTime.now();
     for (final entry in unlocked.entries) {
-      await _db.into(_db.userBadges).insertOnConflictUpdate(
-        UserBadgesCompanion.insert(
-          badgeKey: entry.key,
-          unlockedAt: ts,
-          progressValue: Value(entry.value),
-        ),
-      );
+      await _db
+          .into(_db.userBadges)
+          .insertOnConflictUpdate(
+            UserBadgesCompanion.insert(
+              badgeKey: entry.key,
+              unlockedAt: ts,
+              progressValue: Value(entry.value),
+            ),
+          );
     }
   }
 
@@ -281,15 +291,17 @@ class TilawaAnalyticsRepository {
     required String source,
     int? matchedSurah,
     int? matchedAyah,
-  }) => _db.into(_db.searchHistoryEntries).insert(
-    SearchHistoryEntriesCompanion.insert(
-      queryText: queryText,
-      source: source,
-      matchedSurah: Value(matchedSurah),
-      matchedAyah: Value(matchedAyah),
-      createdAt: DateTime.now(),
-    ),
-  );
+  }) => _db
+      .into(_db.searchHistoryEntries)
+      .insert(
+        SearchHistoryEntriesCompanion.insert(
+          queryText: queryText,
+          source: source,
+          matchedSurah: Value(matchedSurah),
+          matchedAyah: Value(matchedAyah),
+          createdAt: DateTime.now(),
+        ),
+      );
 
   Future<List<SearchHistoryRow>> listSearchHistory({int limit = 100}) =>
       (_db.select(_db.searchHistoryEntries)

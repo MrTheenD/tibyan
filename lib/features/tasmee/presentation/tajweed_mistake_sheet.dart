@@ -47,8 +47,7 @@ class TajweedMistakeSheet extends StatelessWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final isAr = lang == 'ar';
     final rule = TajweedRuleCatalog.describe(mistake.errorClass);
-    final isTajweed =
-        mistake.category == RecitationErrorCategory.pronunciation;
+    final isTajweed = mistake.category == RecitationErrorCategory.pronunciation;
     final accent = isTajweed ? Colors.orange.shade800 : Colors.red.shade700;
 
     return SafeArea(

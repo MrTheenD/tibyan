@@ -124,12 +124,14 @@ class _VoiceSearchSheetState extends ConsumerState<VoiceSearchSheet> {
     final preview = await widget.resolveAyahText?.call(match.surah, match.ayah);
     if (mounted) setState(() => _previewText = preview);
     try {
-      await ref.read(tilawaAnalyticsRepositoryProvider).recordSearch(
-        queryText: preview ?? '${match.surah}:${match.ayah}',
-        source: 'voice',
-        matchedSurah: match.surah,
-        matchedAyah: match.ayah,
-      );
+      await ref
+          .read(tilawaAnalyticsRepositoryProvider)
+          .recordSearch(
+            queryText: preview ?? '${match.surah}:${match.ayah}',
+            source: 'voice',
+            matchedSurah: match.surah,
+            matchedAyah: match.ayah,
+          );
     } catch (_) {}
     if (_autoJump && mounted) {
       Navigator.of(context).pop(match);
@@ -254,8 +256,7 @@ class _VoiceSearchSheetState extends ConsumerState<VoiceSearchSheet> {
                 icon: const Icon(Icons.refresh),
                 label: Text(isAr ? 'إعادة المحاولة' : 'Retry'),
               ),
-            ]
-            else if (_match != null) ...[
+            ] else if (_match != null) ...[
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(14),

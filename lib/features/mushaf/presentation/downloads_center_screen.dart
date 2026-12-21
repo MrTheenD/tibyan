@@ -1237,14 +1237,18 @@ class _CatalogBuilder extends ConsumerWidget {
         // ── أدوات
         final tilawa = ref.watch(tilawaModelManagerProvider);
         final useTilawa = tilawa.engineType == RecitationEngineType.tilawa;
-        final modelBusy = useTilawa ? tilawa.isDownloading : model.active != null;
+        final modelBusy = useTilawa
+            ? tilawa.isDownloading
+            : model.active != null;
         final modelHere = useTilawa ? tilawa.isReadyOffline : info?.$1 != null;
         final modelBytes = useTilawa
             ? (tilawa.cachedBytes > 0
                   ? tilawa.cachedBytes
                   : tilawa.estimatedMb * 1024 * 1024)
             : (info?.$2 ?? 0);
-        final modelTitle = useTilawa ? l.tilawaSectionTitle : l.tasmeeModelTitle;
+        final modelTitle = useTilawa
+            ? l.tilawaSectionTitle
+            : l.tasmeeModelTitle;
         final resources = [
           _Item(
             section: DownloadsSection.resources,
@@ -1287,7 +1291,9 @@ class _CatalogBuilder extends ConsumerWidget {
                               ? const SizedBox(
                                   width: 20,
                                   height: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
                                 )
                               : modelHere
                               ? DeleteDownloadButton(

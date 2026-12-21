@@ -390,7 +390,9 @@ class TilawaModelManager extends Notifier<TilawaModelState> {
         final support = await getApplicationSupportDirectory();
         // Android noBackupFilesDir is sibling to filesDir (`../no_backup/tilawa`).
         final appRoot = support.parent;
-        final tilawaDir = Directory(p.join(appRoot.path, 'no_backup', 'tilawa'));
+        final tilawaDir = Directory(
+          p.join(appRoot.path, 'no_backup', 'tilawa'),
+        );
         if (await tilawaDir.exists()) {
           await tilawaDir.delete(recursive: true);
         }
