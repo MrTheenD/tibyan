@@ -6,6 +6,8 @@ name: Android preview APK
 # and publishes them on the rolling preview-tasmee prerelease.
 on:
   workflow_dispatch:
+  push:
+    branches: ['feat/tilawa-tarteel-parity']
 
 permissions:
   contents: write
