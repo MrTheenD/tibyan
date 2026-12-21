@@ -10,7 +10,7 @@ import 'package:just_audio/just_audio.dart';
 /// corrections — never for Tajweed / pronunciation rules (harakat, madd,
 /// ghunnah, shadda, makharij, etc.).
 class TasmeeFeedback {
-  TasmeeFeedback({AudioPlayer? player}) : _player = player;
+  TasmeeFeedback({this._player});
 
   static const _channel = MethodChannel('app.tibyan/tasmee_feedback');
   static const _errorAsset = 'assets/tasmee/error_notification.mp3';

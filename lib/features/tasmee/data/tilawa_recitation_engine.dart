@@ -96,10 +96,9 @@ Float32List pcm16ToFloat32(Int16List pcm) {
 /// 4. Immediate `Confirm.nextWord` confirmation + `due: true` early omissions.
 class TilawaRecitationEngine implements RecitationEngine {
   TilawaRecitationEngine({
-    required Future<Tilawa> Function() loadTilawa,
-    required TilawaModelState modelState,
-  }) : _loadTilawa = loadTilawa,
-       _modelState = modelState;
+    required this._loadTilawa,
+    required this._modelState,
+  });
 
   final Future<Tilawa> Function() _loadTilawa;
   final TilawaModelState _modelState;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -20,8 +21,6 @@ import 'package:tibyan/features/tasmee/domain/word_match.dart';
 import 'package:tibyan/features/tasmee/presentation/tasmee_session_controller.dart';
 import 'package:tibyan/features/tasmee/data/tilawa_model_manager.dart';
 import 'package:tibyan/features/tasmee/data/tilawa_recitation_engine.dart';
-import 'package:tibyan/features/tasmee/domain/alignment_engine.dart';
-import 'package:tibyan/features/tasmee/domain/expected_words.dart';
 import 'package:tibyan/features/tasmee/domain/recitation_engine.dart';
 import 'package:tibyan/features/tasmee/domain/tilawa_mushaf_state.dart';
 import 'package:tilawa_sdk/tilawa_sdk.dart';
@@ -266,7 +265,7 @@ void main() {
         final frame = Int16List.fromList(List<int>.filled(512, 1000));
         // Fire 50 concurrent writes without awaiting each one (simulating 32 ms mic frames).
         for (var i = 0; i < 50; i++) {
-          recorder.writePcm16(frame);
+          unawaited(recorder.writePcm16(frame));
         }
         final wavPath = await recorder.finalize();
         final bytes = await File(wavPath).readAsBytes();
