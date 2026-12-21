@@ -135,19 +135,23 @@ void main() {
       expect(state.pronunciationMistakes, isEmpty);
       expect(state.statusOf(9), WordStatus.hidden);
       // The cursor word and the next word still take mistakes.
-      expect(state.apply(_mistake('near', 1)), isTrue);
-      expect(state.statusOf(1), WordStatus.wrong);
+      state.apply(_position(0));
+      expect(state.cursor, 1);
+      expect(state.apply(_mistake('near', 2)), isTrue);
+      expect(state.statusOf(2), WordStatus.wrong);
       expect(state.allMistakes.single.id, 'near');
       // And the accepted mistake still resolves after the cursor passes it.
       state.apply(_position(2));
       expect(state.cursor, 3);
+      expect(state.statusOf(1), WordStatus.correct);
+      expect(state.statusOf(2), WordStatus.wrong);
       expect(
         state.apply(
-          _mistake('near', 1, state: RecitationMistakeState.resolved),
+          _mistake('near', 2, state: RecitationMistakeState.resolved),
         ),
         isTrue,
       );
-      expect(state.statusOf(1), WordStatus.correctedAfterError);
+      expect(state.statusOf(2), WordStatus.correctedAfterError);
     });
 
     test('withdrawn far words are not touched', () {
