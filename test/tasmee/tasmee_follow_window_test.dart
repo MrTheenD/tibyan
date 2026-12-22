@@ -8,6 +8,7 @@ import 'package:tibyan/features/tasmee/domain/recitation_engine.dart';
 import 'package:tibyan/features/tasmee/domain/recitation_range.dart';
 import 'package:tibyan/features/tasmee/domain/tasmee_session_request.dart';
 import 'package:tibyan/features/tasmee/domain/tilawa_mushaf_state.dart';
+import 'package:tibyan/features/tasmee/domain/transcript_stabilizer.dart';
 import 'package:tibyan/features/tasmee/domain/word_match.dart';
 import 'package:tibyan/features/tasmee/presentation/tasmee_session_controller.dart';
 
@@ -252,6 +253,40 @@ void main() {
       expect(e.statuses.take(4), everyElement(WordStatus.doubtful));
       expect(e.statusOf(4), WordStatus.correct);
       expect(e.cursor, 8);
+    });
+
+    test('the segment joiner releases a whole verse at once', () {
+      // The joiner holds a segment's last word back only when it is not
+      // a whole expected word. That word stands past the follow window,
+      // so the similarity it checks must not be window-narrowed, or a
+      // finished verse never completes (and a wrong word never
+      // confirms) until the next segment arrives.
+      final e = engine();
+      final joiner = SegmentJoiner(
+        similarity: e.expectedSimilarity,
+        threshold: MatchStrictness.medium.threshold,
+      );
+      final out = joiner.add(['كتاب', 'قلم', 'باب', 'نور']);
+      expect(out, ['كتاب', 'قلم', 'باب', 'نور']);
+      expect(joiner.held, isNull);
+      final events = e.addWords(out);
+      expect(events.whereType<VerseCompleted>(), hasLength(1));
+      expect(e.cursor, 4);
+
+      final stopped = TasmeeEngine(
+        _words(),
+        options: const TasmeeEngineOptions(
+          followWindow: tasmeeFollowWindow,
+          onError: ErrorBehavior.stopToCorrect,
+        ),
+      );
+      final joiner2 = SegmentJoiner(
+        similarity: stopped.expectedSimilarity,
+        threshold: MatchStrictness.medium.threshold,
+      );
+      stopped.addWords(joiner2.add(['كتاب', 'قلم', 'خطا', 'نور']));
+      expect(stopped.statusOf(2), WordStatus.wrong);
+      expect(stopped.waitingAt, 2);
     });
 
     test('without followWindow the old jump behaviour is kept', () {

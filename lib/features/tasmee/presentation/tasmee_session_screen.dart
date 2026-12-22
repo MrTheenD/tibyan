@@ -227,12 +227,23 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
   );
 
   Future<void> _showModelSheet() => _sheet<void>(
-    (context) => _TilawaDownloadSheet(
-      onReady: () {
-        _session.tilawaModelReady();
-        Navigator.pop(context);
-      },
-    ),
+    (context) => _session.usesTilawa
+        ? _TilawaDownloadSheet(
+            onReady: () {
+              _session.tilawaModelReady();
+              Navigator.pop(context);
+            },
+          )
+        // The legacy engine has its own model: its consent sheet, whose
+        // download is what makes this session ready.
+        : ModelSheet(
+            backend: ref.read(tasmeeBackendProvider),
+            onAbout: () => this.context.push('/mushaf/about'),
+            onInstalled: (model) {
+              _session.modelInstalled(model);
+              Navigator.pop(context);
+            },
+          ),
   );
 
   Future<void> _showSummary() async {

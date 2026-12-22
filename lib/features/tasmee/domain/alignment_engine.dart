@@ -318,7 +318,15 @@ class TasmeeEngine {
   /// `SegmentJoiner`, to tell a word cut in two from two words.
   double expectedSimilarity(String key) {
     final from = math.max(0, _cursor - 3);
-    final ahead = options.followWindow ?? options.lookAhead + 3;
+    // Not narrowed by the follow window: this only tells the segment
+    // joiner whether a segment's last word is a whole expected word or
+    // half of one cut in two, and that word stands at the end of its
+    // segment, past the window. Narrowing it held back the last word of
+    // every segment longer than the window, so a finished verse never
+    // completed and a wrong word never confirmed until the next
+    // segment. The window itself is enforced in [_take], on every word
+    // the joiner releases.
+    final ahead = options.lookAhead + 3;
     final to = math.min(words.length, _cursor + _buffer.length + ahead);
     var best = 0.0;
     for (var i = from; i < to; i++) {
