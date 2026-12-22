@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path/path.dart' as p;
 
+import '../data/adhan_catalog.dart' show muezzins;
+
 /// An adhan the system plays at its time (Android: an exact alarm starts
 /// the adhan service, which plays it with the screen off).
 @immutable
@@ -96,6 +98,15 @@ AdhanPartKind adhanPartKindOf(String path) {
   final folder = p.basename(p.dirname(path));
   if (folder.startsWith('dhikr_')) return AdhanPartKind.salawat;
   return AdhanPartKind.adhan;
+}
+
+/// The muezzin whose recording [path] is (its folder is the muezzin's
+/// slug), or null for a file outside the library. The scene names the
+/// voice actually sounding, not one worked out again from the settings
+/// (a per-prayer muezzin may not be loaded yet when the alarm opens it).
+String? adhanSlugOfFile(String path) {
+  final folder = p.basename(p.dirname(path));
+  return muezzins.any((m) => m.slug == folder) ? folder : null;
 }
 
 typedef AdhanPart = ({AdhanPartKind kind, String? slug, Duration? length});

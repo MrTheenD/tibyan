@@ -220,7 +220,7 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
     if (file != null) {
       return (
         kind: adhanPartKindOf(file),
-        slug: _resolvedSlug(s),
+        slug: adhanSlugOfFile(file) ?? _resolvedSlug(s),
         length: null,
       );
     }
@@ -386,7 +386,7 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
                                 child: AdhanPortrait(
                                   key: const ValueKey('adhan-portrait'),
                                   kind: part?.kind ?? AdhanPartKind.adhan,
-                                  adhanSlug: _resolvedSlug(s),
+                                  adhanSlug: part?.slug ?? _resolvedSlug(s),
                                 ),
                               ),
                             ),

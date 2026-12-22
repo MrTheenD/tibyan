@@ -665,5 +665,9 @@ class PrayerAlarms {
 /// player resolved).
 Future<List<AdhanPart>> adhanPartsOf(List<String> files, String slug) async => [
   for (final f in files)
-    (kind: adhanPartKindOf(f), slug: slug, length: await m4aDuration(File(f))),
+    (
+      kind: adhanPartKindOf(f),
+      slug: adhanSlugOfFile(f) ?? slug,
+      length: await m4aDuration(File(f)),
+    ),
 ];
