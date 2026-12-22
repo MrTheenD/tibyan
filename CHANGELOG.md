@@ -6,6 +6,13 @@ All notable changes to Tibyan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [2.0.4] - 2026-12-22
+
+## [Unreleased]
+
+### Fixed
+- «شاشة الأذان» (أندرويد): كانت تُظهر اسم المؤذن العام وصورته بدل المؤذن المخصَّص لتلك الصلاة؛ صارت تُظهر الشيخ الذي يُسمع فعلًا.
+
 ## [2.0.3] - 2026-12-20
 
 ### Added
@@ -697,7 +704,8 @@ Phase 0: foundation. No Quran or religious text appears in this release.
 4. Switch the language to English and back to Arabic; the layout should flip direction.
 5. Close and reopen the app: every choice should be kept.
 
-[Unreleased]: https://github.com/helalrules7/tibyan/compare/v2.0.3...HEAD
+[Unreleased]: https://github.com/helalrules7/tibyan/compare/v2.0.4...HEAD
+[2.0.4]: https://github.com/helalrules7/tibyan/compare/v2.0.3...v2.0.4
 [2.0.3]: https://github.com/helalrules7/tibyan/compare/v2.0.2...v2.0.3
 [2.0.2]: https://github.com/helalrules7/tibyan/compare/v2.0.0...v2.0.2
 [2.0.0]: https://github.com/helalrules7/tibyan/compare/v1.0.7...v2.0.0
