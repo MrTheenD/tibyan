@@ -16,6 +16,7 @@ import 'package:tibyan/features/tasmee/data/model_update_checker.dart';
 import 'package:tibyan/features/tasmee/data/tasmee_backend.dart';
 import 'package:tibyan/features/tasmee/data/tasmee_settings.dart';
 import 'package:tibyan/features/tasmee/data/tasmee_words_repository.dart';
+import 'package:tibyan/features/tasmee/data/tilawa_model_manager.dart';
 import 'package:tibyan/features/tasmee/domain/alignment_engine.dart';
 import 'package:tibyan/features/tasmee/domain/recitation_range.dart';
 import 'package:tibyan/features/tasmee/domain/tasmee_session_request.dart';
@@ -69,7 +70,10 @@ void main() {
     final container = await tasmeeContainer(
       tester,
       data,
-      prefs: prefs,
+      // The fake backend is the legacy Sherpa engine; Tilawa is the
+      // default now and hides its model UI, so pin Sherpa unless a test
+      // asks for the default engine explicitly.
+      prefs: {TilawaModelManager.kEnginePref: 'sherpa', ...prefs},
       overrides: [tasmeeBackendProvider.overrideWithValue(fake)],
     );
     tester.view.physicalSize = size;
@@ -595,6 +599,46 @@ void main() {
       expect(find.text('اضغط للبدء واقرأ من حفظك'), findsOneWidget);
     });
 
+    testWidgets('default engine: Tilawa status row and download sheet', (
+      tester,
+    ) async {
+      // No engine pin: Tilawa is the default and its model is not
+      // installed here, so the setup sheet offers its one-time download
+      // instead of the legacy model-update row.
+      await pumpScreen(
+        tester,
+        (_) => Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: TasmeeSetupSheet(onStart: (_) {}, onClose: () {}),
+          ),
+        ),
+        prefs: {...seen, TilawaModelManager.kEnginePref: 'tilawa'},
+      );
+      expect(
+        find.byKey(const ValueKey('tasmee-tilawa-status')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('tasmee-model-update')), findsNothing);
+      expect(find.textContaining('تلاوة v5'), findsOneWidget);
+    });
+
+    testWidgets('default engine: session asks for the Tilawa download', (
+      tester,
+    ) async {
+      // A session on the default engine asks for the Tilawa download,
+      // not the legacy model sheet.
+      await pumpSession(
+        tester,
+        prefs: {...seen, TilawaModelManager.kEnginePref: 'tilawa'},
+      );
+      expect(
+        find.text('تحميل محرك تلاوة (Tilawa v5) للعمل دون إنترنت'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('tasmee-model-download')), findsNothing);
+    });
+
     testWidgets('elderly mode: larger controls', (tester) async {
       await pumpSession(tester, elderly: true, size: const Size(480, 900));
       final main = tester.getSize(
@@ -660,20 +704,28 @@ void main() {
             '{"from":[112,1],"to":[112,4],"reached":[112,4],"accuracy":100}',
       },
     );
+    await tester.scrollUntilVisible(find.text('آية بآية'), 200);
+    await tester.ensureVisible(find.text('آية بآية'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('آية بآية'));
     await tester.pump();
     expect(
       container.read(tasmeeSettingsProvider).mode,
       TasmeeMode.verseByVerse,
     );
+    await tester.scrollUntilVisible(find.text('توقّف للتصحيح'), 200);
+    await tester.ensureVisible(find.text('توقّف للتصحيح'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('توقّف للتصحيح'));
     await tester.pump();
     expect(
       container.read(tasmeeSettingsProvider).onError,
       ErrorBehavior.stopToCorrect,
     );
+    // The Tilawa card above carries a space line of its own; scroll to
+    // the legacy model's exact line.
     await tester.scrollUntilVisible(
-      find.textContaining('المساحة المستخدمة'),
+      find.textContaining('المساحة المستخدمة: ١٢٦ م.ب'),
       200,
     );
     expect(find.textContaining('المساحة المستخدمة: ١٢٦ م.ب'), findsOneWidget);

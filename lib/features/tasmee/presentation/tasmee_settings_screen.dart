@@ -424,7 +424,7 @@ class _TilawaModelManagerCard extends ConsumerWidget {
                   child: Text(
                     Localizations.localeOf(context).languageCode == 'ar'
                         ? (state.isReadyOffline
-                              ? 'يعمل 100% دون إنترنت — محرك تلاوة v5 مفعّل ولا يحتاج لنموذج تبيان الإضافي.'
+                              ? 'يعمل ١٠٠٪ دون إنترنت — محرك تلاوة v5 مفعّل ولا يحتاج لنموذج تبيان الإضافي.'
                               : 'تحميل لمرة واحدة للتسميع دون إنترنت — يغني تماماً عن نموذج تبيان القديم.')
                         : (state.isReadyOffline
                               ? '100% offline — Tilawa v5 is active; no separate Tibyan model needed.'

@@ -68,16 +68,16 @@ void main() {
     expect(deletes, containsAll([s.key, 'qibla']));
   });
 
-  test('schema 14 adds the tables to a version 13 database', () async {
+  test('schema 15 adds the tables to a version 13 database', () async {
     final raw = NativeDatabase.memory(
       setup: (d) {
         d.execute('PRAGMA user_version = 13');
       },
     );
     final old = UserDatabase(raw);
-    // A fresh file is created at 14; the upgrade path is guarded, so it
+    // A fresh file is created at 15; the upgrade path is guarded, so it
     // also runs on a database that already has the tables.
-    expect(old.schemaVersion, 14);
+    expect(old.schemaVersion, 15);
     await old.customSelect('SELECT 1').get();
     final tables =
         (await old
@@ -86,7 +86,17 @@ void main() {
                 )
                 .get())
             .map((r) => r.read<String>('name'));
-    expect(tables, containsAll(['suggestion_state', 'feature_usage']));
+    expect(
+      tables,
+      containsAll([
+        'suggestion_state',
+        'feature_usage',
+        // Schema 15: the Tilawa analytics tables.
+        'tilawa_sessions',
+        'tilawa_mistakes',
+        'tilawa_hifz_goals',
+      ]),
+    );
     await old.close();
   });
 }

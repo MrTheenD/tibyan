@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/user_database.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/app_toast.dart';
 import '../../../core/ui/look_kit.dart';
 import '../../../core/ui/responsive.dart';
 import '../../tasmee/data/mistake_audio_player.dart';
@@ -184,7 +185,7 @@ class _HifzProgressHubScreenState extends ConsumerState<HifzProgressHubScreen> {
       if (!mounted) return;
       final isAr = Localizations.localeOf(context).languageCode == 'ar';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        appToast(
           content: Text(
             isAr
                 ? 'التسجيل الصوتي لهذه الجلسة غير متوفر.'
@@ -200,7 +201,7 @@ class _HifzProgressHubScreenState extends ConsumerState<HifzProgressHubScreen> {
       if (!mounted) return;
       final isAr = Localizations.localeOf(context).languageCode == 'ar';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        appToast(
           content: Text(
             isAr
                 ? 'تعذّر تشغيل مقطع التلاوة.'

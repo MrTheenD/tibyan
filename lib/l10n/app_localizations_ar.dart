@@ -8474,13 +8474,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tilawaTierLiteHint =>
-      'نحو 25 م.ب + المرجع + مدقق التجويد V5 · الأسرع على معالجات الهواتف';
+      'نحو ٢٥ م.ب + المرجع + مدقق التجويد V5 · الأسرع على معالجات الهواتف';
 
   @override
   String get tilawaTierFull => 'تلاوة v3 الكامل';
 
   @override
-  String get tilawaTierFullHint => 'نحو 68 م.ب · دقة أعلى للأجهزة القوية';
+  String get tilawaTierFullHint => 'نحو ٦٨ م.ب · دقة أعلى للأجهزة القوية';
 
   @override
   String get tilawaReadyOffline => 'جاهز دون اتصال';

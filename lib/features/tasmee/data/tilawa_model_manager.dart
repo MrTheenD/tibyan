@@ -173,7 +173,10 @@ final tilawaModelManagerProvider =
 
 class TilawaModelManager extends Notifier<TilawaModelState> {
   static const _kTier = 'tilawa.tier';
-  static const _kEngine = 'tilawa.engine';
+
+  /// Preference holding the chosen engine's name; tests pin the legacy
+  /// engine through it.
+  static const kEnginePref = 'tilawa.engine';
   static const _kPronunciation = 'tilawa.pronunciation';
   static const _kPronunciationRules = 'tilawa.pronunciationRules';
   static const _kConfirmMode = 'tilawa.confirmMode';
@@ -196,7 +199,7 @@ class TilawaModelManager extends Notifier<TilawaModelState> {
     final tier = tierName == TilawaTier.full.name
         ? TilawaTier.full
         : TilawaTier.lite;
-    final engineName = p.getString(_kEngine);
+    final engineName = p.getString(kEnginePref);
     final engineType = engineName == RecitationEngineType.sherpa.name
         ? RecitationEngineType.sherpa
         : RecitationEngineType.tilawa;
@@ -250,7 +253,7 @@ class TilawaModelManager extends Notifier<TilawaModelState> {
 
   Future<void> setEngineType(RecitationEngineType type) async {
     state = state.copyWith(engineType: type);
-    await _prefs.setString(_kEngine, type.name);
+    await _prefs.setString(kEnginePref, type.name);
   }
 
   Future<void> setPronunciationEnabled(bool enabled) async {
