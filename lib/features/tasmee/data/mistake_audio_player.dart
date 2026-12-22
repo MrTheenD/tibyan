@@ -10,12 +10,23 @@ import 'session_audio_recorder.dart';
 /// (`max(0, elapsedAudioMs - 1500)` ms to `elapsedAudioMs + 2500` ms) and
 /// shares full sessions or trimmed mistake clips via the Android share sheet.
 class MistakeAudioPlayer {
-  MistakeAudioPlayer({AudioPlayer? player}) : _player = player ?? AudioPlayer();
+  MistakeAudioPlayer({this._player});
 
-  final AudioPlayer _player;
+  /// Created on first playback, not up front: most sessions never play a
+  /// clip back, and an [AudioPlayer] starts its platform side (and the
+  /// streams feeding its subjects) in its constructor. Creating one just
+  /// to dispose it unused races that start-up — just_audio closes its
+  /// subjects while their addStream pipes are still live and throws.
+  AudioPlayer? _player;
   Timer? _stopTimer;
+  bool _disposed = false;
 
-  Stream<PlayerState> get playerStateStream => _player.playerStateStream;
+  AudioPlayer get _ensurePlayer {
+    if (_disposed) throw StateError('MistakeAudioPlayer is disposed');
+    return _player ??= AudioPlayer();
+  }
+
+  Stream<PlayerState> get playerStateStream => _ensurePlayer.playerStateStream;
 
   /// Computes the playback window for a mistake timestamp.
   static ({Duration start, Duration end}) clipWindow(
@@ -38,24 +49,26 @@ class MistakeAudioPlayer {
   }) async {
     _stopTimer?.cancel();
     final window = clipWindow(elapsedAudioMs);
-    await _player.setFilePath(wavPath);
-    await _player.seek(window.start);
-    unawaited(_player.play());
+    final player = _ensurePlayer;
+    await player.setFilePath(wavPath);
+    await player.seek(window.start);
+    unawaited(player.play());
     final span = window.end - window.start;
     _stopTimer = Timer(span, () {
-      unawaited(_player.pause());
+      unawaited(_player?.pause() ?? Future<void>.value());
     });
   }
 
   Future<void> playFullSession(String wavPath) async {
     _stopTimer?.cancel();
-    await _player.setFilePath(wavPath);
-    await _player.play();
+    final player = _ensurePlayer;
+    await player.setFilePath(wavPath);
+    await player.play();
   }
 
   Future<void> stop() async {
     _stopTimer?.cancel();
-    await _player.stop();
+    await _player?.stop();
   }
 
   /// Shares a full session WAV file using the platform share sheet.
@@ -88,7 +101,19 @@ class MistakeAudioPlayer {
   }
 
   Future<void> dispose() async {
+    _disposed = true;
     _stopTimer?.cancel();
-    await _player.dispose();
+    final player = _player;
+    _player = null;
+    if (player == null) return;
+    try {
+      await player.stop();
+      await player.dispose();
+    } on StateError {
+      // just_audio closes its subjects while their addStream pipes are
+      // still completing when dispose follows playback closely; the
+      // player is being torn down either way, so there is nothing to
+      // recover and no one left to report it to.
+    }
   }
 }
