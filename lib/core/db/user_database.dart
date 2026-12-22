@@ -9,6 +9,7 @@ import 'prayer_log_tables.dart';
 import 'qibla_tables.dart';
 import 'suggestion_tables.dart';
 import 'tasbih_tables.dart';
+import 'tilawa_analytics_tables.dart';
 
 export 'habit_tables.dart';
 export 'hifz_tables.dart';
@@ -16,6 +17,7 @@ export 'prayer_log_tables.dart';
 export 'qibla_tables.dart';
 export 'suggestion_tables.dart';
 export 'tasbih_tables.dart';
+export 'tilawa_analytics_tables.dart';
 
 part 'user_database.g.dart';
 
@@ -151,6 +153,11 @@ class ReadingPositions extends Table {
     QiblaSpots,
     SuggestionStates,
     FeatureUsages,
+    TilawaSessions,
+    TilawaMistakes,
+    TilawaHifzGoals,
+    UserBadges,
+    SearchHistoryEntries,
   ],
 )
 class UserDatabase extends _$UserDatabase {
@@ -159,7 +166,7 @@ class UserDatabase extends _$UserDatabase {
   UserDatabase.open() : super(driftDatabase(name: 'user'));
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -282,6 +289,31 @@ class UserDatabase extends _$UserDatabase {
         }
         if (!have.contains('feature_usage')) {
           await m.createTable(featureUsages);
+        }
+      }
+      if (from < 15) {
+        // Offline Tilawa v5 sessions, timestamped mistakes, Hifz goals,
+        // local milestone badges, and voice/text search history.
+        final have = {
+          for (final r in await customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'table'",
+          ).get())
+            r.read<String>('name'),
+        };
+        if (!have.contains('tilawa_sessions')) {
+          await m.createTable(tilawaSessions);
+        }
+        if (!have.contains('tilawa_mistakes')) {
+          await m.createTable(tilawaMistakes);
+        }
+        if (!have.contains('tilawa_hifz_goals')) {
+          await m.createTable(tilawaHifzGoals);
+        }
+        if (!have.contains('user_badges')) {
+          await m.createTable(userBadges);
+        }
+        if (!have.contains('search_history_entries')) {
+          await m.createTable(searchHistoryEntries);
         }
       }
     },

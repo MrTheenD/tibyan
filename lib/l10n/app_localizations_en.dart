@@ -8353,4 +8353,79 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get duaAudioName => 'Sheikh al-Shaarawy\'s dua';
+
+  @override
+  String get tilawaSectionTitle => 'Tilawa Offline Engine';
+
+  @override
+  String get tilawaTierLite => 'Tilawa v3 Lite (Default)';
+
+  @override
+  String get tilawaTierLiteHint =>
+      '~25 MB int8 + reference + V5 Tajweed verifier · fastest on mobile CPUs';
+
+  @override
+  String get tilawaTierFull => 'Tilawa v3 Full';
+
+  @override
+  String get tilawaTierFullHint =>
+      '~68 MB int8 · higher accuracy on powerful devices';
+
+  @override
+  String get tilawaReadyOffline => 'Ready offline';
+
+  @override
+  String get tilawaNotDownloaded => 'Not downloaded yet';
+
+  @override
+  String get tilawaDownloadModel => 'Download Tilawa model';
+
+  @override
+  String tilawaDownloading(String stage, String percent) {
+    return 'Downloading $stage ($percent%)';
+  }
+
+  @override
+  String get tilawaDeleteModel => 'Clear Tilawa cache';
+
+  @override
+  String get tilawaShaVerified => 'SHA-256 verified';
+
+  @override
+  String get tilawaHafsOnlyNotice =>
+      'Tilawa supports Hafs recitation only. Non-Hafs editions automatically fall back to Tibyan\'s legacy recognizer.';
+
+  @override
+  String get tilawaPronunciationMode => 'Pronunciation & Tajweed Mode (v5)';
+
+  @override
+  String get tilawaPronunciationModeHint =>
+      'Checks harakat, shadda, madd, ghunna, tafkheem, qalqalah & makharij offline';
+
+  @override
+  String get tilawaImmediateConfirm => 'Immediate mistake confirmation';
+
+  @override
+  String get tilawaImmediateConfirmHint =>
+      'Flags slips as soon as the next word begins (recommended)';
+
+  @override
+  String get tilawaCountSelfCorrections => 'Count self-corrections';
+
+  @override
+  String get tilawaCountSelfCorrectionsHint =>
+      'Include slips you immediately corrected in mistake totals';
+
+  @override
+  String get tilawaAttributionTitle => 'Tilawa Offline Recitation Engine';
+
+  @override
+  String get tilawaAttributionPublisher => 'yazinsai / Tilawa';
+
+  @override
+  String get tilawaAttributionLicense => 'Code: MIT · Model weights: CC BY 4.0';
+
+  @override
+  String get tilawaAttributionCredit =>
+      'On-device Quran recitation tracking and v5 Tajweed/pronunciation verification powered by Tilawa (MIT) and Tilawa model weights (CC BY 4.0). Audio never leaves your device.';
 }

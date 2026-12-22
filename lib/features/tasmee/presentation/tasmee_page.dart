@@ -10,6 +10,7 @@ import '../../mushaf/presentation/widgets/mushaf_page.dart';
 import '../../mushaf/presentation/widgets/page_interaction.dart';
 import '../domain/alignment_engine.dart';
 import '../domain/expected_words.dart';
+import '../domain/recitation_engine.dart';
 import 'tasmee_style.dart';
 
 /// What the page shows of the session: each word's state, the words shown
@@ -18,6 +19,8 @@ class TasmeePageState {
   const TasmeePageState({
     required this.statusOf,
     this.hinted = const {},
+    this.pronunciationMistakes = const {},
+    this.dueOmissions = const {},
     this.cursor,
     this.waitingAt,
     this.revealAll = false,
@@ -25,6 +28,12 @@ class TasmeePageState {
 
   final WordStatus Function(int index) statusOf;
   final Set<int> hinted;
+
+  /// Tilawa v5 pronunciation / Tajweed slips keyed by word index (amber marker).
+  final Map<int, RecitationMistake> pronunciationMistakes;
+
+  /// Early `due: true` suspected omissions keyed by word index.
+  final Set<int> dueOmissions;
 
   /// The next word to read (a caret before it); null when not listening.
   final int? cursor;
@@ -46,6 +55,7 @@ class TasmeePage extends ConsumerWidget {
     required this.page,
     required this.words,
     required this.state,
+    this.onWordTap,
   });
 
   final int page;
@@ -53,6 +63,9 @@ class TasmeePage extends ConsumerWidget {
   /// The session's words printed on [page], in order.
   final List<ExpectedWord> words;
   final TasmeePageState state;
+
+  /// Invoked when the reader taps a revealed/flagged word on the page.
+  final ValueChanged<ExpectedWord>? onWordTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -97,6 +110,11 @@ class TasmeePage extends ConsumerWidget {
             if (rects.isNotEmpty) marks.add((_Mark.hint, _union(rects)));
             continue;
           }
+          final tajweed = s.pronunciationMistakes[w.index];
+          if (tajweed != null && rects.isNotEmpty) {
+            tint(const Color(0xFFD97706), rects);
+            marks.add((_Mark.tajweed, _union(rects)));
+          }
           switch (status) {
             case WordStatus.correct:
               break;
@@ -140,6 +158,20 @@ class TasmeePage extends ConsumerWidget {
       onVerseLongPress: (_) {},
       onMarkerTap: (_) {},
       onHandleDrag: (_, _) {},
+      onPick: onWordTap == null || boxes == null
+          ? null
+          : (point, _) {
+              for (final w in words) {
+                final rects = boxes[(w.surah, w.ayah, w.word)];
+                if (rects == null || rects.isEmpty) continue;
+                for (final r in rects) {
+                  if (r.inflate(4).contains(point)) {
+                    onWordTap!(w);
+                    return;
+                  }
+                }
+              }
+            },
       hidden: hidden,
       hiddenWords: hiddenWords,
       revealedWords: revealedWords,
@@ -183,7 +215,7 @@ class TasmeePage extends ConsumerWidget {
       rects.reduce((a, b) => a.expandToInclude(b));
 }
 
-enum _Mark { caret, ring, dashed, dotted, hint }
+enum _Mark { caret, ring, dashed, dotted, hint, tajweed }
 
 void _paintMarks(
   Canvas canvas,
@@ -267,6 +299,17 @@ void _paintMarks(
           textDirection: TextDirection.ltr,
         )..layout();
         icon.paint(canvas, centre - Offset(icon.width / 2, icon.height / 2));
+      case _Mark.tajweed:
+        // Amber/orange underline distinguishing Tilawa v5 Tajweed/pronunciation
+        // slips from red memorization mistakes.
+        canvas.drawLine(
+          Offset(r.left, r.bottom + 2.5),
+          Offset(r.right, r.bottom + 2.5),
+          Paint()
+            ..color = const Color(0xFFD97706)
+            ..strokeWidth = 2.2
+            ..strokeCap = StrokeCap.round,
+        );
     }
   }
 }

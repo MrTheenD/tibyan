@@ -71,16 +71,40 @@ class TasmeeAudioCapture {
     _detector.reset();
     _pendingBytes.clear();
     _pendingSamples.clear();
-    final stream = await _recorder.startStream(
-      const RecordConfig(
-        encoder: AudioEncoder.pcm16bits,
-        sampleRate: RecitationRecognizer.sampleRate,
-        numChannels: 1,
-        autoGain: false,
-        echoCancel: false,
-        noiseSuppress: false,
-      ),
-    );
+    Stream<Uint8List> stream;
+    try {
+      // Enforce raw 16 kHz mono PCM16 via Android AudioSource.UNPROCESSED
+      // with AEC, NS, and AGC disabled so quiet consonants, ghunnah, and
+      // madd tails are preserved for Tilawa v5.
+      stream = await _recorder.startStream(
+        const RecordConfig(
+          encoder: AudioEncoder.pcm16bits,
+          sampleRate: RecitationRecognizer.sampleRate,
+          numChannels: 1,
+          autoGain: false,
+          echoCancel: false,
+          noiseSuppress: false,
+          androidConfig: AndroidRecordConfig(
+            audioSource: AndroidAudioSource.unprocessed,
+          ),
+        ),
+      );
+    } catch (_) {
+      // Fallback to VOICE_RECOGNITION only if the device rejects UNPROCESSED.
+      stream = await _recorder.startStream(
+        const RecordConfig(
+          encoder: AudioEncoder.pcm16bits,
+          sampleRate: RecitationRecognizer.sampleRate,
+          numChannels: 1,
+          autoGain: false,
+          echoCancel: false,
+          noiseSuppress: false,
+          androidConfig: AndroidRecordConfig(
+            audioSource: AndroidAudioSource.voiceRecognition,
+          ),
+        ),
+      );
+    }
     _running = true;
     _subscription = stream.listen(
       _consume,

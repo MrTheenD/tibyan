@@ -20,6 +20,7 @@ import '../../mushaf/mushaf_providers.dart';
 import '../data/model_auto_updater.dart';
 import '../data/model_update_checker.dart';
 import '../data/tasmee_settings.dart';
+import '../data/tilawa_model_manager.dart';
 import '../data/tasmee_words_repository.dart';
 import '../domain/alignment_engine.dart';
 import '../domain/expected_words.dart';
@@ -161,6 +162,10 @@ class _TasmeeSetupSheetState extends ConsumerState<TasmeeSetupSheet> {
   /// Opening the tasmee: a model switched since is announced once, and a
   /// newer one is fetched quietly on Wi‑Fi (at most one check a day).
   Future<void> _modelUpdate() async {
+    if (ref.read(tilawaModelManagerProvider).engineType !=
+        RecitationEngineType.sherpa) {
+      return;
+    }
     final updater = ref.read(tasmeeModelAutoUpdaterProvider);
     void announce(String? version) {
       if (version == null || !mounted) return;
@@ -294,18 +299,58 @@ class _TasmeeSetupSheetState extends ConsumerState<TasmeeSetupSheet> {
             ),
           ],
         ),
-        if (update != null) ...[
-          const SizedBox(height: 4),
-          _ResumeRow(
-            rowKey: const ValueKey('tasmee-model-update'),
-            icon: Icons.system_update_alt,
-            label: l.tasmeeModelUpdateAvailable(
-              context.digits((update.totalBytes / (1024 * 1024)).round()),
-            ),
-            action: l.tasmeeModelUpdate,
-            onTap: () => openModelUpdate(context, ref, update),
-          ),
-        ],
+        Builder(
+          builder: (context) {
+            final tilawa = ref.watch(tilawaModelManagerProvider);
+            if (tilawa.engineType == RecitationEngineType.sherpa) {
+              if (update == null) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: _ResumeRow(
+                  rowKey: const ValueKey('tasmee-model-update'),
+                  icon: Icons.system_update_alt,
+                  label: l.tasmeeModelUpdateAvailable(
+                    context.digits((update.totalBytes / (1024 * 1024)).round()),
+                  ),
+                  action: l.tasmeeModelUpdate,
+                  onTap: () => openModelUpdate(context, ref, update),
+                ),
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: _ResumeRow(
+                rowKey: const ValueKey('tasmee-tilawa-status'),
+                icon: tilawa.isReadyOffline
+                    ? Icons.offline_pin_outlined
+                    : Icons.download_for_offline_outlined,
+                label: tilawa.isReadyOffline
+                    ? (ar
+                          ? 'محرك تلاوة v5 جاهز دون إنترنت'
+                          : 'Tilawa v5 Ready Offline')
+                    : (ar
+                          ? 'تلاوة v5 (~${context.digits(tilawa.estimatedMb)} م.ب) — تحميل مرة واحدة'
+                          : 'Tilawa v5 (~${tilawa.estimatedMb} MB) — one-time download'),
+                action: tilawa.isReadyOffline
+                    ? (ar ? 'جاهز' : 'Ready')
+                    : (tilawa.isDownloading
+                          ? '${(tilawa.progressFraction * 100).round()}%'
+                          : (ar ? 'تحميل' : 'Download')),
+                onTap: tilawa.isReadyOffline || tilawa.isDownloading
+                    ? () {}
+                    : () {
+                        unawaited(() async {
+                          try {
+                            await ref
+                                .read(tilawaModelManagerProvider.notifier)
+                                .ensureReady();
+                          } catch (_) {}
+                        }());
+                      },
+              ),
+            );
+          },
+        ),
         if (last != null && index != null) ...[
           const SizedBox(height: 4),
           _ResumeRow(

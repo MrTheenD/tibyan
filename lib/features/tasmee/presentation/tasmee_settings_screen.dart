@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/ui/look_kit.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tilawa_sdk/tilawa_sdk.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
@@ -13,6 +14,7 @@ import '../data/model_store.dart';
 import '../data/model_update_checker.dart';
 import '../data/tasmee_backend.dart';
 import '../data/tasmee_settings.dart';
+import '../data/tilawa_model_manager.dart';
 import '../domain/alignment_engine.dart';
 import '../domain/tasmee_session_request.dart';
 import '../domain/word_match.dart';
@@ -71,6 +73,7 @@ class TasmeeSettingsScreen extends ConsumerWidget {
     final t = context.tokens.colors;
     final s = ref.watch(tasmeeSettingsProvider);
     final c = ref.read(tasmeeSettingsProvider.notifier);
+    final tilawaState = ref.watch(tilawaModelManagerProvider);
     final model = ref.watch(tasmeeModelInfoProvider);
     final update = ref.watch(tasmeeModelUpdateProvider).value;
 
@@ -96,6 +99,8 @@ class TasmeeSettingsScreen extends ConsumerWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                 children: [
+                  title(l.tilawaSectionTitle),
+                  const _TilawaModelManagerCard(),
                   title(l.tasmeeMode),
                   Card(
                     child: RadioGroup<TasmeeMode>(
@@ -196,78 +201,84 @@ class TasmeeSettingsScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  title(l.tasmeeModelTitle),
-                  Card(
-                    child: Column(
-                      children: [
-                        ListTile(
-                          leading: Icon(Icons.memory, color: t.goldText),
-                          title: Text(switch (model) {
-                            AsyncData(value: (final m?, _)) =>
-                              l.tasmeeModelInstalled(m.manifest.version),
-                            AsyncData() => l.tasmeeModelMissing,
-                            _ => '…',
-                          }),
-                          subtitle: Text(switch (model) {
-                            AsyncData(value: (_, final bytes)) =>
-                              l.tasmeeModelSpace(
-                                context.digits((bytes / (1024 * 1024)).round()),
-                              ),
-                            _ => '',
-                          }, style: TextStyle(color: t.muted)),
-                        ),
-                        SwitchListTile(
-                          key: const ValueKey('tasmee-model-auto-update'),
-                          secondary: const Icon(Icons.wifi),
-                          title: Text(l.tasmeeAutoUpdateModel),
-                          subtitle: Text(
-                            l.tasmeeAutoUpdateModelHint,
-                            style: TextStyle(color: t.muted),
-                          ),
-                          value: s.autoUpdateModel,
-                          onChanged: c.setAutoUpdateModel,
-                        ),
-                        if (update != null)
+                  if (tilawaState.engineType ==
+                      RecitationEngineType.sherpa) ...[
+                    title(l.tasmeeModelTitle),
+                    Card(
+                      child: Column(
+                        children: [
                           ListTile(
-                            key: const ValueKey('tasmee-model-update'),
-                            leading: Icon(
-                              Icons.system_update_alt,
-                              color: t.goldText,
+                            leading: Icon(Icons.memory, color: t.goldText),
+                            title: Text(switch (model) {
+                              AsyncData(value: (final m?, _)) =>
+                                l.tasmeeModelInstalled(m.manifest.version),
+                              AsyncData() => l.tasmeeModelMissing,
+                              _ => '…',
+                            }),
+                            subtitle: Text(switch (model) {
+                              AsyncData(value: (_, final bytes)) =>
+                                l.tasmeeModelSpace(
+                                  context.digits(
+                                    (bytes / (1024 * 1024)).round(),
+                                  ),
+                                ),
+                              _ => '',
+                            }, style: TextStyle(color: t.muted)),
+                          ),
+                          SwitchListTile(
+                            key: const ValueKey('tasmee-model-auto-update'),
+                            secondary: const Icon(Icons.wifi),
+                            title: Text(l.tasmeeAutoUpdateModel),
+                            subtitle: Text(
+                              l.tasmeeAutoUpdateModelHint,
+                              style: TextStyle(color: t.muted),
                             ),
-                            title: Text(
-                              l.tasmeeModelUpdateAvailable(
-                                context.digits(
-                                  (update.totalBytes / (1024 * 1024)).round(),
+                            value: s.autoUpdateModel,
+                            onChanged: c.setAutoUpdateModel,
+                          ),
+                          if (update != null)
+                            ListTile(
+                              key: const ValueKey('tasmee-model-update'),
+                              leading: Icon(
+                                Icons.system_update_alt,
+                                color: t.goldText,
+                              ),
+                              title: Text(
+                                l.tasmeeModelUpdateAvailable(
+                                  context.digits(
+                                    (update.totalBytes / (1024 * 1024)).round(),
+                                  ),
                                 ),
                               ),
-                            ),
-                            trailing: Text(
-                              l.tasmeeModelUpdate,
-                              style: TextStyle(
-                                color: t.goldText,
-                                fontWeight: FontWeight.w700,
+                              trailing: Text(
+                                l.tasmeeModelUpdate,
+                                style: TextStyle(
+                                  color: t.goldText,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
+                              onTap: () =>
+                                  openModelUpdate(context, ref, update),
                             ),
-                            onTap: () => openModelUpdate(context, ref, update),
+                          ListTile(
+                            leading: const Icon(Icons.download),
+                            title: Text(
+                              model.value?.$1 == null
+                                  ? l.tasmeeDownloadModel
+                                  : l.tasmeeRedownload,
+                            ),
+                            onTap: () => _download(context, ref),
                           ),
-                        ListTile(
-                          leading: const Icon(Icons.download),
-                          title: Text(
-                            model.value?.$1 == null
-                                ? l.tasmeeDownloadModel
-                                : l.tasmeeRedownload,
+                          ListTile(
+                            leading: const Icon(Icons.delete_outline),
+                            title: Text(l.tasmeeDeleteModel),
+                            enabled: (model.value?.$2 ?? 0) > 0,
+                            onTap: () => _delete(context, ref),
                           ),
-                          onTap: () => _download(context, ref),
-                        ),
-                        ListTile(
-                          leading: const Icon(Icons.delete_outline),
-                          title: Text(l.tasmeeDeleteModel),
-                          enabled: (model.value?.$2 ?? 0) > 0,
-                          onTap: () => _delete(context, ref),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                   title(l.tasmeeHistory),
                   Card(
                     child: ListTile(
@@ -369,5 +380,191 @@ class TasmeeSettingsScreen extends ConsumerWidget {
       return;
     }
     unawaited(ref.read(tasmeeSettingsProvider.notifier).clearHistory());
+  }
+}
+
+class _TilawaModelManagerCard extends ConsumerWidget {
+  const _TilawaModelManagerCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final t = context.tokens.colors;
+    final state = ref.watch(tilawaModelManagerProvider);
+    final manager = ref.read(tilawaModelManagerProvider.notifier);
+
+    final sizeMb = state.cachedBytes > 0
+        ? (state.cachedBytes / (1024 * 1024)).round()
+        : state.estimatedMb;
+
+    return Card(
+      child: Column(
+        children: [
+          ListTile(
+            leading: Icon(
+              state.isReadyOffline
+                  ? Icons.offline_pin_outlined
+                  : Icons.cloud_download_outlined,
+              color: state.isReadyOffline ? Colors.green.shade700 : t.goldText,
+            ),
+            title: Text(
+              state.isReadyOffline
+                  ? l.tilawaReadyOffline
+                  : l.tilawaNotDownloaded,
+            ),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.tasmeeModelSpace(context.digits(sizeMb)),
+                  style: TextStyle(color: t.muted),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    Localizations.localeOf(context).languageCode == 'ar'
+                        ? (state.isReadyOffline
+                              ? 'يعمل ١٠٠٪ دون إنترنت — محرك تلاوة v5 مفعّل ولا يحتاج لنموذج تبيان الإضافي.'
+                              : 'تحميل لمرة واحدة للتسميع دون إنترنت — يغني تماماً عن نموذج تبيان القديم.')
+                        : (state.isReadyOffline
+                              ? '100% offline — Tilawa v5 is active; no separate Tibyan model needed.'
+                              : 'One-time download for 100% offline recitation — replaces Tibyan\'s legacy model.'),
+                    style: TextStyle(color: t.muted, fontSize: 12),
+                  ),
+                ),
+                if (state.installedSha256 != null &&
+                    state.installedSha256!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      '${l.tilawaShaVerified} · ${state.installedSha256!.substring(0, state.installedSha256!.length.clamp(0, 12))}…',
+                      style: TextStyle(color: t.muted, fontSize: 12),
+                    ),
+                  ),
+                if (state.error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      state.error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (state.isDownloading)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LinearProgressIndicator(
+                    value: state.progressFraction > 0
+                        ? state.progressFraction
+                        : null,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l.tilawaDownloading(
+                      state.progressStage ?? 'model',
+                      context.digits((state.progressFraction * 100).round()),
+                    ),
+                    style: TextStyle(color: t.muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          RadioGroup<TilawaTier>(
+            groupValue: state.tier,
+            onChanged: state.isDownloading
+                ? (_) {}
+                : (v) {
+                    if (v != null) unawaited(manager.setTier(v));
+                  },
+            child: Column(
+              children: [
+                RadioListTile<TilawaTier>(
+                  value: TilawaTier.lite,
+                  title: Text(l.tilawaTierLite),
+                  subtitle: Text(l.tilawaTierLiteHint),
+                ),
+                RadioListTile<TilawaTier>(
+                  value: TilawaTier.full,
+                  title: Text(l.tilawaTierFull),
+                  subtitle: Text(l.tilawaTierFullHint),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          SwitchListTile(
+            title: Text(l.tilawaPronunciationMode),
+            subtitle: Text(l.tilawaPronunciationModeHint),
+            value: state.pronunciationEnabled,
+            onChanged: manager.setPronunciationEnabled,
+          ),
+          SwitchListTile(
+            title: Text(l.tilawaImmediateConfirm),
+            subtitle: Text(l.tilawaImmediateConfirmHint),
+            value: state.confirmMode == TilawaConfirmMode.nextWord,
+            onChanged: (v) => manager.setConfirmMode(
+              v ? TilawaConfirmMode.nextWord : TilawaConfirmMode.delay2500ms,
+            ),
+          ),
+          SwitchListTile(
+            title: Text(l.tilawaCountSelfCorrections),
+            subtitle: Text(l.tilawaCountSelfCorrectionsHint),
+            value: state.countSelfCorrections,
+            onChanged: manager.setCountSelfCorrections,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: Icon(
+              state.isReadyOffline ? Icons.verified_outlined : Icons.download,
+            ),
+            title: Text(
+              state.isReadyOffline
+                  ? (Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'التحقق من النموذج المحلي'
+                        : 'Verify / Reload Offline Model')
+                  : l.tilawaDownloadModel,
+            ),
+            enabled: !state.isDownloading,
+            onTap: () async {
+              try {
+                await manager.ensureReady();
+              } catch (_) {
+                // Error is captured in TilawaModelState.error.
+              }
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.delete_outline),
+            title: Text(l.tilawaDeleteModel),
+            enabled: !state.isDownloading && state.hasAnyInstalledModel,
+            onTap: () => unawaited(manager.clearCachedModels()),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, size: 18, color: t.muted),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l.tilawaHafsOnlyNotice,
+                    style: TextStyle(color: t.muted, fontSize: 12, height: 1.5),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

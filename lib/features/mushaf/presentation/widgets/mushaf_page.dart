@@ -1424,7 +1424,10 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                           }
 
                           // A word's own letters in another colour: the
-                          // baked ink, recoloured, inside the word's box.
+                          // ink, recoloured, inside the word's box. Before
+                          // the page is baked the picture itself is drawn
+                          // recoloured, clipped to the tinted boxes, so a
+                          // tinted word never waits on the bake to show.
                           if (art != null) {
                             for (final MapEntry(key: colour, value: rects)
                                 in x.wordTints.entries) {
@@ -1445,6 +1448,33 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                                   )
                                   ..restore();
                               }
+                            }
+                          } else {
+                            for (final MapEntry(key: colour, value: rects)
+                                in x.wordTints.entries) {
+                              final clip = Path();
+                              for (final r in rects) {
+                                clip.addRect(toScreen(r).inflate(0.5));
+                              }
+                              canvas
+                                ..save()
+                                ..clipPath(clip);
+                              layout.paintBands(
+                                canvas,
+                                emphasis: x.emphasisLines,
+                                (c, bold, line) => _paintInk(
+                                  c,
+                                  picture: picture.picture,
+                                  viewBox: viewBox,
+                                  ink: colour,
+                                  bold: bold,
+                                  line: line,
+                                  divineColor: null,
+                                  divineNames: const [],
+                                  divineByLine: const {},
+                                ),
+                              );
+                              canvas.restore();
                             }
                           }
                           // Memorization mode: the hidden words, covered.

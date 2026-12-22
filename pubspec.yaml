@@ -90,6 +90,7 @@ dependencies:
   image: ^4.10.1
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
+  tilawa_sdk: ^2.5.1
 dev_dependencies:
   fake_async: ^1.3.0
   flutter_test:
@@ -154,6 +155,7 @@ flutter:
     - assets/pages/hafs-1441/
     - assets/brand/
     - assets/tasbih/
+    - assets/tasmee/
     - assets/tasbih/beads/
     - assets/prayer/
     - assets/adhkar/

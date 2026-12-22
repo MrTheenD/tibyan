@@ -19,6 +19,8 @@ import '../domain/strength.dart';
 import '../hifz_providers.dart';
 import 'goals_tab.dart';
 import 'hifz_sheets.dart';
+import '../../tasmee/domain/recitation_range.dart';
+import 'hifz_progress_hub_screen.dart';
 import 'progress_tabs.dart';
 import 'strength_style.dart';
 import '../../../core/ui/responsive.dart';
@@ -109,7 +111,37 @@ class HifzScreen extends StatelessWidget {
           child: Builder(
             builder: (context) => Column(
               children: [
-                LookTopBar(title: l.hifzTitle),
+                LookTopBar(
+                  title: l.hifzTitle,
+                  actions: [
+                    IconButton(
+                      key: const ValueKey('hifz-tilawa-hub'),
+                      tooltip:
+                          Localizations.localeOf(context).languageCode == 'ar'
+                          ? 'إحصائيات تلاوة والسلاسل'
+                          : 'Tilawa Analytics & Streaks',
+                      icon: const Icon(Icons.insights_rounded),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => HifzProgressHubScreen(
+                            onPracticeWeakVerse: (surah, ayah) {
+                              Navigator.of(context).pop();
+                              context.push(
+                                '/tasmee',
+                                extra: VerseRange(
+                                  fromSurah: surah,
+                                  fromAyah: ayah,
+                                  toSurah: surah,
+                                  toAyah: ayah,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
                 TabBar(
                   isScrollable: true,
                   tabAlignment: TabAlignment.start,

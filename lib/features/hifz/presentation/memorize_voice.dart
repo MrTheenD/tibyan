@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/db/content_database.dart';
 import '../../tasmee/data/tasmee_backend.dart';
 import '../../tasmee/data/tasmee_settings.dart';
+import '../../tasmee/data/tilawa_model_manager.dart';
 import '../../tasmee/data/tasmee_words_repository.dart';
 import '../../tasmee/domain/alignment_engine.dart';
 import '../../tasmee/domain/recitation_range.dart';
@@ -37,6 +38,8 @@ class MemorizeVoice extends ChangeNotifier {
     required TasmeeSettings settings,
     required VerseRange range,
     required void Function(MemoWord word) onWord,
+    TilawaModelManager? tilawaManager,
+    TilawaModelState Function()? readTilawaState,
   }) async {
     final words = await TasmeeWordsRepository(db).expectedWords(range);
     if (words.isEmpty) return null;
@@ -52,6 +55,8 @@ class MemorizeVoice extends ChangeNotifier {
       strictness: settings.strictness,
       toastSeconds: 0,
       vibration: false,
+      tilawaManager: tilawaManager,
+      readTilawaState: readTilawaState,
     );
     await session.load();
     if (!session.modelReady) {

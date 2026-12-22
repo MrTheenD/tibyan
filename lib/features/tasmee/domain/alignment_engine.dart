@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'arabic_normalizer.dart';
 import 'expected_words.dart';
+import 'follow_window.dart';
 import 'word_match.dart';
 
 /// What the reader did with an expected word.
@@ -52,6 +53,7 @@ class TasmeeEngineOptions {
     this.maxPending = 6,
     this.ignorePreamble = true,
     this.forgiveFatihaOpening = true,
+    this.followWindow,
   });
 
   final MatchStrictness strictness;
@@ -84,6 +86,15 @@ class TasmeeEngineOptions {
   /// A session that opens on al-Fatiha 1:1: basmala words the recogniser
   /// did not write before the reading is heard are doubtful, not skipped.
   final bool forgiveFatihaOpening;
+
+  /// When set, only this many words from the cursor are listened to (the
+  /// live session passes [tasmeeFollowWindow]): a heard word that matches
+  /// only at or beyond `cursor + followWindow` is dropped as
+  /// [IgnoredReason.farAhead] instead of settling the skipped words and
+  /// jumping the cursor to it, and a skip may pass over at most
+  /// `followWindow - 1` words. Null keeps the fixture-tuned behaviour
+  /// above ([lookAhead] / [maxJump] / [farConfirm]) unchanged.
+  final int? followWindow;
 }
 
 /// The words of one verse in the session, and how they were read.
@@ -172,6 +183,11 @@ enum IgnoredReason {
 
   /// Read while the engine waited on a wrong word (stop to correct).
   whileStopped,
+
+  /// Read from beyond the follow window (see
+  /// [TasmeeEngineOptions.followWindow]): the reader jumped ahead past
+  /// words not yet recited, so the word is dropped and nothing settles.
+  farAhead,
 }
 
 /// A heard word that is neither an error nor an expected word.
@@ -211,6 +227,11 @@ class TasmeeEngine {
       _heard = List.filled(words.length, null) {
     for (final w in words) {
       (_verseIndices[w.verseId] ??= []).add(w.index);
+      if (options.followWindow != null) {
+        for (final k in w.keys) {
+          (_indicesByKey[k] ??= []).add(w.index);
+        }
+      }
     }
   }
 
@@ -220,6 +241,10 @@ class TasmeeEngine {
   final List<WordStatus> _status;
   final List<String?> _heard;
   final _verseIndices = <int, List<int>>{};
+
+  /// Exact matching key to word indices, for the follow-window gate;
+  /// only built when [TasmeeEngineOptions.followWindow] is set.
+  final _indicesByKey = <String, List<int>>{};
   final _buffer = <_Heard>[];
   final _extras = <ExtraWord>[];
 
@@ -247,6 +272,35 @@ class TasmeeEngine {
   /// The first expected word not settled yet.
   int get cursor => _cursor;
 
+  /// Applies a word status produced by an external engine (such as Tilawa v5)
+  /// and advances [cursor] past settled words.
+  void applyExternalStatus(int index, WordStatus status, {String? heard}) {
+    if (index < 0 || index >= _status.length) return;
+    _status[index] = status;
+    if (heard != null) _heard[index] = heard;
+    while (_cursor < _status.length && _status[_cursor].isSettled) {
+      _cursor++;
+    }
+  }
+
+  /// Marks all still-hidden words up through [index] as [WordStatus.correct]
+  /// and advances [cursor] past [index].
+  void revealUpTo(int index) {
+    if (_status.isEmpty) return;
+    final limit = index.clamp(0, _status.length - 1);
+    for (var i = 0; i <= limit; i++) {
+      if (_status[i] == WordStatus.hidden) {
+        _status[i] = WordStatus.correct;
+      }
+    }
+    if (_cursor <= limit) {
+      _cursor = limit + 1;
+    }
+    while (_cursor < _status.length && _status[_cursor].isSettled) {
+      _cursor++;
+    }
+  }
+
   /// Stop to correct: the wrong word the engine waits on.
   int? get waitingAt => _waitingAt;
 
@@ -264,10 +318,16 @@ class TasmeeEngine {
   /// `SegmentJoiner`, to tell a word cut in two from two words.
   double expectedSimilarity(String key) {
     final from = math.max(0, _cursor - 3);
-    final to = math.min(
-      words.length,
-      _cursor + _buffer.length + options.lookAhead + 3,
-    );
+    // Not narrowed by the follow window: this only tells the segment
+    // joiner whether a segment's last word is a whole expected word or
+    // half of one cut in two, and that word stands at the end of its
+    // segment, past the window. Narrowing it held back the last word of
+    // every segment longer than the window, so a finished verse never
+    // completed and a wrong word never confirmed until the next
+    // segment. The window itself is enforced in [_take], on every word
+    // the joiner releases.
+    final ahead = options.lookAhead + 3;
+    final to = math.min(words.length, _cursor + _buffer.length + ahead);
     var best = 0.0;
     for (var i = from; i < to; i++) {
       best = math.max(best, _similarity(key, i));
@@ -357,6 +417,10 @@ class TasmeeEngine {
         return;
       }
       if (!start || _matchesAhead(h.key)) _preambleOpen = false;
+    }
+    if (options.followWindow != null && _isFarAhead(h.key)) {
+      events.add(IgnoredWord(h.raw, IgnoredReason.farAhead));
+      return;
     }
     _buffer.add(h);
     _settle(events, force: false);
@@ -465,10 +529,152 @@ class TasmeeEngine {
     return n;
   }
 
+  /// The longest skip the alignment may settle: [TasmeeEngineOptions.maxJump],
+  /// narrowed by the follow window to `followWindow - 1` words (one word
+  /// with the live two-word window, so a match at `cursor + 1` is the
+  /// furthest landing allowed).
+  int get _maxSkip {
+    final window = options.followWindow;
+    if (window == null) return options.maxJump;
+    return math.min(options.maxJump, math.max(0, window - 1));
+  }
+
+  /// Words of al-Fatiha 1:1 at the head of the session, when the
+  /// basmala forgiveness applies (see [_isFatihaOpeningGap]): the
+  /// recogniser often does not write a recited basmala, so the first
+  /// word heard may be 1:2's, past the follow window, without the
+  /// reader having skipped anything. Zero when it does not apply.
+  int get _fatihaOpeningWords {
+    if (!options.forgiveFatihaOpening || words.isEmpty) return 0;
+    final first = words.first;
+    if (first.surah != 1 || first.ayah != 1 || first.word != 1) return 0;
+    var n = 0;
+    while (n < words.length && words[n].surah == 1 && words[n].ayah == 1) {
+      n++;
+    }
+    return n;
+  }
+
+  /// [_maxSkip], widened at the very start of an al-Fatiha session so
+  /// the basmala gap above can still settle as doubtful.
+  int _maxSkipFrom(int c) => c == 0 && _atSessionStart
+      ? math.max(_maxSkip, _fatihaOpeningWords)
+      : _maxSkip;
+
   /// Whether [key] matches a word from the cursor on, within a skip.
   bool _matchesAhead(String key) {
-    final end = math.min(words.length, _cursor + options.maxJump + 1);
+    final end = math.min(words.length, _cursor + _maxSkip + 1);
     for (var i = _cursor; i < end; i++) {
+      if (_matches(key, i)) return true;
+    }
+    return false;
+  }
+
+  /// Where the reader may stand once the unsure queue settles. The
+  /// queue is ambiguous — an unsure word may be a substitution consuming
+  /// the cursor word, an extra word consuming nothing, a one-word skip,
+  /// or a plain match — so every plausible standing is kept. The
+  /// follow-window gate is judged from these, not from [_cursor] alone,
+  /// so the words confirming a one-word skip or a wrong word — heard at
+  /// `cursor + 2` on while the error is still unsure — are not mistaken
+  /// for a jump ahead.
+  Set<int> _projectedCursors() {
+    var positions = {_cursor};
+    // A recited-but-unwritten basmala leaves the reader standing at
+    // 1:2 already (see [_fatihaOpeningWords]).
+    if (_atSessionStart && _fatihaOpeningWords > 0) {
+      positions.add(_fatihaOpeningWords);
+    }
+    for (final h in _buffer) {
+      final next = <int>{};
+      for (final at in positions) {
+        if (at >= words.length) {
+          next.add(at);
+          continue;
+        }
+        // An extra or repeated word consumes nothing; a substitution
+        // consumes the word at [at]. Both readings stay open.
+        next.add(at);
+        next.add(at + 1);
+        if (_matches(h.key, at)) next.add(at + 1);
+        if (at + 1 < words.length && _matches(h.key, at + 1)) {
+          next.add(at + 2);
+        }
+        if (_isSplitOf(h.key, at)) next.add(at + 2);
+      }
+      positions = next;
+    }
+    return positions;
+  }
+
+  /// Whether [key] is the words at [at] and `at + 1` heard joined as one.
+  bool _isSplitOf(String key, int at) =>
+      at + 1 < words.length &&
+      wordSimilarity(
+            key,
+            joinKeys([words[at].matching, words[at + 1].matching]),
+          ) >=
+          _threshold;
+
+  /// Whether [key] was read from beyond the follow window: it matches an
+  /// expected word at or past the window and nothing the reader could
+  /// legitimately be saying now — not a projected word or the next one,
+  /// not those two joined, not the rest of a word the recogniser split
+  /// across the queue, not a restart of the words just before, and not a
+  /// correction of a word marked wrong or skipped. Such a word is
+  /// dropped: the skipped words stay hidden and the cursor stays put.
+  bool _isFarAhead(String key) {
+    final window = options.followWindow!;
+    final positions = _projectedCursors();
+    final nearest = positions.reduce(math.min);
+    if (nearest >= words.length) return false;
+    for (final at in positions) {
+      if (at >= words.length) continue;
+      if (_matches(key, at)) return false;
+      if (at + 1 < words.length && _matches(key, at + 1)) return false;
+      if (_isSplitOf(key, at)) return false;
+      // The head of a word the recogniser split in two.
+      if (key.length >= 2 &&
+          (words[at].matching.startsWith(key) ||
+              (at + 1 < words.length &&
+                  words[at + 1].matching.startsWith(key)))) {
+        return false;
+      }
+    }
+    // The tail of a split word: the queue plus this word reads as a
+    // projected word (or the next one).
+    if (_buffer.isNotEmpty) {
+      final joined = joinKeys([for (final h in _buffer) h.key, key]);
+      for (final at in positions) {
+        if (at >= words.length) continue;
+        if (_similarity(joined, at) >= _threshold) return false;
+        if (at + 1 < words.length &&
+            _similarity(joined, at + 1) >= _threshold) {
+          return false;
+        }
+      }
+    }
+    // A restart of the words just before, or a correction of one marked
+    // wrong or skipped.
+    final furthest = positions.reduce(math.max);
+    if (_repeatTarget(key, from: furthest - options.lookBack, to: furthest) !=
+        null) {
+      return false;
+    }
+    // An exact match anywhere further on is a jump, however far (two
+    // ayahs can be more than [TasmeeEngineOptions.maxJump] words).
+    final exact = _indicesByKey[key];
+    if (exact != null &&
+        exact.any(
+          (i) =>
+              isBeyondFollowWindow(cursor: nearest, index: i, window: window),
+        )) {
+      return true;
+    }
+    // A recogniser's slip on a far word: look for a near match within
+    // the usual jump horizon.
+    final end = math.min(words.length, nearest + window + options.maxJump);
+    for (var i = nearest + window; i < end; i++) {
       if (_matches(key, i)) return true;
     }
     return false;
@@ -481,7 +687,7 @@ class TasmeeEngine {
   List<_Op> _bestPath() {
     final c = _cursor;
     final n = _buffer.length;
-    final m = math.min(words.length - c, options.maxJump + n + 2);
+    final m = math.min(words.length - c, _maxSkipFrom(c) + n + 2);
     final width = m + 1;
     final cost = List<double>.filled((n + 1) * width, double.infinity);
     final back = List<_Op?>.filled((n + 1) * width, null);
@@ -560,7 +766,8 @@ class TasmeeEngine {
             }
           }
         }
-        for (var l = 1; l <= options.maxJump && j + l <= m; l++) {
+        final skipCap = j == 0 ? _maxSkipFrom(c) : _maxSkip;
+        for (var l = 1; l <= skipCap && j + l <= m; l++) {
           relax(i, j + l, d + _skipCost(l), here, _Op.skip(l));
         }
       }

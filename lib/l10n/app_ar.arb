@@ -1141,7 +1141,19 @@
   "journalEdit": "تعديل",
   "journalOpenVerse": "افتح الآية",
   "journalVersesRef": "سورة {surah} | الآيات {from}–{to}",
-  "@journalVersesRef": {"placeholders": {"surah": {"type": "String"}, "from": {"type": "String"}, "to": {"type": "String"}}},
+  "@journalVersesRef": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "journalVerseRef": "سورة {surah} | آية {ayah}",
   "@journalVerseRef": {
     "placeholders": {
@@ -1307,7 +1319,19 @@
   "hifzStartTest": "ابدأ تسميعا",
   "hifzClear": "امسح حفظ هذه الآيات",
   "hifzClearBody": "{n, plural, =1{تعود آية واحدة في {where} إلى «لم يُحفظ».} =2{تعود آيتان في {where} إلى «لم يُحفظ».} few{تعود {count} آيات في {where} إلى «لم يُحفظ».} other{تعود {count} آية في {where} إلى «لم يُحفظ».}} ويُمسح ذلك من أجهزتك الأخرى عند المزامنة.",
-  "@hifzClearBody": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}, "where": {"type": "String"}}},
+  "@hifzClearBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      },
+      "where": {
+        "type": "String"
+      }
+    }
+  },
   "hifzClearDone": "مُسح الحفظ",
   "hifzClearNone": "لا آيات محفوظة هنا",
   "hifzMap": "خريطة الحفظ",
@@ -1862,7 +1886,13 @@
   "playerOpacityLabel": "وضوح المشغل العائم",
   "playerOpacityHint": "في وضع التركيز والزر الواحد، وهو بعيد عن اللمس. يظهر كاملًا عند لمسه.",
   "playerOpacityValue": "{percent}٪",
-  "@playerOpacityValue": {"placeholders": {"percent": {"type": "String"}}},
+  "@playerOpacityValue": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "focusExit": "إنهاء التركيز",
   "focusTools": "الأدوات",
   "focusShowTools": "إظهار الأدوات",
@@ -3483,7 +3513,13 @@
   "syncDeleteFailed": "تعذر الوصول إلى السحابة، فلم يُحذف شيء.",
   "syncSignInCancelled": "لم يكتمل تسجيل الدخول إلى Google، فبقيت المزامنة متوقفة.",
   "syncSignInFailed": "تعذّر تسجيل الدخول إلى Google، فبقيت المزامنة متوقفة. السبب: {reason}",
-  "@syncSignInFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "@syncSignInFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "shareVerseVideo": "مشاركة كمقطع فيديو",
   "shareVideoTitle": "مقطع فيديو للتلاوة",
   "shareVideoFrom": "من الآية",
@@ -4103,8 +4139,12 @@
   "@adhanMissedEarlier": {
     "description": "Info line on the full-screen adhan naming an earlier adhan that was replaced.",
     "placeholders": {
-      "prayer": {"type": "String"},
-      "time": {"type": "String"}
+      "prayer": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
     }
   },
   "adhanNowDua": "الدعاء بعد الأذان — بصوت الشيخ الشعراوي",
@@ -4167,10 +4207,24 @@
   "occasionShawwalSix": "الست من شوال",
   "occasionTodayLabel": "اليوم: {name}",
   "occasionNameIn": "{count, plural, =1{{name} غدًا} =2{{name} بعد يومين} few{{name} بعد {n} أيام} other{{name} بعد {n} يومًا}}",
-  "@occasionNameIn": {"placeholders": {"count": {"type": "int"}, "name": {"type": "String"}, "n": {"type": "String"}}},
+  "@occasionNameIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "@occasionTodayLabel": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "occasionNewYear": "رأس السنة الهجرية",
@@ -4309,10 +4363,22 @@
   "prayedCardLate": "متأخر",
   "prayedCardMissed": "لم أصلِّ",
   "prayedAfterIqama": "بعد إقامة {prayer}",
-  "@prayedAfterIqama": {"placeholders": {"prayer": {"type": "String"}}},
+  "@prayedAfterIqama": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "prayedClose": "إغلاق",
   "prayedSaved": "سُجِّلت {prayer} في «صلواتي»",
-  "@prayedSaved": {"placeholders": {"prayer": {"type": "String"}}},
+  "@prayedSaved": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "prayedBarDismiss": "لاحقًا",
   "prayedClear": "إلغاء التسجيل",
   "prayedAsk": "كيف صليت {prayer}؟",
@@ -4485,7 +4551,9 @@
   "qiblaPlacesCount": "{count, plural, =1{مكان واحد محفوظ} =2{مكانان محفوظان} few{{n} أماكن محفوظة} many{{n} مكانًا محفوظًا} other{{n} مكان محفوظ}}",
   "@qiblaPlacesCount": {
     "placeholders": {
-      "count": {"type": "int"},
+      "count": {
+        "type": "int"
+      },
       "n": {
         "type": "String"
       }
@@ -5057,27 +5125,129 @@
   "homeMushafHint": "القراءة في صفحات المصحف",
   "homeListenHint": "التلاوات والقرّاء",
   "sgDays": "{n, plural, =1{يوم واحد} =2{يومان} few{{count} أيام} many{{count} يومًا} other{{count} يوم}}",
-  "@sgDays": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgPages": "{n, plural, =1{صفحة واحدة} =2{صفحتان} few{{count} صفحات} many{{count} صفحة} other{{count} صفحة}}",
-  "@sgPages": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgPages": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgPagesObl": "{n, plural, =1{صفحة واحدة} =2{صفحتين} few{{count} صفحات} many{{count} صفحة} other{{count} صفحة}}",
-  "@sgPagesObl": {"description": "Pages in the accusative/genitive case (object, after a preposition).", "placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgPagesObl": {
+    "description": "Pages in the accusative/genitive case (object, after a preposition).",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgDaysObl": "{n, plural, =1{يوم واحد} =2{يومين} few{{count} أيام} many{{count} يومًا} other{{count} يوم}}",
-  "@sgDaysObl": {"description": "Days in the accusative/genitive case (after a preposition).", "placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgDaysObl": {
+    "description": "Days in the accusative/genitive case (after a preposition).",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgDaysBy": "{n, plural, =1{بيوم واحد} =2{بيومين} few{بـ{count} أيام} many{بـ{count} يومًا} other{بـ{count} يوم}}",
-  "@sgDaysBy": {"description": "«بـ» + days: the margin of a lateness or an advance.", "placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgDaysBy": {
+    "description": "«بـ» + days: the margin of a lateness or an advance.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgWords": "{n, plural, =1{كلمة واحدة} =2{كلمتان} few{{count} كلمات} many{{count} كلمة} other{{count} كلمة}}",
-  "@sgWords": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgWords": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgSessions": "{n, plural, =1{جلسة واحدة} =2{جلستان} few{{count} جلسات} many{{count} جلسة} other{{count} جلسة}}",
-  "@sgSessions": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgSessions": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgNotes": "{n, plural, =1{ملاحظة واحدة} =2{ملاحظتان} few{{count} ملاحظات} many{{count} ملاحظة} other{{count} ملاحظة}}",
-  "@sgNotes": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgNotes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgMinutes": "{n, plural, =1{دقيقة واحدة} =2{دقيقتين} few{{count} دقائق} many{{count} دقيقة} other{{count} دقيقة}}",
-  "@sgMinutes": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgTimes": "{n, plural, =1{مرة واحدة} =2{مرتان} few{{count} مرات} many{{count} مرة} other{{count} مرة}}",
-  "@sgTimes": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgTimes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgSurahs": "{n, plural, =1{سورة واحدة} =2{سورتان} few{{count} سور} many{{count} سورة} other{{count} سورة}}",
-  "@sgSurahs": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgSurahs": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgKindMemoryReview": "مراجعة الحفظ",
   "sgKindMutashabihat": "المتشابهات",
   "sgKindWirdPace": "الورد",
@@ -5097,61 +5267,213 @@
   "sgKindOffDone": "لن يُقترح هذا النوع. يمكنك إعادته من الإعدادات.",
   "sgOnDevice": "هذه المعلومات محسوبة على جهازك فقط، ولا يخرج منها شيء إلى أي خادم.",
   "sgVerse": "{surah} {ayah}",
-  "@sgVerse": {"placeholders": {"surah": {"type": "String"}, "ayah": {"type": "String"}}},
+  "@sgVerse": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "ayah": {
+        "type": "String"
+      }
+    }
+  },
   "sgMemoryTitle": "سورة {surah} تحتاج مراجعة",
-  "@sgMemoryTitle": {"placeholders": {"surah": {"type": "String"}}},
+  "@sgMemoryTitle": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
   "sgMemoryDueBody": "حلّ موعد مراجعتها منذ {days}.",
-  "@sgMemoryDueBody": {"placeholders": {"days": {"type": "String"}}},
+  "@sgMemoryDueBody": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
   "sgMemoryDueToday": "حلّ موعد مراجعتها اليوم.",
   "sgMemorySlipsBody": "{words} في تسميعك الأخير لها.",
-  "@sgMemorySlipsBody": {"placeholders": {"words": {"type": "String"}}},
+  "@sgMemorySlipsBody": {
+    "placeholders": {
+      "words": {
+        "type": "String"
+      }
+    }
+  },
   "sgTasmeeNow": "سمّع الآن",
   "sgMutTitle": "تخلط بين آيتين متشابهتين",
   "sgMutBody": "{a} و{b}.",
-  "@sgMutBody": {"placeholders": {"a": {"type": "String"}, "b": {"type": "String"}}},
+  "@sgMutBody": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
   "sgMutAction": "قارن الآيتين",
   "sgWirdTitle": "بقيت {pages} لإتمام الجزء {juz}",
-  "@sgWirdTitle": {"placeholders": {"pages": {"type": "String"}, "juz": {"type": "String"}}},
+  "@sgWirdTitle": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      },
+      "juz": {
+        "type": "String"
+      }
+    }
+  },
   "sgWirdTitleNoJuz": "بقيت {pages} من ورد اليوم",
-  "@sgWirdTitleNoJuz": {"placeholders": {"pages": {"type": "String"}}},
+  "@sgWirdTitleNoJuz": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
   "sgWirdBody": "نحو {minutes} بسرعتك المعتادة.",
-  "@sgWirdBody": {"placeholders": {"minutes": {"type": "String"}}},
+  "@sgWirdBody": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "sgReadNow": "اقرأ الآن",
   "sgLateTitle": "على سرعتك ستختم بعد موعدك {days}",
-  "@sgLateTitle": {"placeholders": {"days": {"type": "String"}}},
+  "@sgLateTitle": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
   "sgLateBody": "أنت متأخر {pages}، ويمكنك تعديل الوتيرة.",
-  "@sgLateBody": {"placeholders": {"pages": {"type": "String"}}},
+  "@sgLateBody": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
   "sgLateAction": "عدّل الوتيرة",
   "sgIqamaTitle": "لديك نحو {minutes}: {pages} من وردك",
-  "@sgIqamaTitle": {"placeholders": {"minutes": {"type": "String"}, "pages": {"type": "String"}}},
+  "@sgIqamaTitle": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      },
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
   "sgIqamaBody": "يظهر هذا بعد الأذان فقط.",
   "sgReflectTitle": "آية قريبة في المعنى من ملاحظتك الأخيرة",
   "sgReflectBody": "{verse}، وجدها البحث بالمعنى في التطبيق.",
-  "@sgReflectBody": {"placeholders": {"verse": {"type": "String"}}},
+  "@sgReflectBody": {
+    "placeholders": {
+      "verse": {
+        "type": "String"
+      }
+    }
+  },
   "sgReflectAction": "تدبّر الآية",
   "sgLapseTitle": "ورد أخفّ ليومين حتى تعود لعادتك",
   "sgLapseBody": "{pages} بدل {usual}.",
-  "@sgLapseBody": {"placeholders": {"pages": {"type": "String"}, "usual": {"type": "String"}}},
+  "@sgLapseBody": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      },
+      "usual": {
+        "type": "String"
+      }
+    }
+  },
   "sgStart": "ابدأ",
   "sgWeekTitle": "أسبوعك مع القرآن",
   "sgWeekBody": "{pages} في {days}، وسمّعت {surahs}.",
-  "@sgWeekBody": {"placeholders": {"pages": {"type": "String"}, "days": {"type": "String"}, "surahs": {"type": "String"}}},
+  "@sgWeekBody": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      },
+      "surahs": {
+        "type": "String"
+      }
+    }
+  },
   "sgWeekBodyRead": "{pages} في {days}.",
-  "@sgWeekBodyRead": {"description": "The week with no surah recited.", "placeholders": {"pages": {"type": "String"}, "days": {"type": "String"}}},
+  "@sgWeekBodyRead": {
+    "description": "The week with no surah recited.",
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
   "sgSurahsObl": "{n, plural, =1{سورة واحدة} =2{سورتين} few{{count} سور} many{{count} سورة} other{{count} سورة}}",
-  "@sgSurahsObl": {"description": "Surahs as an object («سمّعت سورتين»).", "placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgSurahsObl": {
+    "description": "Surahs as an object («سمّعت سورتين»).",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgWeekWeakest": "تحتاج سورة {surah} إلى مراجعة هذا الأسبوع.",
-  "@sgWeekWeakest": {"placeholders": {"surah": {"type": "String"}}},
+  "@sgWeekWeakest": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
   "sgWeekAction": "ابدأ بسورة {surah}",
-  "@sgWeekAction": {"placeholders": {"surah": {"type": "String"}}},
+  "@sgWeekAction": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
   "sgWeekOpen": "افتح الملخص",
   "sgNotesTitle": "لك {notes} على سورة {surah}",
-  "@sgNotesTitle": {"placeholders": {"notes": {"type": "String"}, "surah": {"type": "String"}}},
+  "@sgNotesTitle": {
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      },
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
   "sgNotesBody": "اقرأها قبل ورد اليوم.",
   "sgNotesAction": "افتح الملاحظات",
   "sgTafsirTitle": "تفسير ورد اليوم جاهز",
   "sgTafsirBody": "يبدأ من {verse}.",
-  "@sgTafsirBody": {"placeholders": {"verse": {"type": "String"}}},
+  "@sgTafsirBody": {
+    "placeholders": {
+      "verse": {
+        "type": "String"
+      }
+    }
+  },
   "sgTafsirAction": "افتح التفسير",
   "sgAdhkarMorningTitle": "لم تقرأ أذكار الصباح بعد",
   "sgAdhkarEveningTitle": "لم تقرأ أذكار المساء بعد",
@@ -5173,27 +5495,90 @@
   "sgDiscQiblaBody": "تفتح القبلة كثيرًا؛ احفظ اتجاهها في «أماكني».",
   "sgDiscQiblaAction": "افتح أماكني",
   "sgRsSrsDue": "حلّ موعد مراجعتها في المراجعة المتباعدة منذ {days}.",
-  "@sgRsSrsDue": {"placeholders": {"days": {"type": "String"}}},
+  "@sgRsSrsDue": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
   "sgRsSrsToday": "حلّ اليوم موعد مراجعتها في المراجعة المتباعدة.",
   "sgRsMistakes": "في تسميعك الأخير لسورة {surah}: {words}.",
-  "@sgRsMistakes": {"placeholders": {"surah": {"type": "String"}, "words": {"type": "String"}}},
+  "@sgRsMistakes": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "words": {
+        "type": "String"
+      }
+    }
+  },
   "sgRsConfused": "تكرّر الخلط بين الآيتين في {sessions} تسميع.",
-  "@sgRsConfused": {"placeholders": {"sessions": {"type": "String"}}},
+  "@sgRsConfused": {
+    "placeholders": {
+      "sessions": {
+        "type": "String"
+      }
+    }
+  },
   "sgRsWirdLeft": "بقي من ورد اليوم {pages}، نحو {minutes}.",
-  "@sgRsWirdLeft": {"placeholders": {"pages": {"type": "String"}, "minutes": {"type": "String"}}},
+  "@sgRsWirdLeft": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "sgRsLate": "على سرعتك الحالية تنتهي الختمة بعد موعدها {days}.",
-  "@sgRsLate": {"placeholders": {"days": {"type": "String"}}},
+  "@sgRsLate": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
   "sgRsAdhan": "أُذِّن للصلاة قبل قليل، وفي وردك صفحات باقية.",
   "sgRsLatestNote": "كتبت ملاحظتك الأخيرة على {verse}.",
-  "@sgRsLatestNote": {"placeholders": {"verse": {"type": "String"}}},
+  "@sgRsLatestNote": {
+    "placeholders": {
+      "verse": {
+        "type": "String"
+      }
+    }
+  },
   "sgRsMeaning": "وُجدت الآية بالبحث بالمعنى في التطبيق، على جهازك.",
   "sgRsNoReading": "لم تقرأ منذ {days}.",
-  "@sgRsNoReading": {"placeholders": {"days": {"type": "String"}}},
+  "@sgRsNoReading": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
   "sgRsFriday": "اليوم الجمعة، وهذا ملخص أسبوعك.",
   "sgRsNotes": "كتبت {notes} على سورة {surah}، وفيها ورد اليوم.",
-  "@sgRsNotes": {"placeholders": {"notes": {"type": "String"}, "surah": {"type": "String"}}},
+  "@sgRsNotes": {
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      },
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
   "sgRsTafsir": "فتحت التفسير {uses}.",
-  "@sgRsTafsir": {"placeholders": {"uses": {"type": "String"}}},
+  "@sgRsTafsir": {
+    "placeholders": {
+      "uses": {
+        "type": "String"
+      }
+    }
+  },
   "sgRsAdhkarMorning": "مضى وقتك المعتاد لأذكار الصباح ولم تُقرأ بعد.",
   "sgRsAdhkarEvening": "مضى وقتك المعتاد لأذكار المساء ولم تُقرأ بعد.",
   "sgRsUnused": "لم تستخدم هذه الميزة بعد، ولا يُقترح عليك إلا مرة واحدة.",
@@ -5218,15 +5603,54 @@
   "hpTitle": "خطة الحفظ",
   "hpNewToday": "الحفظ الجديد اليوم",
   "hpNewAmount": "{verses} من سورة {surah}",
-  "@hpNewAmount": {"placeholders": {"verses": {"type": "String"}, "surah": {"type": "String"}}},
+  "@hpNewAmount": {
+    "placeholders": {
+      "verses": {
+        "type": "String"
+      },
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
   "hpLowered": "خُفّضت من {base} لأن تثبيت الأسبوع الماضي {retention}. حين يتجاوز ٨٥٪ تعود إلى {base}.",
-  "@hpLowered": {"placeholders": {"base": {"type": "String"}, "retention": {"type": "String"}}},
+  "@hpLowered": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      },
+      "retention": {
+        "type": "String"
+      }
+    }
+  },
   "hpRaised": "رُفعت من {base} لأن تثبيت الأسبوع الماضي {retention}.",
-  "@hpRaised": {"placeholders": {"base": {"type": "String"}, "retention": {"type": "String"}}},
+  "@hpRaised": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      },
+      "retention": {
+        "type": "String"
+      }
+    }
+  },
   "hpKept": "تثبيت الأسبوع الماضي {retention}، فبقي المقدار كما هو.",
-  "@hpKept": {"placeholders": {"retention": {"type": "String"}}},
+  "@hpKept": {
+    "placeholders": {
+      "retention": {
+        "type": "String"
+      }
+    }
+  },
   "hpNoData": "لا تسميع في الأسبوع الماضي بعد؛ المقدار المعتاد {base}.",
-  "@hpNoData": {"placeholders": {"base": {"type": "String"}}},
+  "@hpNoData": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      }
+    }
+  },
   "hpWeekly": "تثبيت كل أسبوع",
   "hpThisWeek": "هذا الأسبوع",
   "hpStart": "ابدأ الحفظ",
@@ -5235,12 +5659,27 @@
   "hpWeakVerses": "آيات ضعيفة",
   "hpPace": "الوتيرة المقترحة",
   "hpPaceValue": "{from}–{to} آيات يوميًا",
-  "@hpPaceValue": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "@hpPaceValue": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "hpNothingDue": "لا مراجعة مستحقة",
   "hpReviewNote": "المراجعة تسبق الحفظ الجديد دائمًا.",
   "hpDone": "أتممت المصحف حفظًا، فالخطة مراجعة فقط.",
   "jrTitle": "رحلة سورة {surah}",
-  "@jrTitle": {"placeholders": {"surah": {"type": "String"}}},
+  "@jrTitle": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
   "jrRead": "اقرأ السورة",
   "jrListen": "استمع إليها",
   "jrTafsir": "اقرأ تفسيرها",
@@ -5248,13 +5687,25 @@
   "jrMemorize": "احفظها",
   "jrTasmee": "سمّعها",
   "jrContinue": "تابع: {step}",
-  "@jrContinue": {"placeholders": {"step": {"type": "String"}}},
+  "@jrContinue": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
   "jrDone": "أتممت رحلة هذه السورة.",
   "jrHint": "الخطوات تُسجَّل وحدها من استخدامك، وكل خطوة تفتح مكانها.",
   "jrPick": "اختر سورة",
   "jrNoteHint": "اكتب ملاحظة",
   "jrMemorized": "{n} آية محفوظة",
-  "@jrMemorized": {"placeholders": {"n": {"type": "String"}}},
+  "@jrMemorized": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "mapTitle": "خريطة المصحف",
   "mapRead": "قرأت",
   "mapMemorized": "حفظت",
@@ -5263,21 +5714,72 @@
   "mapMemorizedLegend": "محفوظة",
   "mapReview": "تحتاج مراجعة",
   "mapPagesValue": "{count, plural, =0{لا صفحات} =1{صفحة واحدة} =2{صفحتان} few{{n} صفحات} many{{n} صفحة} other{{n} صفحة}}",
-  "@mapPagesValue": {"placeholders": {"count": {"type": "int"}, "n": {"type": "String"}}},
+  "@mapPagesValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "mapSurahsValue": "{count, plural, =0{لا سور} =1{سورة واحدة} =2{سورتان} few{{n} سور} many{{n} سورة} other{{n} سورة}}",
-  "@mapSurahsValue": {"placeholders": {"count": {"type": "int"}, "n": {"type": "String"}}},
+  "@mapSurahsValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "mapHint": "اضغط أي مربع يفتح الصفحة في المصحف. المربعات البرتقالية تفتح تسميعها.",
   "mapSurahHint": "في هذه الرواية تُعرض السور، واضغط أي سورة لتفتحها.",
   "mapCellPage": "صفحة {n}",
-  "@mapCellPage": {"placeholders": {"n": {"type": "String"}}},
+  "@mapCellPage": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "rmTitle": "خطة رمضان {year}",
-  "@rmTitle": {"placeholders": {"year": {"type": "String"}}},
+  "@rmTitle": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
   "rmBefore": "قبل رمضان {days}",
-  "@rmBefore": {"placeholders": {"days": {"type": "String"}}},
+  "@rmBefore": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
   "rmHeadlineTwo": "ختمتان في رمضان؟ ممكن على سرعتك",
   "rmHeadlineOne": "ختمة في رمضان على سرعتك",
   "rmBody": "سرعتك نحو {minutes} للصفحة. تحتاج {pages} يوميًا: {perPrayer} بعد كل صلاة، نحو {each}.",
-  "@rmBody": {"placeholders": {"minutes": {"type": "String"}, "pages": {"type": "String"}, "perPrayer": {"type": "String"}, "each": {"type": "String"}}},
+  "@rmBody": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      },
+      "pages": {
+        "type": "String"
+      },
+      "perPrayer": {
+        "type": "String"
+      },
+      "each": {
+        "type": "String"
+      }
+    }
+  },
   "rmAfterFajr": "بعد الفجر",
   "rmAfterDhuhrAsr": "بعد الظهر والعصر",
   "rmAfterMaghribIsha": "بعد المغرب والعشاء",
@@ -5288,12 +5790,27 @@
   "rmTwo": "ختمتان",
   "rmAdopted": "أُنشئت الختمة وتذكيراتها.",
   "rmKhatmaTitle": "ختمة رمضان {year}",
-  "@rmKhatmaTitle": {"placeholders": {"year": {"type": "String"}}},
+  "@rmKhatmaTitle": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
   "rmNotYet": "تظهر خطة رمضان قبل رمضان بأسبوعين وفي أثنائه.",
   "rmTimesNote": "المواعيد من مواقيت الصلاة في مدينتك.",
   "rmPreviewNote": "معاينة بتاريخ تجريبي.",
   "rmDaysLeft": "باقي {n, plural, =1{يوم واحد} =2{يومان} few{{count} أيام} many{{count} يومًا} other{{count} يوم}} من رمضان",
-  "@rmDaysLeft": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@rmDaysLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "rmCardTitle": "خطة رمضان جاهزة",
   "sgHomeMore": "الخطة والخريطة والرحلة",
   "sgKindAdhanHealth": "الأذان",
@@ -5317,52 +5834,163 @@
   "iqamaSection": "الإقامة",
   "iqamaNote": "الدقائق بين الأذان والإقامة لكل صلاة، كما في أغلب مساجد مصر. يأتي سؤال «هل صليت؟» بعد الإقامة بخمس دقائق، ويستعملها اقتراح «بين الأذان والإقامة».",
   "iqamaReset": "استعادة الافتراضي ({minutes})",
-  "@iqamaReset": {"placeholders": {"minutes": {"type": "String"}}},
+  "@iqamaReset": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "iqamaLess": "إنقاص دقائق إقامة {prayer}",
-  "@iqamaLess": {"placeholders": {"prayer": {"type": "String"}}},
+  "@iqamaLess": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "iqamaMore": "زيادة دقائق إقامة {prayer}",
-  "@iqamaMore": {"placeholders": {"prayer": {"type": "String"}}},
+  "@iqamaMore": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "iqamaValue": "إقامة {prayer} بعد الأذان بـ {minutes}",
-  "@iqamaValue": {"placeholders": {"prayer": {"type": "String"}, "minutes": {"type": "String"}}},
+  "@iqamaValue": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "prayedAskTitle": "هل صليت {prayer}؟",
-  "@prayedAskTitle": {"placeholders": {"prayer": {"type": "String"}}},
+  "@prayedAskTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "prayedAskBody": "اضغط «نعم، صليت» لتسجيلها في «صلواتي».",
   "prayedAskYes": "نعم، صليت",
   "prayedAskChannel": "هل صليت؟",
   "hcHifzDue": "المراجعة المستحقة اليوم: {count}",
-  "@hcHifzDue": {"placeholders": {"count": {"type": "String"}}},
+  "@hcHifzDue": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "hcHifzNew": "الجديد اليوم: {verses}",
-  "@hcHifzNew": {"placeholders": {"verses": {"type": "String"}}},
+  "@hcHifzNew": {
+    "placeholders": {
+      "verses": {
+        "type": "String"
+      }
+    }
+  },
   "hcMapRead": "{percent} من المصحف مقروء",
-  "@hcMapRead": {"placeholders": {"percent": {"type": "String"}}},
+  "@hcMapRead": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "hcJourneyStep": "{surah}: الخطوة {step} من {total}",
-  "@hcJourneyStep": {"placeholders": {"surah": {"type": "String"}, "step": {"type": "String"}, "total": {"type": "String"}}},
+  "@hcJourneyStep": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "step": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "hcJourneyDone": "{surah}: أتممت الرحلة",
-  "@hcJourneyDone": {"placeholders": {"surah": {"type": "String"}}},
+  "@hcJourneyDone": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
   "sgPreviewGroup": "معاينة",
   "sgRamadanPreviewNote": "تظهر الخطة قبل رمضان بأسبوعين وفي أثنائه؛ هذه معاينة لها الآن.",
   "deleteDownloadOk": "احذف",
   "deleteDownloadButton": "حذف {name}",
-  "@deleteDownloadButton": {"placeholders": {"name": {"type": "String"}}},
+  "@deleteDownloadButton": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "deleteInUseTitle": "«{name}» مفتوح للقراءة",
-  "@deleteInUseTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@deleteInUseTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "deleteInUseBody": "لا يُحذف المصحف الذي تقرأ به الآن. انتقل إلى مصحف آخر أولًا.",
   "deleteInUseSwitch": "انتقل إلى {name} واحذف",
-  "@deleteInUseSwitch": {"placeholders": {"name": {"type": "String"}}},
+  "@deleteInUseSwitch": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "guideHow": "كيف؟",
   "guideSheetTitle": "خطوات الإعداد",
   "guideStepLabel": "الخطوة {n}",
-  "@guideStepLabel": {"placeholders": {"n": {"type": "String"}}},
+  "@guideStepLabel": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "guideOpen": "افتح الإعداد",
   "guideDone": "تمّ",
   "guideOpens": "يفتح الزر صفحة تبيان في إعدادات الجهاز.",
   "guideComeBack": "ثم عُد إلى تبيان، وسيتحقق التطبيق تلقائيًا.",
   "guideTap": "اضغط «{item}».",
-  "@guideTap": {"placeholders": {"item": {"type": "String"}}},
+  "@guideTap": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
   "guideTurnOn": "فعِّل «{item}».",
-  "@guideTurnOn": {"placeholders": {"item": {"type": "String"}}},
+  "@guideTurnOn": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
   "guideChoose": "اختر «{item}».",
-  "@guideChoose": {"placeholders": {"item": {"type": "String"}}},
+  "@guideChoose": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
   "gmSettings": "الإعدادات",
   "gmApps": "التطبيقات",
   "gmAppInfo": "معلومات التطبيق",
@@ -5419,5 +6047,37 @@
   "adhanSalawatTitle": "الصلاة والسلام على رسول الله",
   "adhanVoiceShaarawy": "بصوت الشيخ الشعراوي",
   "adhanVoiceMinshawi": "بصوت الشيخ المنشاوي",
-  "duaAudioName": "دعاء الشيخ الشعراوي"
+  "duaAudioName": "دعاء الشيخ الشعراوي",
+  "tilawaSectionTitle": "محرك تلاوة دون اتصال",
+  "tilawaTierLite": "تلاوة v3 الخفيف (افتراضي)",
+  "tilawaTierLiteHint": "نحو ٢٥ م.ب + المرجع + مدقق التجويد V5 · الأسرع على معالجات الهواتف",
+  "tilawaTierFull": "تلاوة v3 الكامل",
+  "tilawaTierFullHint": "نحو ٦٨ م.ب · دقة أعلى للأجهزة القوية",
+  "tilawaReadyOffline": "جاهز دون اتصال",
+  "tilawaNotDownloaded": "غير محمّل بعد",
+  "tilawaDownloadModel": "تحميل نموذج تلاوة",
+  "tilawaDownloading": "جارٍ التحميل: {stage} ({percent}%)",
+  "@tilawaDownloading": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "tilawaDeleteModel": "مسح ذاكرة تلاوة",
+  "tilawaShaVerified": "تم التحقق بـ SHA-256",
+  "tilawaHafsOnlyNotice": "يدعم محرك تلاوة رواية حفص فقط. الروايات الأخرى تعود تلقائيًا إلى المحرك السابق.",
+  "tilawaPronunciationMode": "وضع النطق والتجويد (v5)",
+  "tilawaPronunciationModeHint": "يدقق الحركات والشدة والمد والغنة والتفخيم والقلقلة والمخارج دون اتصال",
+  "tilawaImmediateConfirm": "تأكيد فوري للأخطاء",
+  "tilawaImmediateConfirmHint": "ينبه للخطأ فور بدء الكلمة التالية (موصى به)",
+  "tilawaCountSelfCorrections": "احتساب التصحيح الذاتي",
+  "tilawaCountSelfCorrectionsHint": "تضمين الأخطاء التي صححتها فورًا في إجمالي الأخطاء",
+  "tilawaAttributionTitle": "محرك تلاوة للتعرف الصوتي دون اتصال",
+  "tilawaAttributionPublisher": "مشروع تلاوة (yazinsai/tilawa)",
+  "tilawaAttributionLicense": "الشيفرة: MIT · أوزان النموذج: CC BY 4.0",
+  "tilawaAttributionCredit": "متابعة التلاوة وتدقيق النطق والتجويد v5 على الجهاز عبر محرك تلاوة (MIT) وأوزان نماذج تلاوة (CC BY 4.0). يبقى الصوت على جهازك بالكامل."
 }

@@ -94,10 +94,14 @@ class FirstUseSheet extends StatelessWidget {
           l.tasmeeNoticeWordsBody,
         ),
         point(
-          Icons.block,
-          c.wrong,
-          l.tasmeeNoticeTajweedTitle,
-          l.tasmeeNoticeTajweedBody,
+          Icons.auto_awesome_outlined,
+          const Color(0xFFD97706),
+          Localizations.localeOf(context).languageCode == 'ar'
+              ? 'تدقيق النطق والتجويد (Tilawa v5)'
+              : 'Pronunciation & Tajweed Check (Tilawa v5)',
+          Localizations.localeOf(context).languageCode == 'ar'
+              ? 'يرصد أخطاء الحفظ والتجويد (المخارج، الحركات، المدود، الغنة) محلياً دون إنترنت. اضغط على أي كلمة ملوّنة لعرض الشرح والاستماع لمقطع تلاوتك.'
+              : 'Checks both memorization and Tajweed (makharij, harakat, madd, ghunnah) 100% offline. Tap any highlighted word to inspect the rule and replay your clip.',
         ),
         point(
           Icons.lock_outline,

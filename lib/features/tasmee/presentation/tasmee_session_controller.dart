@@ -2,13 +2,18 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 
 import '../data/model_store.dart';
 import '../data/tasmee_audio_capture.dart';
+import '../data/session_audio_recorder.dart';
 import '../data/tasmee_backend.dart';
+import '../data/tasmee_feedback.dart';
+import '../data/tilawa_model_manager.dart';
+import '../data/tilawa_recitation_engine.dart';
+import '../domain/recitation_engine.dart';
 import '../domain/alignment_engine.dart';
 import '../domain/expected_words.dart';
+import '../domain/follow_window.dart';
 import '../domain/recitation_recognizer.dart';
 import '../domain/spectrum.dart';
 import '../domain/tasmee_report.dart';
@@ -51,9 +56,21 @@ class TasmeeSessionController extends ChangeNotifier {
     required MatchStrictness strictness,
     required this.toastSeconds,
     required this.vibration,
-  }) : engine = TasmeeEngine(
+    this.tilawaManager,
+    this.readTilawaState,
+    TasmeeFeedback? feedback,
+  }) : _feedback = feedback ?? TasmeeFeedback(),
+       engine = TasmeeEngine(
          request.words,
-         options: TasmeeEngineOptions(strictness: strictness, onError: onError),
+         options: TasmeeEngineOptions(
+           strictness: strictness,
+           onError: onError,
+           // Only the next two words are listened to: jumping ahead
+           // past unrecited ayahs must not reveal them (see
+           // follow_window.dart). The Tilawa path gates its events the
+           // same way in _onTilawaEvent/_applyTilawaMistake.
+           followWindow: tasmeeFollowWindow,
+         ),
        ) {
     _joiner = SegmentJoiner(
       similarity: engine.expectedSimilarity,
@@ -62,6 +79,7 @@ class TasmeeSessionController extends ChangeNotifier {
     final seen = <int>{};
     for (final w in request.words) {
       if (seen.add(w.verseId)) _verseOrder.add(w.verseId);
+      _wordIndexByCoord[(w.surah, w.ayah, w.word)] = w.index;
     }
   }
 
@@ -71,6 +89,15 @@ class TasmeeSessionController extends ChangeNotifier {
   final int toastSeconds;
   final bool vibration;
   final TasmeeEngine engine;
+  final TilawaModelManager? tilawaManager;
+  final TilawaModelState Function()? readTilawaState;
+  final TasmeeFeedback _feedback;
+  final Set<String> _alertedWordMistakeIds = <String>{};
+
+  bool get usesTilawa =>
+      tilawaManager != null &&
+      (readTilawaState?.call().engineType ?? RecitationEngineType.tilawa) ==
+          RecitationEngineType.tilawa;
 
   /// Joins words a cut between two segments split in two, before the
   /// engine sees them.
@@ -83,7 +110,46 @@ class TasmeeSessionController extends ChangeNotifier {
   TasmeePhase get phase => _phase;
 
   InstalledModel? _model;
-  bool get modelReady => _model != null;
+  bool _tilawaReady = false;
+  bool get modelReady => usesTilawa ? _tilawaReady : _model != null;
+
+  /// Word indices flagged with Tilawa v5 Pronunciation / Tajweed issues (amber).
+  final Map<int, RecitationMistake> pronunciationMistakes =
+      <int, RecitationMistake>{};
+
+  /// Latest Tilawa mistake (memorization or pronunciation) keyed by word index,
+  /// enabling tap-to-inspect + timestamped audio replay on any flagged word.
+  final Map<int, RecitationMistake> mistakesByWord = <int, RecitationMistake>{};
+
+  final Map<String, RecitationMistake> _tilawaMistakesById =
+      <String, RecitationMistake>{};
+
+  /// All Tilawa mistakes recorded in this session (for Hifz Analytics persistence).
+  List<RecitationMistake> get tilawaMistakes =>
+      List.unmodifiable(_tilawaMistakesById.values);
+
+  /// Word indices flagged early with `due: true` omissions.
+  final Set<int> dueOmissions = <int>{};
+
+  final Map<(int, int, int), int> _wordIndexByCoord = <(int, int, int), int>{};
+  TilawaRecitationEngine? _tilawaEngine;
+
+  /// A jump beyond the follow window is in progress: word-mistake
+  /// feedback has fired for it and must not repeat until the reader is
+  /// heard back inside the window (an accepted position, or a settled
+  /// word on the legacy path).
+  bool _farJumpEpisode = false;
+
+  /// The Tilawa take swap currently in flight, if any.
+  Future<void>? _tilawaResyncFuture;
+  DateTime? _lastTilawaResyncAt;
+
+  /// Continuing to recite the far passage must not restart the take
+  /// over and over; a later jump after this interval may resync again.
+  static const _tilawaResyncMinInterval = Duration(seconds: 4);
+  StreamSubscription<RecitationEngineEvent>? _tilawaSub;
+  SessionWavRecorder? _wavRecorder;
+  String? recordedAudioPath;
 
   /// Words shown by the hint button.
   final hinted = <int>{};
@@ -192,12 +258,27 @@ class TasmeeSessionController extends ChangeNotifier {
   // -- the model -----------------------------------------------------------
 
   Future<void> load() async {
+    if (usesTilawa) {
+      final st = readTilawaState?.call();
+      var ready = st?.isReadyOffline ?? false;
+      if (ready && tilawaManager != null) {
+        ready = await tilawaManager!.verifyCacheOnDisk();
+      }
+      _tilawaReady = ready;
+      _set(_tilawaReady ? TasmeePhase.ready : TasmeePhase.needsModel);
+      return;
+    }
     try {
       _model = await backend.installedModel();
     } catch (e) {
       error = '$e';
     }
     _set(_model == null ? TasmeePhase.needsModel : TasmeePhase.ready);
+  }
+
+  void tilawaModelReady() {
+    _tilawaReady = true;
+    if (_phase == TasmeePhase.needsModel) _set(TasmeePhase.ready);
   }
 
   void modelInstalled(InstalledModel model) {
@@ -210,7 +291,7 @@ class TasmeeSessionController extends ChangeNotifier {
   /// Starts the session, resumes it, or (verse by verse) starts the next
   /// verse.
   Future<void> listen() async {
-    if (_busy || _model == null) return;
+    if (_busy || !modelReady) return;
     if (_phase
         case TasmeePhase.listening ||
             TasmeePhase.finishing ||
@@ -219,20 +300,38 @@ class TasmeeSessionController extends ChangeNotifier {
     }
     _busy = true;
     error = null;
+    // A fresh stretch of listening is a fresh far-jump episode.
+    _farJumpEpisode = false;
     try {
-      await _ensureRecognizer();
-      final mic = _mic ??= backend.microphone();
-      final recognizer = _recognizer!;
-      await mic.start(
-        onPcm: recognizer.acceptAudio,
-        onLevel: (_) {},
-        onSpeechEnded: recognizer.endOfSpeech,
-        onError: (e, _) {
-          error = '$e';
-          _notify();
-        },
-        onFrame: _onFrame,
-      );
+      unawaited(_feedback.warmUp());
+      if (usesTilawa) {
+        await _ensureTilawaEngine();
+        final mic = _mic ??= backend.microphone();
+        await mic.start(
+          onPcm: (_) {},
+          onLevel: (_) {},
+          onSpeechEnded: () {},
+          onError: (e, _) {
+            error = '$e';
+            _notify();
+          },
+          onFrame: _onFrame,
+        );
+      } else {
+        await _ensureRecognizer();
+        final mic = _mic ??= backend.microphone();
+        final recognizer = _recognizer!;
+        await mic.start(
+          onPcm: recognizer.acceptAudio,
+          onLevel: (_) {},
+          onSpeechEnded: recognizer.endOfSpeech,
+          onError: (e, _) {
+            error = '$e';
+            _notify();
+          },
+          onFrame: _onFrame,
+        );
+      }
       if (_disposed) return;
       _since = DateTime.now();
       _clock ??= Timer.periodic(const Duration(seconds: 1), (_) {
@@ -264,9 +363,243 @@ class TasmeeSessionController extends ChangeNotifier {
     await recognizer.start();
   }
 
+  Future<void> _ensureTilawaEngine() async {
+    if (_tilawaEngine != null) {
+      if (mode == TasmeeMode.verseByVerse) {
+        final v = currentVerseFirst;
+        await _tilawaEngine!.startMemorization(
+          RecitationPassage(surah: v.surah, fromAyah: v.ayah, toAyah: v.ayah),
+        );
+      } else {
+        await _tilawaEngine!.resume();
+      }
+      return;
+    }
+    final manager = tilawaManager!;
+    final modelState = readTilawaState?.call() ?? const TilawaModelState();
+    final tEngine = TilawaRecitationEngine(
+      loadTilawa: manager.ensureReady,
+      modelState: modelState,
+    );
+    _tilawaEngine = tEngine;
+    _tilawaSub = tEngine.events.listen(
+      _onTilawaEvent,
+      onError: (Object e, StackTrace _) {
+        error = '$e';
+        _notify();
+      },
+    );
+    try {
+      final recorder = await SessionWavRecorder.create();
+      _wavRecorder = recorder;
+      recordedAudioPath = recorder.filePath;
+    } catch (_) {
+      // Best-effort local WAV teeing; never block recitation.
+    }
+    if (mode == TasmeeMode.verseByVerse && words.isNotEmpty) {
+      final v = currentVerseFirst;
+      await tEngine.startMemorization(
+        RecitationPassage(surah: v.surah, fromAyah: v.ayah, toAyah: v.ayah),
+      );
+    } else if (words.isNotEmpty && words.first.surah == words.last.surah) {
+      await tEngine.startMemorization(
+        RecitationPassage(
+          surah: words.first.surah,
+          fromAyah: words.first.ayah,
+          toAyah: words.last.ayah,
+        ),
+      );
+    } else {
+      await tEngine.startFollowAlong();
+    }
+  }
+
+  void _onTilawaEvent(RecitationEngineEvent event) {
+    if (_disposed || _phase == TasmeePhase.finished) return;
+    _events++;
+    switch (event) {
+      case RecitationPositionEvent(:final word):
+        final idx = _wordIndexByCoord[(word.surah, word.ayah, word.word)];
+        if (idx != null &&
+            isBeyondFollowWindow(cursor: engine.cursor, index: idx)) {
+          // Beyond the next two words: the reader skipped ahead (for
+          // example two ayahs) and recited there. Nothing between the
+          // cursor and there was recited, so nothing is revealed,
+          // settled, or completed; the take is resynced to the cursor.
+          _onFarTilawaJump();
+          return;
+        }
+        if (idx != null) {
+          _farJumpEpisode = false;
+          engine.revealUpTo(idx);
+          if (mode == TasmeeMode.verseByVerse) {
+            final indices = words.where((w) => w.verseId == currentVerseId);
+            if (_phase == TasmeePhase.listening &&
+                indices.every((w) => engine.statusOf(w.index).isSettled)) {
+              unawaited(finishVerse());
+            }
+          } else if (engine.isComplete && _phase == TasmeePhase.listening) {
+            unawaited(end());
+          }
+          _notify();
+        }
+      case RecitationMistakeEvent(:final mistake):
+        _applyTilawaMistake(mistake);
+      default:
+        break;
+    }
+  }
+
+  /// A Tilawa position beyond the follow window: one word-mistake
+  /// feedback per episode, and the take is restarted scoped from the
+  /// cursor word's ayah — the SDK has internally followed the reader
+  /// to the far passage, so ignoring its events alone would leave it
+  /// desynced when they come back to the cursor.
+  void _onFarTilawaJump() {
+    if (_phase != TasmeePhase.listening) return;
+    if (!_farJumpEpisode) {
+      _farJumpEpisode = true;
+      unawaited(_feedback.onWordMistake(vibrate: vibration));
+    }
+    _maybeResyncTilawa();
+  }
+
+  void _maybeResyncTilawa({bool force = false}) {
+    if (_tilawaEngine == null || _tilawaResyncFuture != null) return;
+    final last = _lastTilawaResyncAt;
+    if (!force &&
+        last != null &&
+        DateTime.now().difference(last) < _tilawaResyncMinInterval) {
+      return;
+    }
+    final future = _resyncTilawaToCursor();
+    _tilawaResyncFuture = future;
+    unawaited(
+      future.whenComplete(() {
+        if (identical(_tilawaResyncFuture, future)) {
+          _tilawaResyncFuture = null;
+        }
+      }),
+    );
+  }
+
+  Future<void> _resyncTilawaToCursor() async {
+    final tEngine = _tilawaEngine;
+    if (tEngine == null || words.isEmpty) return;
+    final cursor = engine.cursor;
+    if (cursor >= words.length) return;
+    final at = words[cursor];
+    if (mode == TasmeeMode.verseByVerse && at.verseId != currentVerseId) {
+      // The cursor already stands in the next verse; finishing this
+      // verse starts its take anyway.
+      return;
+    }
+    _lastTilawaResyncAt = DateTime.now();
+    try {
+      if (mode == TasmeeMode.verseByVerse) {
+        await tEngine.resync(
+          passage: RecitationPassage(
+            surah: at.surah,
+            fromAyah: at.ayah,
+            toAyah: at.ayah,
+          ),
+        );
+      } else if (at.surah == words.last.surah) {
+        await tEngine.resync(
+          passage: RecitationPassage(
+            surah: at.surah,
+            fromAyah: at.ayah,
+            toAyah: words.last.ayah,
+          ),
+        );
+      } else {
+        // The range spans surahs, as at session start a single-surah
+        // passage cannot cover it: restart as free recitation. The
+        // follow-window gate above still protects every reveal.
+        await tEngine.resync();
+      }
+    } catch (e) {
+      if (!_disposed) {
+        error = '$e';
+        _notify();
+      }
+    }
+  }
+
+  void _applyTilawaMistake(RecitationMistake mistake) {
+    final idx =
+        _wordIndexByCoord[(
+          mistake.location.surah,
+          mistake.location.ayah,
+          mistake.location.word,
+        )];
+    if (idx == null) return;
+    // A mistake beyond the follow window belongs to the far passage
+    // the reader jumped to: ignored entirely — no status, no storage,
+    // no feedback (the far-jump feedback covers it). One already
+    // accepted in-window still resolves normally after the cursor has
+    // moved past it.
+    if (isBeyondFollowWindow(cursor: engine.cursor, index: idx) &&
+        !_tilawaMistakesById.containsKey(mistake.id)) {
+      return;
+    }
+    if (mistake.isResolved) {
+      _tilawaMistakesById.remove(mistake.id);
+    } else if (mistake.isVisible) {
+      _tilawaMistakesById[mistake.id] = mistake;
+      mistakesByWord[idx] = mistake;
+    }
+    final isListening = _phase == TasmeePhase.listening;
+    if (mistake.category == RecitationErrorCategory.pronunciation) {
+      // Strictly NO vibration or error sound for Tajweed / harakat / madd / ghunnah.
+      if (mistake.isResolved) {
+        pronunciationMistakes.remove(idx);
+      } else if (mistake.isVisible) {
+        pronunciationMistakes[idx] = mistake;
+        if (engine.statusOf(idx) == WordStatus.hidden) {
+          engine.applyExternalStatus(idx, WordStatus.correct);
+        }
+      }
+    } else if (mistake.isResolved) {
+      dueOmissions.remove(idx);
+      final wasError =
+          _alertedWordMistakeIds.remove(mistake.id) ||
+          engine.statusOf(idx).isError;
+      engine.applyExternalStatus(idx, WordStatus.correctedAfterError);
+      if (isListening && wasError) {
+        unawaited(_feedback.onWordCorrected(vibrate: vibration));
+      }
+    } else if (mistake.due &&
+        mistake.state == RecitationMistakeState.suspected) {
+      dueOmissions.add(idx);
+      engine.applyExternalStatus(idx, WordStatus.skipped);
+      if (isListening && _alertedWordMistakeIds.add(mistake.id)) {
+        unawaited(_feedback.onWordMistake(vibrate: vibration));
+      }
+    } else if (mistake.isVisible) {
+      dueOmissions.remove(idx);
+      engine.applyExternalStatus(
+        idx,
+        mistake.errorClass == 'omitted_word' ||
+                mistake.errorClass == 'skipped_passage'
+            ? WordStatus.skipped
+            : WordStatus.wrong,
+        heard: mistake.observedPhonemes,
+      );
+      if (isListening && _alertedWordMistakeIds.add(mistake.id)) {
+        unawaited(_feedback.onWordMistake(vibrate: vibration));
+      }
+    }
+    _notify();
+  }
+
   void _onFrame(Int16List frame) {
     final levels = _spectrum.add(frame);
     if (levels != null && !_disposed) bands.value = levels;
+    if (usesTilawa && _phase == TasmeePhase.listening) {
+      unawaited(_wavRecorder?.writePcm16(frame));
+      unawaited(_tilawaEngine?.pushPcm16(frame));
+    }
   }
 
   void _accept(List<String> heard) {
@@ -286,10 +619,25 @@ class TasmeeSessionController extends ChangeNotifier {
   }
 
   void _react(List<TasmeeEvent> events) {
+    final isListening = _phase == TasmeePhase.listening;
     for (final e in events) {
+      // Back inside the follow window: the next jump may alert again.
+      if (e is WordSettled) _farJumpEpisode = false;
       switch (e) {
+        case IgnoredWord(:final reason) when reason == IgnoredReason.farAhead:
+          if (isListening && !_farJumpEpisode) {
+            _farJumpEpisode = true;
+            unawaited(_feedback.onWordMistake(vibrate: vibration));
+          }
         case WordSettled(:final status) when status.isError:
-          if (vibration) unawaited(HapticFeedback.mediumImpact());
+          if (isListening) {
+            unawaited(_feedback.onWordMistake(vibrate: vibration));
+          }
+        case WordSettled(:final status)
+            when status == WordStatus.correctedAfterError:
+          if (isListening) {
+            unawaited(_feedback.onWordCorrected(vibrate: vibration));
+          }
         case VerseCompleted(:final score) when mode == TasmeeMode.continuous:
           _showToast(score.verseId);
         default:
@@ -346,6 +694,14 @@ class TasmeeSessionController extends ChangeNotifier {
     }
     _set(TasmeePhase.paused);
     await _stopMic();
+    if (usesTilawa && _farJumpEpisode) {
+      // Land the take back at the cursor before pausing, so resume()
+      // cannot restart it from the far ayah the reader jumped to.
+      _maybeResyncTilawa(force: true);
+      await _tilawaResyncFuture;
+      _farJumpEpisode = false;
+    }
+    await _tilawaEngine?.pause();
     _notify();
   }
 
@@ -361,9 +717,13 @@ class TasmeeSessionController extends ChangeNotifier {
     try {
       _set(TasmeePhase.paused);
       await _stopMic();
-      await _flush();
+      if (usesTilawa) {
+        await _tilawaEngine?.pause();
+      } else {
+        await _flush();
+        _react(engine.addWords(_joiner.flush()));
+      }
       final verseId = currentVerseId;
-      _react(engine.addWords(_joiner.flush()));
       _react(engine.finishVerse(verseId));
       _showToast(verseId);
       _verse++;
@@ -394,14 +754,35 @@ class TasmeeSessionController extends ChangeNotifier {
     _notify();
   }
 
-  /// Ends the session: the words still unsure are settled.
+  /// Ends the session: drains Tilawa & finalizes WAV before settling the report.
   Future<void> end() async {
     if (_phase case TasmeePhase.finishing || TasmeePhase.finished) return;
     final wasListening = _phase == TasmeePhase.listening;
     _set(TasmeePhase.finishing);
     await _stopMic();
-    if (wasListening) await _flush();
-    engine.addWords(_joiner.flush());
+    if (usesTilawa) {
+      // Drain Tilawa & finalize WAV BEFORE marking finished so late mistakes
+      // and the finalized WAV file are available to SummarySheet & analytics.
+      final tEngine = _tilawaEngine;
+      if (tEngine != null) {
+        try {
+          final finalMistakes = await tEngine.end();
+          for (final m in finalMistakes) {
+            _applyTilawaMistake(m);
+          }
+        } catch (_) {}
+      }
+      final wav = _wavRecorder;
+      _wavRecorder = null;
+      if (wav != null) {
+        try {
+          recordedAudioPath = await wav.finalize();
+        } catch (_) {}
+      }
+    } else {
+      if (wasListening) await _flush();
+      engine.addWords(_joiner.flush());
+    }
     engine.finish();
     _toastTimer?.cancel();
     _toast = null;
@@ -413,15 +794,40 @@ class TasmeeSessionController extends ChangeNotifier {
 
   Future<void> _release() async {
     final words = _words, raw = _raw, mic = _mic, recognizer = _recognizer;
+    final tSub = _tilawaSub, tEngine = _tilawaEngine, wav = _wavRecorder;
     _words = null;
     _raw = null;
     _mic = null;
     _recognizer = null;
+    _tilawaSub = null;
+    _tilawaEngine = null;
+    _wavRecorder = null;
     await mic?.dispose();
+    if (tEngine != null) {
+      try {
+        await tEngine.end();
+      } catch (_) {}
+      await tEngine.dispose();
+    }
+    if (wav != null) {
+      try {
+        await wav.finalize();
+      } catch (_) {}
+    }
     // Closing the recogniser ends its events, and so both listeners.
     await recognizer?.dispose();
+    unawaited(tSub?.cancel());
     unawaited(words?.cancel());
     unawaited(raw?.cancel());
+  }
+
+  @visibleForTesting
+  void handleTilawaEventForTest(
+    RecitationEngineEvent event, {
+    TasmeePhase? phase,
+  }) {
+    if (phase != null) _phase = phase;
+    _onTilawaEvent(event);
   }
 
   @override
@@ -429,6 +835,7 @@ class TasmeeSessionController extends ChangeNotifier {
     _disposed = true;
     _clock?.cancel();
     _toastTimer?.cancel();
+    unawaited(_feedback.dispose());
     unawaited(_release());
     bands.dispose();
     super.dispose();

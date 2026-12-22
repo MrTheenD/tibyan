@@ -15532,6 +15532,2688 @@ class FeatureUsagesCompanion extends UpdateCompanion<FeatureUsageRow> {
   }
 }
 
+class $TilawaSessionsTable extends TilawaSessions
+    with TableInfo<$TilawaSessionsTable, TilawaSessionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TilawaSessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+    'ended_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durationSecMeta = const VerificationMeta(
+    'durationSec',
+  );
+  @override
+  late final GeneratedColumn<int> durationSec = GeneratedColumn<int>(
+    'duration_sec',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _modeMeta = const VerificationMeta('mode');
+  @override
+  late final GeneratedColumn<String> mode = GeneratedColumn<String>(
+    'mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _surahStartMeta = const VerificationMeta(
+    'surahStart',
+  );
+  @override
+  late final GeneratedColumn<int> surahStart = GeneratedColumn<int>(
+    'surah_start',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ayahStartMeta = const VerificationMeta(
+    'ayahStart',
+  );
+  @override
+  late final GeneratedColumn<int> ayahStart = GeneratedColumn<int>(
+    'ayah_start',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _surahEndMeta = const VerificationMeta(
+    'surahEnd',
+  );
+  @override
+  late final GeneratedColumn<int> surahEnd = GeneratedColumn<int>(
+    'surah_end',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ayahEndMeta = const VerificationMeta(
+    'ayahEnd',
+  );
+  @override
+  late final GeneratedColumn<int> ayahEnd = GeneratedColumn<int>(
+    'ayah_end',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versesRecitedMeta = const VerificationMeta(
+    'versesRecited',
+  );
+  @override
+  late final GeneratedColumn<int> versesRecited = GeneratedColumn<int>(
+    'verses_recited',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _wordsRecitedMeta = const VerificationMeta(
+    'wordsRecited',
+  );
+  @override
+  late final GeneratedColumn<int> wordsRecited = GeneratedColumn<int>(
+    'words_recited',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _memorizationMistakesCountMeta =
+      const VerificationMeta('memorizationMistakesCount');
+  @override
+  late final GeneratedColumn<int> memorizationMistakesCount =
+      GeneratedColumn<int>(
+        'memorization_mistakes_count',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(0),
+      );
+  static const VerificationMeta _tajweedMistakesCountMeta =
+      const VerificationMeta('tajweedMistakesCount');
+  @override
+  late final GeneratedColumn<int> tajweedMistakesCount = GeneratedColumn<int>(
+    'tajweed_mistakes_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _audioFilePathMeta = const VerificationMeta(
+    'audioFilePath',
+  );
+  @override
+  late final GeneratedColumn<String> audioFilePath = GeneratedColumn<String>(
+    'audio_file_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    startedAt,
+    endedAt,
+    durationSec,
+    mode,
+    surahStart,
+    ayahStart,
+    surahEnd,
+    ayahEnd,
+    versesRecited,
+    wordsRecited,
+    memorizationMistakesCount,
+    tajweedMistakesCount,
+    audioFilePath,
+    notes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'tilawa_sessions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TilawaSessionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endedAtMeta);
+    }
+    if (data.containsKey('duration_sec')) {
+      context.handle(
+        _durationSecMeta,
+        durationSec.isAcceptableOrUnknown(
+          data['duration_sec']!,
+          _durationSecMeta,
+        ),
+      );
+    }
+    if (data.containsKey('mode')) {
+      context.handle(
+        _modeMeta,
+        mode.isAcceptableOrUnknown(data['mode']!, _modeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modeMeta);
+    }
+    if (data.containsKey('surah_start')) {
+      context.handle(
+        _surahStartMeta,
+        surahStart.isAcceptableOrUnknown(data['surah_start']!, _surahStartMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_surahStartMeta);
+    }
+    if (data.containsKey('ayah_start')) {
+      context.handle(
+        _ayahStartMeta,
+        ayahStart.isAcceptableOrUnknown(data['ayah_start']!, _ayahStartMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ayahStartMeta);
+    }
+    if (data.containsKey('surah_end')) {
+      context.handle(
+        _surahEndMeta,
+        surahEnd.isAcceptableOrUnknown(data['surah_end']!, _surahEndMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_surahEndMeta);
+    }
+    if (data.containsKey('ayah_end')) {
+      context.handle(
+        _ayahEndMeta,
+        ayahEnd.isAcceptableOrUnknown(data['ayah_end']!, _ayahEndMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ayahEndMeta);
+    }
+    if (data.containsKey('verses_recited')) {
+      context.handle(
+        _versesRecitedMeta,
+        versesRecited.isAcceptableOrUnknown(
+          data['verses_recited']!,
+          _versesRecitedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('words_recited')) {
+      context.handle(
+        _wordsRecitedMeta,
+        wordsRecited.isAcceptableOrUnknown(
+          data['words_recited']!,
+          _wordsRecitedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('memorization_mistakes_count')) {
+      context.handle(
+        _memorizationMistakesCountMeta,
+        memorizationMistakesCount.isAcceptableOrUnknown(
+          data['memorization_mistakes_count']!,
+          _memorizationMistakesCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tajweed_mistakes_count')) {
+      context.handle(
+        _tajweedMistakesCountMeta,
+        tajweedMistakesCount.isAcceptableOrUnknown(
+          data['tajweed_mistakes_count']!,
+          _tajweedMistakesCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('audio_file_path')) {
+      context.handle(
+        _audioFilePathMeta,
+        audioFilePath.isAcceptableOrUnknown(
+          data['audio_file_path']!,
+          _audioFilePathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TilawaSessionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TilawaSessionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      )!,
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ended_at'],
+      )!,
+      durationSec: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_sec'],
+      )!,
+      mode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mode'],
+      )!,
+      surahStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}surah_start'],
+      )!,
+      ayahStart: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ayah_start'],
+      )!,
+      surahEnd: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}surah_end'],
+      )!,
+      ayahEnd: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ayah_end'],
+      )!,
+      versesRecited: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}verses_recited'],
+      )!,
+      wordsRecited: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}words_recited'],
+      )!,
+      memorizationMistakesCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}memorization_mistakes_count'],
+      )!,
+      tajweedMistakesCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tajweed_mistakes_count'],
+      )!,
+      audioFilePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_file_path'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+    );
+  }
+
+  @override
+  $TilawaSessionsTable createAlias(String alias) {
+    return $TilawaSessionsTable(attachedDatabase, alias);
+  }
+}
+
+class TilawaSessionRow extends DataClass
+    implements Insertable<TilawaSessionRow> {
+  final int id;
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final int durationSec;
+
+  /// `memorization`, `follow_along`, or `external`.
+  final String mode;
+  final int surahStart;
+  final int ayahStart;
+  final int surahEnd;
+  final int ayahEnd;
+  final int versesRecited;
+  final int wordsRecited;
+  final int memorizationMistakesCount;
+  final int tajweedMistakesCount;
+  final String? audioFilePath;
+  final String? notes;
+  const TilawaSessionRow({
+    required this.id,
+    required this.startedAt,
+    required this.endedAt,
+    required this.durationSec,
+    required this.mode,
+    required this.surahStart,
+    required this.ayahStart,
+    required this.surahEnd,
+    required this.ayahEnd,
+    required this.versesRecited,
+    required this.wordsRecited,
+    required this.memorizationMistakesCount,
+    required this.tajweedMistakesCount,
+    this.audioFilePath,
+    this.notes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    map['ended_at'] = Variable<DateTime>(endedAt);
+    map['duration_sec'] = Variable<int>(durationSec);
+    map['mode'] = Variable<String>(mode);
+    map['surah_start'] = Variable<int>(surahStart);
+    map['ayah_start'] = Variable<int>(ayahStart);
+    map['surah_end'] = Variable<int>(surahEnd);
+    map['ayah_end'] = Variable<int>(ayahEnd);
+    map['verses_recited'] = Variable<int>(versesRecited);
+    map['words_recited'] = Variable<int>(wordsRecited);
+    map['memorization_mistakes_count'] = Variable<int>(
+      memorizationMistakesCount,
+    );
+    map['tajweed_mistakes_count'] = Variable<int>(tajweedMistakesCount);
+    if (!nullToAbsent || audioFilePath != null) {
+      map['audio_file_path'] = Variable<String>(audioFilePath);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    return map;
+  }
+
+  TilawaSessionsCompanion toCompanion(bool nullToAbsent) {
+    return TilawaSessionsCompanion(
+      id: Value(id),
+      startedAt: Value(startedAt),
+      endedAt: Value(endedAt),
+      durationSec: Value(durationSec),
+      mode: Value(mode),
+      surahStart: Value(surahStart),
+      ayahStart: Value(ayahStart),
+      surahEnd: Value(surahEnd),
+      ayahEnd: Value(ayahEnd),
+      versesRecited: Value(versesRecited),
+      wordsRecited: Value(wordsRecited),
+      memorizationMistakesCount: Value(memorizationMistakesCount),
+      tajweedMistakesCount: Value(tajweedMistakesCount),
+      audioFilePath: audioFilePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(audioFilePath),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+    );
+  }
+
+  factory TilawaSessionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TilawaSessionRow(
+      id: serializer.fromJson<int>(json['id']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime>(json['endedAt']),
+      durationSec: serializer.fromJson<int>(json['durationSec']),
+      mode: serializer.fromJson<String>(json['mode']),
+      surahStart: serializer.fromJson<int>(json['surahStart']),
+      ayahStart: serializer.fromJson<int>(json['ayahStart']),
+      surahEnd: serializer.fromJson<int>(json['surahEnd']),
+      ayahEnd: serializer.fromJson<int>(json['ayahEnd']),
+      versesRecited: serializer.fromJson<int>(json['versesRecited']),
+      wordsRecited: serializer.fromJson<int>(json['wordsRecited']),
+      memorizationMistakesCount: serializer.fromJson<int>(
+        json['memorizationMistakesCount'],
+      ),
+      tajweedMistakesCount: serializer.fromJson<int>(
+        json['tajweedMistakesCount'],
+      ),
+      audioFilePath: serializer.fromJson<String?>(json['audioFilePath']),
+      notes: serializer.fromJson<String?>(json['notes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'endedAt': serializer.toJson<DateTime>(endedAt),
+      'durationSec': serializer.toJson<int>(durationSec),
+      'mode': serializer.toJson<String>(mode),
+      'surahStart': serializer.toJson<int>(surahStart),
+      'ayahStart': serializer.toJson<int>(ayahStart),
+      'surahEnd': serializer.toJson<int>(surahEnd),
+      'ayahEnd': serializer.toJson<int>(ayahEnd),
+      'versesRecited': serializer.toJson<int>(versesRecited),
+      'wordsRecited': serializer.toJson<int>(wordsRecited),
+      'memorizationMistakesCount': serializer.toJson<int>(
+        memorizationMistakesCount,
+      ),
+      'tajweedMistakesCount': serializer.toJson<int>(tajweedMistakesCount),
+      'audioFilePath': serializer.toJson<String?>(audioFilePath),
+      'notes': serializer.toJson<String?>(notes),
+    };
+  }
+
+  TilawaSessionRow copyWith({
+    int? id,
+    DateTime? startedAt,
+    DateTime? endedAt,
+    int? durationSec,
+    String? mode,
+    int? surahStart,
+    int? ayahStart,
+    int? surahEnd,
+    int? ayahEnd,
+    int? versesRecited,
+    int? wordsRecited,
+    int? memorizationMistakesCount,
+    int? tajweedMistakesCount,
+    Value<String?> audioFilePath = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+  }) => TilawaSessionRow(
+    id: id ?? this.id,
+    startedAt: startedAt ?? this.startedAt,
+    endedAt: endedAt ?? this.endedAt,
+    durationSec: durationSec ?? this.durationSec,
+    mode: mode ?? this.mode,
+    surahStart: surahStart ?? this.surahStart,
+    ayahStart: ayahStart ?? this.ayahStart,
+    surahEnd: surahEnd ?? this.surahEnd,
+    ayahEnd: ayahEnd ?? this.ayahEnd,
+    versesRecited: versesRecited ?? this.versesRecited,
+    wordsRecited: wordsRecited ?? this.wordsRecited,
+    memorizationMistakesCount:
+        memorizationMistakesCount ?? this.memorizationMistakesCount,
+    tajweedMistakesCount: tajweedMistakesCount ?? this.tajweedMistakesCount,
+    audioFilePath: audioFilePath.present
+        ? audioFilePath.value
+        : this.audioFilePath,
+    notes: notes.present ? notes.value : this.notes,
+  );
+  TilawaSessionRow copyWithCompanion(TilawaSessionsCompanion data) {
+    return TilawaSessionRow(
+      id: data.id.present ? data.id.value : this.id,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      durationSec: data.durationSec.present
+          ? data.durationSec.value
+          : this.durationSec,
+      mode: data.mode.present ? data.mode.value : this.mode,
+      surahStart: data.surahStart.present
+          ? data.surahStart.value
+          : this.surahStart,
+      ayahStart: data.ayahStart.present ? data.ayahStart.value : this.ayahStart,
+      surahEnd: data.surahEnd.present ? data.surahEnd.value : this.surahEnd,
+      ayahEnd: data.ayahEnd.present ? data.ayahEnd.value : this.ayahEnd,
+      versesRecited: data.versesRecited.present
+          ? data.versesRecited.value
+          : this.versesRecited,
+      wordsRecited: data.wordsRecited.present
+          ? data.wordsRecited.value
+          : this.wordsRecited,
+      memorizationMistakesCount: data.memorizationMistakesCount.present
+          ? data.memorizationMistakesCount.value
+          : this.memorizationMistakesCount,
+      tajweedMistakesCount: data.tajweedMistakesCount.present
+          ? data.tajweedMistakesCount.value
+          : this.tajweedMistakesCount,
+      audioFilePath: data.audioFilePath.present
+          ? data.audioFilePath.value
+          : this.audioFilePath,
+      notes: data.notes.present ? data.notes.value : this.notes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TilawaSessionRow(')
+          ..write('id: $id, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('durationSec: $durationSec, ')
+          ..write('mode: $mode, ')
+          ..write('surahStart: $surahStart, ')
+          ..write('ayahStart: $ayahStart, ')
+          ..write('surahEnd: $surahEnd, ')
+          ..write('ayahEnd: $ayahEnd, ')
+          ..write('versesRecited: $versesRecited, ')
+          ..write('wordsRecited: $wordsRecited, ')
+          ..write('memorizationMistakesCount: $memorizationMistakesCount, ')
+          ..write('tajweedMistakesCount: $tajweedMistakesCount, ')
+          ..write('audioFilePath: $audioFilePath, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    startedAt,
+    endedAt,
+    durationSec,
+    mode,
+    surahStart,
+    ayahStart,
+    surahEnd,
+    ayahEnd,
+    versesRecited,
+    wordsRecited,
+    memorizationMistakesCount,
+    tajweedMistakesCount,
+    audioFilePath,
+    notes,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TilawaSessionRow &&
+          other.id == this.id &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.durationSec == this.durationSec &&
+          other.mode == this.mode &&
+          other.surahStart == this.surahStart &&
+          other.ayahStart == this.ayahStart &&
+          other.surahEnd == this.surahEnd &&
+          other.ayahEnd == this.ayahEnd &&
+          other.versesRecited == this.versesRecited &&
+          other.wordsRecited == this.wordsRecited &&
+          other.memorizationMistakesCount == this.memorizationMistakesCount &&
+          other.tajweedMistakesCount == this.tajweedMistakesCount &&
+          other.audioFilePath == this.audioFilePath &&
+          other.notes == this.notes);
+}
+
+class TilawaSessionsCompanion extends UpdateCompanion<TilawaSessionRow> {
+  final Value<int> id;
+  final Value<DateTime> startedAt;
+  final Value<DateTime> endedAt;
+  final Value<int> durationSec;
+  final Value<String> mode;
+  final Value<int> surahStart;
+  final Value<int> ayahStart;
+  final Value<int> surahEnd;
+  final Value<int> ayahEnd;
+  final Value<int> versesRecited;
+  final Value<int> wordsRecited;
+  final Value<int> memorizationMistakesCount;
+  final Value<int> tajweedMistakesCount;
+  final Value<String?> audioFilePath;
+  final Value<String?> notes;
+  const TilawaSessionsCompanion({
+    this.id = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.durationSec = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.surahStart = const Value.absent(),
+    this.ayahStart = const Value.absent(),
+    this.surahEnd = const Value.absent(),
+    this.ayahEnd = const Value.absent(),
+    this.versesRecited = const Value.absent(),
+    this.wordsRecited = const Value.absent(),
+    this.memorizationMistakesCount = const Value.absent(),
+    this.tajweedMistakesCount = const Value.absent(),
+    this.audioFilePath = const Value.absent(),
+    this.notes = const Value.absent(),
+  });
+  TilawaSessionsCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime startedAt,
+    required DateTime endedAt,
+    this.durationSec = const Value.absent(),
+    required String mode,
+    required int surahStart,
+    required int ayahStart,
+    required int surahEnd,
+    required int ayahEnd,
+    this.versesRecited = const Value.absent(),
+    this.wordsRecited = const Value.absent(),
+    this.memorizationMistakesCount = const Value.absent(),
+    this.tajweedMistakesCount = const Value.absent(),
+    this.audioFilePath = const Value.absent(),
+    this.notes = const Value.absent(),
+  }) : startedAt = Value(startedAt),
+       endedAt = Value(endedAt),
+       mode = Value(mode),
+       surahStart = Value(surahStart),
+       ayahStart = Value(ayahStart),
+       surahEnd = Value(surahEnd),
+       ayahEnd = Value(ayahEnd);
+  static Insertable<TilawaSessionRow> custom({
+    Expression<int>? id,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
+    Expression<int>? durationSec,
+    Expression<String>? mode,
+    Expression<int>? surahStart,
+    Expression<int>? ayahStart,
+    Expression<int>? surahEnd,
+    Expression<int>? ayahEnd,
+    Expression<int>? versesRecited,
+    Expression<int>? wordsRecited,
+    Expression<int>? memorizationMistakesCount,
+    Expression<int>? tajweedMistakesCount,
+    Expression<String>? audioFilePath,
+    Expression<String>? notes,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (durationSec != null) 'duration_sec': durationSec,
+      if (mode != null) 'mode': mode,
+      if (surahStart != null) 'surah_start': surahStart,
+      if (ayahStart != null) 'ayah_start': ayahStart,
+      if (surahEnd != null) 'surah_end': surahEnd,
+      if (ayahEnd != null) 'ayah_end': ayahEnd,
+      if (versesRecited != null) 'verses_recited': versesRecited,
+      if (wordsRecited != null) 'words_recited': wordsRecited,
+      if (memorizationMistakesCount != null)
+        'memorization_mistakes_count': memorizationMistakesCount,
+      if (tajweedMistakesCount != null)
+        'tajweed_mistakes_count': tajweedMistakesCount,
+      if (audioFilePath != null) 'audio_file_path': audioFilePath,
+      if (notes != null) 'notes': notes,
+    });
+  }
+
+  TilawaSessionsCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? startedAt,
+    Value<DateTime>? endedAt,
+    Value<int>? durationSec,
+    Value<String>? mode,
+    Value<int>? surahStart,
+    Value<int>? ayahStart,
+    Value<int>? surahEnd,
+    Value<int>? ayahEnd,
+    Value<int>? versesRecited,
+    Value<int>? wordsRecited,
+    Value<int>? memorizationMistakesCount,
+    Value<int>? tajweedMistakesCount,
+    Value<String?>? audioFilePath,
+    Value<String?>? notes,
+  }) {
+    return TilawaSessionsCompanion(
+      id: id ?? this.id,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      durationSec: durationSec ?? this.durationSec,
+      mode: mode ?? this.mode,
+      surahStart: surahStart ?? this.surahStart,
+      ayahStart: ayahStart ?? this.ayahStart,
+      surahEnd: surahEnd ?? this.surahEnd,
+      ayahEnd: ayahEnd ?? this.ayahEnd,
+      versesRecited: versesRecited ?? this.versesRecited,
+      wordsRecited: wordsRecited ?? this.wordsRecited,
+      memorizationMistakesCount:
+          memorizationMistakesCount ?? this.memorizationMistakesCount,
+      tajweedMistakesCount: tajweedMistakesCount ?? this.tajweedMistakesCount,
+      audioFilePath: audioFilePath ?? this.audioFilePath,
+      notes: notes ?? this.notes,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    if (durationSec.present) {
+      map['duration_sec'] = Variable<int>(durationSec.value);
+    }
+    if (mode.present) {
+      map['mode'] = Variable<String>(mode.value);
+    }
+    if (surahStart.present) {
+      map['surah_start'] = Variable<int>(surahStart.value);
+    }
+    if (ayahStart.present) {
+      map['ayah_start'] = Variable<int>(ayahStart.value);
+    }
+    if (surahEnd.present) {
+      map['surah_end'] = Variable<int>(surahEnd.value);
+    }
+    if (ayahEnd.present) {
+      map['ayah_end'] = Variable<int>(ayahEnd.value);
+    }
+    if (versesRecited.present) {
+      map['verses_recited'] = Variable<int>(versesRecited.value);
+    }
+    if (wordsRecited.present) {
+      map['words_recited'] = Variable<int>(wordsRecited.value);
+    }
+    if (memorizationMistakesCount.present) {
+      map['memorization_mistakes_count'] = Variable<int>(
+        memorizationMistakesCount.value,
+      );
+    }
+    if (tajweedMistakesCount.present) {
+      map['tajweed_mistakes_count'] = Variable<int>(tajweedMistakesCount.value);
+    }
+    if (audioFilePath.present) {
+      map['audio_file_path'] = Variable<String>(audioFilePath.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TilawaSessionsCompanion(')
+          ..write('id: $id, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('durationSec: $durationSec, ')
+          ..write('mode: $mode, ')
+          ..write('surahStart: $surahStart, ')
+          ..write('ayahStart: $ayahStart, ')
+          ..write('surahEnd: $surahEnd, ')
+          ..write('ayahEnd: $ayahEnd, ')
+          ..write('versesRecited: $versesRecited, ')
+          ..write('wordsRecited: $wordsRecited, ')
+          ..write('memorizationMistakesCount: $memorizationMistakesCount, ')
+          ..write('tajweedMistakesCount: $tajweedMistakesCount, ')
+          ..write('audioFilePath: $audioFilePath, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TilawaMistakesTable extends TilawaMistakes
+    with TableInfo<$TilawaMistakesTable, TilawaMistakeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TilawaMistakesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<int> sessionId = GeneratedColumn<int>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _surahMeta = const VerificationMeta('surah');
+  @override
+  late final GeneratedColumn<int> surah = GeneratedColumn<int>(
+    'surah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ayahMeta = const VerificationMeta('ayah');
+  @override
+  late final GeneratedColumn<int> ayah = GeneratedColumn<int>(
+    'ayah',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _wordIndexMeta = const VerificationMeta(
+    'wordIndex',
+  );
+  @override
+  late final GeneratedColumn<int> wordIndex = GeneratedColumn<int>(
+    'word_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _wordTextMeta = const VerificationMeta(
+    'wordText',
+  );
+  @override
+  late final GeneratedColumn<String> wordText = GeneratedColumn<String>(
+    'word_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _errorTypeMeta = const VerificationMeta(
+    'errorType',
+  );
+  @override
+  late final GeneratedColumn<String> errorType = GeneratedColumn<String>(
+    'error_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _audioOffsetMsMeta = const VerificationMeta(
+    'audioOffsetMs',
+  );
+  @override
+  late final GeneratedColumn<int> audioOffsetMs = GeneratedColumn<int>(
+    'audio_offset_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _resolvedMeta = const VerificationMeta(
+    'resolved',
+  );
+  @override
+  late final GeneratedColumn<bool> resolved = GeneratedColumn<bool>(
+    'resolved',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("resolved" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sessionId,
+    surah,
+    ayah,
+    wordIndex,
+    wordText,
+    category,
+    errorType,
+    audioOffsetMs,
+    resolved,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'tilawa_mistakes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TilawaMistakeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('surah')) {
+      context.handle(
+        _surahMeta,
+        surah.isAcceptableOrUnknown(data['surah']!, _surahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_surahMeta);
+    }
+    if (data.containsKey('ayah')) {
+      context.handle(
+        _ayahMeta,
+        ayah.isAcceptableOrUnknown(data['ayah']!, _ayahMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ayahMeta);
+    }
+    if (data.containsKey('word_index')) {
+      context.handle(
+        _wordIndexMeta,
+        wordIndex.isAcceptableOrUnknown(data['word_index']!, _wordIndexMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_wordIndexMeta);
+    }
+    if (data.containsKey('word_text')) {
+      context.handle(
+        _wordTextMeta,
+        wordText.isAcceptableOrUnknown(data['word_text']!, _wordTextMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_wordTextMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryMeta);
+    }
+    if (data.containsKey('error_type')) {
+      context.handle(
+        _errorTypeMeta,
+        errorType.isAcceptableOrUnknown(data['error_type']!, _errorTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_errorTypeMeta);
+    }
+    if (data.containsKey('audio_offset_ms')) {
+      context.handle(
+        _audioOffsetMsMeta,
+        audioOffsetMs.isAcceptableOrUnknown(
+          data['audio_offset_ms']!,
+          _audioOffsetMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('resolved')) {
+      context.handle(
+        _resolvedMeta,
+        resolved.isAcceptableOrUnknown(data['resolved']!, _resolvedMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TilawaMistakeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TilawaMistakeRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}session_id'],
+      )!,
+      surah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}surah'],
+      )!,
+      ayah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ayah'],
+      )!,
+      wordIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}word_index'],
+      )!,
+      wordText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}word_text'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      errorType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}error_type'],
+      )!,
+      audioOffsetMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}audio_offset_ms'],
+      )!,
+      resolved: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}resolved'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TilawaMistakesTable createAlias(String alias) {
+    return $TilawaMistakesTable(attachedDatabase, alias);
+  }
+}
+
+class TilawaMistakeRow extends DataClass
+    implements Insertable<TilawaMistakeRow> {
+  final int id;
+  final int sessionId;
+  final int surah;
+  final int ayah;
+  final int wordIndex;
+  final String wordText;
+
+  /// `memorization` or `pronunciation`.
+  final String category;
+
+  /// `wrong_word`, `omitted_word`, `added_word`, `skipped_passage`,
+  /// `harakat`, `shadda`, `madd`, `ghunna`, `tafkheem`, `qalqalah`, `makharij`.
+  final String errorType;
+
+  /// Offset from session WAV start in milliseconds.
+  final int audioOffsetMs;
+  final bool resolved;
+  final DateTime createdAt;
+  const TilawaMistakeRow({
+    required this.id,
+    required this.sessionId,
+    required this.surah,
+    required this.ayah,
+    required this.wordIndex,
+    required this.wordText,
+    required this.category,
+    required this.errorType,
+    required this.audioOffsetMs,
+    required this.resolved,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['session_id'] = Variable<int>(sessionId);
+    map['surah'] = Variable<int>(surah);
+    map['ayah'] = Variable<int>(ayah);
+    map['word_index'] = Variable<int>(wordIndex);
+    map['word_text'] = Variable<String>(wordText);
+    map['category'] = Variable<String>(category);
+    map['error_type'] = Variable<String>(errorType);
+    map['audio_offset_ms'] = Variable<int>(audioOffsetMs);
+    map['resolved'] = Variable<bool>(resolved);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  TilawaMistakesCompanion toCompanion(bool nullToAbsent) {
+    return TilawaMistakesCompanion(
+      id: Value(id),
+      sessionId: Value(sessionId),
+      surah: Value(surah),
+      ayah: Value(ayah),
+      wordIndex: Value(wordIndex),
+      wordText: Value(wordText),
+      category: Value(category),
+      errorType: Value(errorType),
+      audioOffsetMs: Value(audioOffsetMs),
+      resolved: Value(resolved),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory TilawaMistakeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TilawaMistakeRow(
+      id: serializer.fromJson<int>(json['id']),
+      sessionId: serializer.fromJson<int>(json['sessionId']),
+      surah: serializer.fromJson<int>(json['surah']),
+      ayah: serializer.fromJson<int>(json['ayah']),
+      wordIndex: serializer.fromJson<int>(json['wordIndex']),
+      wordText: serializer.fromJson<String>(json['wordText']),
+      category: serializer.fromJson<String>(json['category']),
+      errorType: serializer.fromJson<String>(json['errorType']),
+      audioOffsetMs: serializer.fromJson<int>(json['audioOffsetMs']),
+      resolved: serializer.fromJson<bool>(json['resolved']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'sessionId': serializer.toJson<int>(sessionId),
+      'surah': serializer.toJson<int>(surah),
+      'ayah': serializer.toJson<int>(ayah),
+      'wordIndex': serializer.toJson<int>(wordIndex),
+      'wordText': serializer.toJson<String>(wordText),
+      'category': serializer.toJson<String>(category),
+      'errorType': serializer.toJson<String>(errorType),
+      'audioOffsetMs': serializer.toJson<int>(audioOffsetMs),
+      'resolved': serializer.toJson<bool>(resolved),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  TilawaMistakeRow copyWith({
+    int? id,
+    int? sessionId,
+    int? surah,
+    int? ayah,
+    int? wordIndex,
+    String? wordText,
+    String? category,
+    String? errorType,
+    int? audioOffsetMs,
+    bool? resolved,
+    DateTime? createdAt,
+  }) => TilawaMistakeRow(
+    id: id ?? this.id,
+    sessionId: sessionId ?? this.sessionId,
+    surah: surah ?? this.surah,
+    ayah: ayah ?? this.ayah,
+    wordIndex: wordIndex ?? this.wordIndex,
+    wordText: wordText ?? this.wordText,
+    category: category ?? this.category,
+    errorType: errorType ?? this.errorType,
+    audioOffsetMs: audioOffsetMs ?? this.audioOffsetMs,
+    resolved: resolved ?? this.resolved,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  TilawaMistakeRow copyWithCompanion(TilawaMistakesCompanion data) {
+    return TilawaMistakeRow(
+      id: data.id.present ? data.id.value : this.id,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      surah: data.surah.present ? data.surah.value : this.surah,
+      ayah: data.ayah.present ? data.ayah.value : this.ayah,
+      wordIndex: data.wordIndex.present ? data.wordIndex.value : this.wordIndex,
+      wordText: data.wordText.present ? data.wordText.value : this.wordText,
+      category: data.category.present ? data.category.value : this.category,
+      errorType: data.errorType.present ? data.errorType.value : this.errorType,
+      audioOffsetMs: data.audioOffsetMs.present
+          ? data.audioOffsetMs.value
+          : this.audioOffsetMs,
+      resolved: data.resolved.present ? data.resolved.value : this.resolved,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TilawaMistakeRow(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('surah: $surah, ')
+          ..write('ayah: $ayah, ')
+          ..write('wordIndex: $wordIndex, ')
+          ..write('wordText: $wordText, ')
+          ..write('category: $category, ')
+          ..write('errorType: $errorType, ')
+          ..write('audioOffsetMs: $audioOffsetMs, ')
+          ..write('resolved: $resolved, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    sessionId,
+    surah,
+    ayah,
+    wordIndex,
+    wordText,
+    category,
+    errorType,
+    audioOffsetMs,
+    resolved,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TilawaMistakeRow &&
+          other.id == this.id &&
+          other.sessionId == this.sessionId &&
+          other.surah == this.surah &&
+          other.ayah == this.ayah &&
+          other.wordIndex == this.wordIndex &&
+          other.wordText == this.wordText &&
+          other.category == this.category &&
+          other.errorType == this.errorType &&
+          other.audioOffsetMs == this.audioOffsetMs &&
+          other.resolved == this.resolved &&
+          other.createdAt == this.createdAt);
+}
+
+class TilawaMistakesCompanion extends UpdateCompanion<TilawaMistakeRow> {
+  final Value<int> id;
+  final Value<int> sessionId;
+  final Value<int> surah;
+  final Value<int> ayah;
+  final Value<int> wordIndex;
+  final Value<String> wordText;
+  final Value<String> category;
+  final Value<String> errorType;
+  final Value<int> audioOffsetMs;
+  final Value<bool> resolved;
+  final Value<DateTime> createdAt;
+  const TilawaMistakesCompanion({
+    this.id = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.surah = const Value.absent(),
+    this.ayah = const Value.absent(),
+    this.wordIndex = const Value.absent(),
+    this.wordText = const Value.absent(),
+    this.category = const Value.absent(),
+    this.errorType = const Value.absent(),
+    this.audioOffsetMs = const Value.absent(),
+    this.resolved = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  TilawaMistakesCompanion.insert({
+    this.id = const Value.absent(),
+    required int sessionId,
+    required int surah,
+    required int ayah,
+    required int wordIndex,
+    required String wordText,
+    required String category,
+    required String errorType,
+    this.audioOffsetMs = const Value.absent(),
+    this.resolved = const Value.absent(),
+    required DateTime createdAt,
+  }) : sessionId = Value(sessionId),
+       surah = Value(surah),
+       ayah = Value(ayah),
+       wordIndex = Value(wordIndex),
+       wordText = Value(wordText),
+       category = Value(category),
+       errorType = Value(errorType),
+       createdAt = Value(createdAt);
+  static Insertable<TilawaMistakeRow> custom({
+    Expression<int>? id,
+    Expression<int>? sessionId,
+    Expression<int>? surah,
+    Expression<int>? ayah,
+    Expression<int>? wordIndex,
+    Expression<String>? wordText,
+    Expression<String>? category,
+    Expression<String>? errorType,
+    Expression<int>? audioOffsetMs,
+    Expression<bool>? resolved,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sessionId != null) 'session_id': sessionId,
+      if (surah != null) 'surah': surah,
+      if (ayah != null) 'ayah': ayah,
+      if (wordIndex != null) 'word_index': wordIndex,
+      if (wordText != null) 'word_text': wordText,
+      if (category != null) 'category': category,
+      if (errorType != null) 'error_type': errorType,
+      if (audioOffsetMs != null) 'audio_offset_ms': audioOffsetMs,
+      if (resolved != null) 'resolved': resolved,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  TilawaMistakesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? sessionId,
+    Value<int>? surah,
+    Value<int>? ayah,
+    Value<int>? wordIndex,
+    Value<String>? wordText,
+    Value<String>? category,
+    Value<String>? errorType,
+    Value<int>? audioOffsetMs,
+    Value<bool>? resolved,
+    Value<DateTime>? createdAt,
+  }) {
+    return TilawaMistakesCompanion(
+      id: id ?? this.id,
+      sessionId: sessionId ?? this.sessionId,
+      surah: surah ?? this.surah,
+      ayah: ayah ?? this.ayah,
+      wordIndex: wordIndex ?? this.wordIndex,
+      wordText: wordText ?? this.wordText,
+      category: category ?? this.category,
+      errorType: errorType ?? this.errorType,
+      audioOffsetMs: audioOffsetMs ?? this.audioOffsetMs,
+      resolved: resolved ?? this.resolved,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<int>(sessionId.value);
+    }
+    if (surah.present) {
+      map['surah'] = Variable<int>(surah.value);
+    }
+    if (ayah.present) {
+      map['ayah'] = Variable<int>(ayah.value);
+    }
+    if (wordIndex.present) {
+      map['word_index'] = Variable<int>(wordIndex.value);
+    }
+    if (wordText.present) {
+      map['word_text'] = Variable<String>(wordText.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (errorType.present) {
+      map['error_type'] = Variable<String>(errorType.value);
+    }
+    if (audioOffsetMs.present) {
+      map['audio_offset_ms'] = Variable<int>(audioOffsetMs.value);
+    }
+    if (resolved.present) {
+      map['resolved'] = Variable<bool>(resolved.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TilawaMistakesCompanion(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('surah: $surah, ')
+          ..write('ayah: $ayah, ')
+          ..write('wordIndex: $wordIndex, ')
+          ..write('wordText: $wordText, ')
+          ..write('category: $category, ')
+          ..write('errorType: $errorType, ')
+          ..write('audioOffsetMs: $audioOffsetMs, ')
+          ..write('resolved: $resolved, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TilawaHifzGoalsTable extends TilawaHifzGoals
+    with TableInfo<$TilawaHifzGoalsTable, TilawaHifzGoalRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TilawaHifzGoalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetValueMeta = const VerificationMeta(
+    'targetValue',
+  );
+  @override
+  late final GeneratedColumn<int> targetValue = GeneratedColumn<int>(
+    'target_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _activeMeta = const VerificationMeta('active');
+  @override
+  late final GeneratedColumn<bool> active = GeneratedColumn<bool>(
+    'active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _reminderTimeMeta = const VerificationMeta(
+    'reminderTime',
+  );
+  @override
+  late final GeneratedColumn<String> reminderTime = GeneratedColumn<String>(
+    'reminder_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    type,
+    targetValue,
+    active,
+    reminderTime,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'tilawa_hifz_goals';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TilawaHifzGoalRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('target_value')) {
+      context.handle(
+        _targetValueMeta,
+        targetValue.isAcceptableOrUnknown(
+          data['target_value']!,
+          _targetValueMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_targetValueMeta);
+    }
+    if (data.containsKey('active')) {
+      context.handle(
+        _activeMeta,
+        active.isAcceptableOrUnknown(data['active']!, _activeMeta),
+      );
+    }
+    if (data.containsKey('reminder_time')) {
+      context.handle(
+        _reminderTimeMeta,
+        reminderTime.isAcceptableOrUnknown(
+          data['reminder_time']!,
+          _reminderTimeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TilawaHifzGoalRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TilawaHifzGoalRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      targetValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_value'],
+      )!,
+      active: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}active'],
+      )!,
+      reminderTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reminder_time'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TilawaHifzGoalsTable createAlias(String alias) {
+    return $TilawaHifzGoalsTable(attachedDatabase, alias);
+  }
+}
+
+class TilawaHifzGoalRow extends DataClass
+    implements Insertable<TilawaHifzGoalRow> {
+  final int id;
+  final String title;
+
+  /// `daily_minutes`, `daily_ayahs`, `daily_pages`, or `surah_target`.
+  final String type;
+  final int targetValue;
+  final bool active;
+
+  /// Optional daily reminder in `HH:mm` format.
+  final String? reminderTime;
+  final DateTime createdAt;
+  const TilawaHifzGoalRow({
+    required this.id,
+    required this.title,
+    required this.type,
+    required this.targetValue,
+    required this.active,
+    this.reminderTime,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['title'] = Variable<String>(title);
+    map['type'] = Variable<String>(type);
+    map['target_value'] = Variable<int>(targetValue);
+    map['active'] = Variable<bool>(active);
+    if (!nullToAbsent || reminderTime != null) {
+      map['reminder_time'] = Variable<String>(reminderTime);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  TilawaHifzGoalsCompanion toCompanion(bool nullToAbsent) {
+    return TilawaHifzGoalsCompanion(
+      id: Value(id),
+      title: Value(title),
+      type: Value(type),
+      targetValue: Value(targetValue),
+      active: Value(active),
+      reminderTime: reminderTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reminderTime),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory TilawaHifzGoalRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TilawaHifzGoalRow(
+      id: serializer.fromJson<int>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      type: serializer.fromJson<String>(json['type']),
+      targetValue: serializer.fromJson<int>(json['targetValue']),
+      active: serializer.fromJson<bool>(json['active']),
+      reminderTime: serializer.fromJson<String?>(json['reminderTime']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'title': serializer.toJson<String>(title),
+      'type': serializer.toJson<String>(type),
+      'targetValue': serializer.toJson<int>(targetValue),
+      'active': serializer.toJson<bool>(active),
+      'reminderTime': serializer.toJson<String?>(reminderTime),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  TilawaHifzGoalRow copyWith({
+    int? id,
+    String? title,
+    String? type,
+    int? targetValue,
+    bool? active,
+    Value<String?> reminderTime = const Value.absent(),
+    DateTime? createdAt,
+  }) => TilawaHifzGoalRow(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    type: type ?? this.type,
+    targetValue: targetValue ?? this.targetValue,
+    active: active ?? this.active,
+    reminderTime: reminderTime.present ? reminderTime.value : this.reminderTime,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  TilawaHifzGoalRow copyWithCompanion(TilawaHifzGoalsCompanion data) {
+    return TilawaHifzGoalRow(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      type: data.type.present ? data.type.value : this.type,
+      targetValue: data.targetValue.present
+          ? data.targetValue.value
+          : this.targetValue,
+      active: data.active.present ? data.active.value : this.active,
+      reminderTime: data.reminderTime.present
+          ? data.reminderTime.value
+          : this.reminderTime,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TilawaHifzGoalRow(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('type: $type, ')
+          ..write('targetValue: $targetValue, ')
+          ..write('active: $active, ')
+          ..write('reminderTime: $reminderTime, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    type,
+    targetValue,
+    active,
+    reminderTime,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TilawaHifzGoalRow &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.type == this.type &&
+          other.targetValue == this.targetValue &&
+          other.active == this.active &&
+          other.reminderTime == this.reminderTime &&
+          other.createdAt == this.createdAt);
+}
+
+class TilawaHifzGoalsCompanion extends UpdateCompanion<TilawaHifzGoalRow> {
+  final Value<int> id;
+  final Value<String> title;
+  final Value<String> type;
+  final Value<int> targetValue;
+  final Value<bool> active;
+  final Value<String?> reminderTime;
+  final Value<DateTime> createdAt;
+  const TilawaHifzGoalsCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.type = const Value.absent(),
+    this.targetValue = const Value.absent(),
+    this.active = const Value.absent(),
+    this.reminderTime = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  TilawaHifzGoalsCompanion.insert({
+    this.id = const Value.absent(),
+    required String title,
+    required String type,
+    required int targetValue,
+    this.active = const Value.absent(),
+    this.reminderTime = const Value.absent(),
+    required DateTime createdAt,
+  }) : title = Value(title),
+       type = Value(type),
+       targetValue = Value(targetValue),
+       createdAt = Value(createdAt);
+  static Insertable<TilawaHifzGoalRow> custom({
+    Expression<int>? id,
+    Expression<String>? title,
+    Expression<String>? type,
+    Expression<int>? targetValue,
+    Expression<bool>? active,
+    Expression<String>? reminderTime,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (type != null) 'type': type,
+      if (targetValue != null) 'target_value': targetValue,
+      if (active != null) 'active': active,
+      if (reminderTime != null) 'reminder_time': reminderTime,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  TilawaHifzGoalsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? title,
+    Value<String>? type,
+    Value<int>? targetValue,
+    Value<bool>? active,
+    Value<String?>? reminderTime,
+    Value<DateTime>? createdAt,
+  }) {
+    return TilawaHifzGoalsCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      type: type ?? this.type,
+      targetValue: targetValue ?? this.targetValue,
+      active: active ?? this.active,
+      reminderTime: reminderTime ?? this.reminderTime,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (targetValue.present) {
+      map['target_value'] = Variable<int>(targetValue.value);
+    }
+    if (active.present) {
+      map['active'] = Variable<bool>(active.value);
+    }
+    if (reminderTime.present) {
+      map['reminder_time'] = Variable<String>(reminderTime.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TilawaHifzGoalsCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('type: $type, ')
+          ..write('targetValue: $targetValue, ')
+          ..write('active: $active, ')
+          ..write('reminderTime: $reminderTime, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $UserBadgesTable extends UserBadges
+    with TableInfo<$UserBadgesTable, UserBadgeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UserBadgesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _badgeKeyMeta = const VerificationMeta(
+    'badgeKey',
+  );
+  @override
+  late final GeneratedColumn<String> badgeKey = GeneratedColumn<String>(
+    'badge_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unlockedAtMeta = const VerificationMeta(
+    'unlockedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> unlockedAt = GeneratedColumn<DateTime>(
+    'unlocked_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _progressValueMeta = const VerificationMeta(
+    'progressValue',
+  );
+  @override
+  late final GeneratedColumn<int> progressValue = GeneratedColumn<int>(
+    'progress_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [badgeKey, unlockedAt, progressValue];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_badges';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UserBadgeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('badge_key')) {
+      context.handle(
+        _badgeKeyMeta,
+        badgeKey.isAcceptableOrUnknown(data['badge_key']!, _badgeKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_badgeKeyMeta);
+    }
+    if (data.containsKey('unlocked_at')) {
+      context.handle(
+        _unlockedAtMeta,
+        unlockedAt.isAcceptableOrUnknown(data['unlocked_at']!, _unlockedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unlockedAtMeta);
+    }
+    if (data.containsKey('progress_value')) {
+      context.handle(
+        _progressValueMeta,
+        progressValue.isAcceptableOrUnknown(
+          data['progress_value']!,
+          _progressValueMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {badgeKey};
+  @override
+  UserBadgeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserBadgeRow(
+      badgeKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}badge_key'],
+      )!,
+      unlockedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}unlocked_at'],
+      )!,
+      progressValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}progress_value'],
+      )!,
+    );
+  }
+
+  @override
+  $UserBadgesTable createAlias(String alias) {
+    return $UserBadgesTable(attachedDatabase, alias);
+  }
+}
+
+class UserBadgeRow extends DataClass implements Insertable<UserBadgeRow> {
+  final String badgeKey;
+  final DateTime unlockedAt;
+  final int progressValue;
+  const UserBadgeRow({
+    required this.badgeKey,
+    required this.unlockedAt,
+    required this.progressValue,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['badge_key'] = Variable<String>(badgeKey);
+    map['unlocked_at'] = Variable<DateTime>(unlockedAt);
+    map['progress_value'] = Variable<int>(progressValue);
+    return map;
+  }
+
+  UserBadgesCompanion toCompanion(bool nullToAbsent) {
+    return UserBadgesCompanion(
+      badgeKey: Value(badgeKey),
+      unlockedAt: Value(unlockedAt),
+      progressValue: Value(progressValue),
+    );
+  }
+
+  factory UserBadgeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserBadgeRow(
+      badgeKey: serializer.fromJson<String>(json['badgeKey']),
+      unlockedAt: serializer.fromJson<DateTime>(json['unlockedAt']),
+      progressValue: serializer.fromJson<int>(json['progressValue']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'badgeKey': serializer.toJson<String>(badgeKey),
+      'unlockedAt': serializer.toJson<DateTime>(unlockedAt),
+      'progressValue': serializer.toJson<int>(progressValue),
+    };
+  }
+
+  UserBadgeRow copyWith({
+    String? badgeKey,
+    DateTime? unlockedAt,
+    int? progressValue,
+  }) => UserBadgeRow(
+    badgeKey: badgeKey ?? this.badgeKey,
+    unlockedAt: unlockedAt ?? this.unlockedAt,
+    progressValue: progressValue ?? this.progressValue,
+  );
+  UserBadgeRow copyWithCompanion(UserBadgesCompanion data) {
+    return UserBadgeRow(
+      badgeKey: data.badgeKey.present ? data.badgeKey.value : this.badgeKey,
+      unlockedAt: data.unlockedAt.present
+          ? data.unlockedAt.value
+          : this.unlockedAt,
+      progressValue: data.progressValue.present
+          ? data.progressValue.value
+          : this.progressValue,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserBadgeRow(')
+          ..write('badgeKey: $badgeKey, ')
+          ..write('unlockedAt: $unlockedAt, ')
+          ..write('progressValue: $progressValue')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(badgeKey, unlockedAt, progressValue);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserBadgeRow &&
+          other.badgeKey == this.badgeKey &&
+          other.unlockedAt == this.unlockedAt &&
+          other.progressValue == this.progressValue);
+}
+
+class UserBadgesCompanion extends UpdateCompanion<UserBadgeRow> {
+  final Value<String> badgeKey;
+  final Value<DateTime> unlockedAt;
+  final Value<int> progressValue;
+  final Value<int> rowid;
+  const UserBadgesCompanion({
+    this.badgeKey = const Value.absent(),
+    this.unlockedAt = const Value.absent(),
+    this.progressValue = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UserBadgesCompanion.insert({
+    required String badgeKey,
+    required DateTime unlockedAt,
+    this.progressValue = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : badgeKey = Value(badgeKey),
+       unlockedAt = Value(unlockedAt);
+  static Insertable<UserBadgeRow> custom({
+    Expression<String>? badgeKey,
+    Expression<DateTime>? unlockedAt,
+    Expression<int>? progressValue,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (badgeKey != null) 'badge_key': badgeKey,
+      if (unlockedAt != null) 'unlocked_at': unlockedAt,
+      if (progressValue != null) 'progress_value': progressValue,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UserBadgesCompanion copyWith({
+    Value<String>? badgeKey,
+    Value<DateTime>? unlockedAt,
+    Value<int>? progressValue,
+    Value<int>? rowid,
+  }) {
+    return UserBadgesCompanion(
+      badgeKey: badgeKey ?? this.badgeKey,
+      unlockedAt: unlockedAt ?? this.unlockedAt,
+      progressValue: progressValue ?? this.progressValue,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (badgeKey.present) {
+      map['badge_key'] = Variable<String>(badgeKey.value);
+    }
+    if (unlockedAt.present) {
+      map['unlocked_at'] = Variable<DateTime>(unlockedAt.value);
+    }
+    if (progressValue.present) {
+      map['progress_value'] = Variable<int>(progressValue.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserBadgesCompanion(')
+          ..write('badgeKey: $badgeKey, ')
+          ..write('unlockedAt: $unlockedAt, ')
+          ..write('progressValue: $progressValue, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SearchHistoryEntriesTable extends SearchHistoryEntries
+    with TableInfo<$SearchHistoryEntriesTable, SearchHistoryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SearchHistoryEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _queryTextMeta = const VerificationMeta(
+    'queryText',
+  );
+  @override
+  late final GeneratedColumn<String> queryText = GeneratedColumn<String>(
+    'query_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _matchedSurahMeta = const VerificationMeta(
+    'matchedSurah',
+  );
+  @override
+  late final GeneratedColumn<int> matchedSurah = GeneratedColumn<int>(
+    'matched_surah',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _matchedAyahMeta = const VerificationMeta(
+    'matchedAyah',
+  );
+  @override
+  late final GeneratedColumn<int> matchedAyah = GeneratedColumn<int>(
+    'matched_ayah',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    queryText,
+    source,
+    matchedSurah,
+    matchedAyah,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'search_history_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SearchHistoryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('query_text')) {
+      context.handle(
+        _queryTextMeta,
+        queryText.isAcceptableOrUnknown(data['query_text']!, _queryTextMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_queryTextMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('matched_surah')) {
+      context.handle(
+        _matchedSurahMeta,
+        matchedSurah.isAcceptableOrUnknown(
+          data['matched_surah']!,
+          _matchedSurahMeta,
+        ),
+      );
+    }
+    if (data.containsKey('matched_ayah')) {
+      context.handle(
+        _matchedAyahMeta,
+        matchedAyah.isAcceptableOrUnknown(
+          data['matched_ayah']!,
+          _matchedAyahMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SearchHistoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SearchHistoryRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      queryText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}query_text'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      matchedSurah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}matched_surah'],
+      ),
+      matchedAyah: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}matched_ayah'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SearchHistoryEntriesTable createAlias(String alias) {
+    return $SearchHistoryEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class SearchHistoryRow extends DataClass
+    implements Insertable<SearchHistoryRow> {
+  final int id;
+  final String queryText;
+
+  /// `voice` or `text`.
+  final String source;
+  final int? matchedSurah;
+  final int? matchedAyah;
+  final DateTime createdAt;
+  const SearchHistoryRow({
+    required this.id,
+    required this.queryText,
+    required this.source,
+    this.matchedSurah,
+    this.matchedAyah,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['query_text'] = Variable<String>(queryText);
+    map['source'] = Variable<String>(source);
+    if (!nullToAbsent || matchedSurah != null) {
+      map['matched_surah'] = Variable<int>(matchedSurah);
+    }
+    if (!nullToAbsent || matchedAyah != null) {
+      map['matched_ayah'] = Variable<int>(matchedAyah);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  SearchHistoryEntriesCompanion toCompanion(bool nullToAbsent) {
+    return SearchHistoryEntriesCompanion(
+      id: Value(id),
+      queryText: Value(queryText),
+      source: Value(source),
+      matchedSurah: matchedSurah == null && nullToAbsent
+          ? const Value.absent()
+          : Value(matchedSurah),
+      matchedAyah: matchedAyah == null && nullToAbsent
+          ? const Value.absent()
+          : Value(matchedAyah),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory SearchHistoryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SearchHistoryRow(
+      id: serializer.fromJson<int>(json['id']),
+      queryText: serializer.fromJson<String>(json['queryText']),
+      source: serializer.fromJson<String>(json['source']),
+      matchedSurah: serializer.fromJson<int?>(json['matchedSurah']),
+      matchedAyah: serializer.fromJson<int?>(json['matchedAyah']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'queryText': serializer.toJson<String>(queryText),
+      'source': serializer.toJson<String>(source),
+      'matchedSurah': serializer.toJson<int?>(matchedSurah),
+      'matchedAyah': serializer.toJson<int?>(matchedAyah),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  SearchHistoryRow copyWith({
+    int? id,
+    String? queryText,
+    String? source,
+    Value<int?> matchedSurah = const Value.absent(),
+    Value<int?> matchedAyah = const Value.absent(),
+    DateTime? createdAt,
+  }) => SearchHistoryRow(
+    id: id ?? this.id,
+    queryText: queryText ?? this.queryText,
+    source: source ?? this.source,
+    matchedSurah: matchedSurah.present ? matchedSurah.value : this.matchedSurah,
+    matchedAyah: matchedAyah.present ? matchedAyah.value : this.matchedAyah,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  SearchHistoryRow copyWithCompanion(SearchHistoryEntriesCompanion data) {
+    return SearchHistoryRow(
+      id: data.id.present ? data.id.value : this.id,
+      queryText: data.queryText.present ? data.queryText.value : this.queryText,
+      source: data.source.present ? data.source.value : this.source,
+      matchedSurah: data.matchedSurah.present
+          ? data.matchedSurah.value
+          : this.matchedSurah,
+      matchedAyah: data.matchedAyah.present
+          ? data.matchedAyah.value
+          : this.matchedAyah,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SearchHistoryRow(')
+          ..write('id: $id, ')
+          ..write('queryText: $queryText, ')
+          ..write('source: $source, ')
+          ..write('matchedSurah: $matchedSurah, ')
+          ..write('matchedAyah: $matchedAyah, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, queryText, source, matchedSurah, matchedAyah, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SearchHistoryRow &&
+          other.id == this.id &&
+          other.queryText == this.queryText &&
+          other.source == this.source &&
+          other.matchedSurah == this.matchedSurah &&
+          other.matchedAyah == this.matchedAyah &&
+          other.createdAt == this.createdAt);
+}
+
+class SearchHistoryEntriesCompanion extends UpdateCompanion<SearchHistoryRow> {
+  final Value<int> id;
+  final Value<String> queryText;
+  final Value<String> source;
+  final Value<int?> matchedSurah;
+  final Value<int?> matchedAyah;
+  final Value<DateTime> createdAt;
+  const SearchHistoryEntriesCompanion({
+    this.id = const Value.absent(),
+    this.queryText = const Value.absent(),
+    this.source = const Value.absent(),
+    this.matchedSurah = const Value.absent(),
+    this.matchedAyah = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  SearchHistoryEntriesCompanion.insert({
+    this.id = const Value.absent(),
+    required String queryText,
+    required String source,
+    this.matchedSurah = const Value.absent(),
+    this.matchedAyah = const Value.absent(),
+    required DateTime createdAt,
+  }) : queryText = Value(queryText),
+       source = Value(source),
+       createdAt = Value(createdAt);
+  static Insertable<SearchHistoryRow> custom({
+    Expression<int>? id,
+    Expression<String>? queryText,
+    Expression<String>? source,
+    Expression<int>? matchedSurah,
+    Expression<int>? matchedAyah,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (queryText != null) 'query_text': queryText,
+      if (source != null) 'source': source,
+      if (matchedSurah != null) 'matched_surah': matchedSurah,
+      if (matchedAyah != null) 'matched_ayah': matchedAyah,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  SearchHistoryEntriesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? queryText,
+    Value<String>? source,
+    Value<int?>? matchedSurah,
+    Value<int?>? matchedAyah,
+    Value<DateTime>? createdAt,
+  }) {
+    return SearchHistoryEntriesCompanion(
+      id: id ?? this.id,
+      queryText: queryText ?? this.queryText,
+      source: source ?? this.source,
+      matchedSurah: matchedSurah ?? this.matchedSurah,
+      matchedAyah: matchedAyah ?? this.matchedAyah,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (queryText.present) {
+      map['query_text'] = Variable<String>(queryText.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (matchedSurah.present) {
+      map['matched_surah'] = Variable<int>(matchedSurah.value);
+    }
+    if (matchedAyah.present) {
+      map['matched_ayah'] = Variable<int>(matchedAyah.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SearchHistoryEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('queryText: $queryText, ')
+          ..write('source: $source, ')
+          ..write('matchedSurah: $matchedSurah, ')
+          ..write('matchedAyah: $matchedAyah, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$UserDatabase extends GeneratedDatabase {
   _$UserDatabase(QueryExecutor e) : super(e);
   $UserDatabaseManager get managers => $UserDatabaseManager(this);
@@ -15577,6 +18259,14 @@ abstract class _$UserDatabase extends GeneratedDatabase {
     this,
   );
   late final $FeatureUsagesTable featureUsages = $FeatureUsagesTable(this);
+  late final $TilawaSessionsTable tilawaSessions = $TilawaSessionsTable(this);
+  late final $TilawaMistakesTable tilawaMistakes = $TilawaMistakesTable(this);
+  late final $TilawaHifzGoalsTable tilawaHifzGoals = $TilawaHifzGoalsTable(
+    this,
+  );
+  late final $UserBadgesTable userBadges = $UserBadgesTable(this);
+  late final $SearchHistoryEntriesTable searchHistoryEntries =
+      $SearchHistoryEntriesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -15609,6 +18299,11 @@ abstract class _$UserDatabase extends GeneratedDatabase {
     qiblaSpots,
     suggestionStates,
     featureUsages,
+    tilawaSessions,
+    tilawaMistakes,
+    tilawaHifzGoals,
+    userBadges,
+    searchHistoryEntries,
   ];
 }
 
@@ -23577,6 +26272,1416 @@ typedef $$FeatureUsagesTableProcessedTableManager =
       FeatureUsageRow,
       PrefetchHooks Function()
     >;
+typedef $$TilawaSessionsTableCreateCompanionBuilder =
+    TilawaSessionsCompanion Function({
+      Value<int> id,
+      required DateTime startedAt,
+      required DateTime endedAt,
+      Value<int> durationSec,
+      required String mode,
+      required int surahStart,
+      required int ayahStart,
+      required int surahEnd,
+      required int ayahEnd,
+      Value<int> versesRecited,
+      Value<int> wordsRecited,
+      Value<int> memorizationMistakesCount,
+      Value<int> tajweedMistakesCount,
+      Value<String?> audioFilePath,
+      Value<String?> notes,
+    });
+typedef $$TilawaSessionsTableUpdateCompanionBuilder =
+    TilawaSessionsCompanion Function({
+      Value<int> id,
+      Value<DateTime> startedAt,
+      Value<DateTime> endedAt,
+      Value<int> durationSec,
+      Value<String> mode,
+      Value<int> surahStart,
+      Value<int> ayahStart,
+      Value<int> surahEnd,
+      Value<int> ayahEnd,
+      Value<int> versesRecited,
+      Value<int> wordsRecited,
+      Value<int> memorizationMistakesCount,
+      Value<int> tajweedMistakesCount,
+      Value<String?> audioFilePath,
+      Value<String?> notes,
+    });
+
+class $$TilawaSessionsTableFilterComposer
+    extends Composer<_$UserDatabase, $TilawaSessionsTable> {
+  $$TilawaSessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationSec => $composableBuilder(
+    column: $table.durationSec,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get surahStart => $composableBuilder(
+    column: $table.surahStart,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ayahStart => $composableBuilder(
+    column: $table.ayahStart,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get surahEnd => $composableBuilder(
+    column: $table.surahEnd,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ayahEnd => $composableBuilder(
+    column: $table.ayahEnd,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get versesRecited => $composableBuilder(
+    column: $table.versesRecited,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get wordsRecited => $composableBuilder(
+    column: $table.wordsRecited,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get memorizationMistakesCount => $composableBuilder(
+    column: $table.memorizationMistakesCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tajweedMistakesCount => $composableBuilder(
+    column: $table.tajweedMistakesCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get audioFilePath => $composableBuilder(
+    column: $table.audioFilePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TilawaSessionsTableOrderingComposer
+    extends Composer<_$UserDatabase, $TilawaSessionsTable> {
+  $$TilawaSessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationSec => $composableBuilder(
+    column: $table.durationSec,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get surahStart => $composableBuilder(
+    column: $table.surahStart,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ayahStart => $composableBuilder(
+    column: $table.ayahStart,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get surahEnd => $composableBuilder(
+    column: $table.surahEnd,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ayahEnd => $composableBuilder(
+    column: $table.ayahEnd,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get versesRecited => $composableBuilder(
+    column: $table.versesRecited,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get wordsRecited => $composableBuilder(
+    column: $table.wordsRecited,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get memorizationMistakesCount => $composableBuilder(
+    column: $table.memorizationMistakesCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tajweedMistakesCount => $composableBuilder(
+    column: $table.tajweedMistakesCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get audioFilePath => $composableBuilder(
+    column: $table.audioFilePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TilawaSessionsTableAnnotationComposer
+    extends Composer<_$UserDatabase, $TilawaSessionsTable> {
+  $$TilawaSessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get durationSec => $composableBuilder(
+    column: $table.durationSec,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => column);
+
+  GeneratedColumn<int> get surahStart => $composableBuilder(
+    column: $table.surahStart,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get ayahStart =>
+      $composableBuilder(column: $table.ayahStart, builder: (column) => column);
+
+  GeneratedColumn<int> get surahEnd =>
+      $composableBuilder(column: $table.surahEnd, builder: (column) => column);
+
+  GeneratedColumn<int> get ayahEnd =>
+      $composableBuilder(column: $table.ayahEnd, builder: (column) => column);
+
+  GeneratedColumn<int> get versesRecited => $composableBuilder(
+    column: $table.versesRecited,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get wordsRecited => $composableBuilder(
+    column: $table.wordsRecited,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get memorizationMistakesCount => $composableBuilder(
+    column: $table.memorizationMistakesCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get tajweedMistakesCount => $composableBuilder(
+    column: $table.tajweedMistakesCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get audioFilePath => $composableBuilder(
+    column: $table.audioFilePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+}
+
+class $$TilawaSessionsTableTableManager
+    extends
+        RootTableManager<
+          _$UserDatabase,
+          $TilawaSessionsTable,
+          TilawaSessionRow,
+          $$TilawaSessionsTableFilterComposer,
+          $$TilawaSessionsTableOrderingComposer,
+          $$TilawaSessionsTableAnnotationComposer,
+          $$TilawaSessionsTableCreateCompanionBuilder,
+          $$TilawaSessionsTableUpdateCompanionBuilder,
+          (
+            TilawaSessionRow,
+            BaseReferences<
+              _$UserDatabase,
+              $TilawaSessionsTable,
+              TilawaSessionRow
+            >,
+          ),
+          TilawaSessionRow,
+          PrefetchHooks Function()
+        > {
+  $$TilawaSessionsTableTableManager(
+    _$UserDatabase db,
+    $TilawaSessionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TilawaSessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TilawaSessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TilawaSessionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<DateTime> startedAt = const Value.absent(),
+                Value<DateTime> endedAt = const Value.absent(),
+                Value<int> durationSec = const Value.absent(),
+                Value<String> mode = const Value.absent(),
+                Value<int> surahStart = const Value.absent(),
+                Value<int> ayahStart = const Value.absent(),
+                Value<int> surahEnd = const Value.absent(),
+                Value<int> ayahEnd = const Value.absent(),
+                Value<int> versesRecited = const Value.absent(),
+                Value<int> wordsRecited = const Value.absent(),
+                Value<int> memorizationMistakesCount = const Value.absent(),
+                Value<int> tajweedMistakesCount = const Value.absent(),
+                Value<String?> audioFilePath = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+              }) => TilawaSessionsCompanion(
+                id: id,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                durationSec: durationSec,
+                mode: mode,
+                surahStart: surahStart,
+                ayahStart: ayahStart,
+                surahEnd: surahEnd,
+                ayahEnd: ayahEnd,
+                versesRecited: versesRecited,
+                wordsRecited: wordsRecited,
+                memorizationMistakesCount: memorizationMistakesCount,
+                tajweedMistakesCount: tajweedMistakesCount,
+                audioFilePath: audioFilePath,
+                notes: notes,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required DateTime startedAt,
+                required DateTime endedAt,
+                Value<int> durationSec = const Value.absent(),
+                required String mode,
+                required int surahStart,
+                required int ayahStart,
+                required int surahEnd,
+                required int ayahEnd,
+                Value<int> versesRecited = const Value.absent(),
+                Value<int> wordsRecited = const Value.absent(),
+                Value<int> memorizationMistakesCount = const Value.absent(),
+                Value<int> tajweedMistakesCount = const Value.absent(),
+                Value<String?> audioFilePath = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+              }) => TilawaSessionsCompanion.insert(
+                id: id,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                durationSec: durationSec,
+                mode: mode,
+                surahStart: surahStart,
+                ayahStart: ayahStart,
+                surahEnd: surahEnd,
+                ayahEnd: ayahEnd,
+                versesRecited: versesRecited,
+                wordsRecited: wordsRecited,
+                memorizationMistakesCount: memorizationMistakesCount,
+                tajweedMistakesCount: tajweedMistakesCount,
+                audioFilePath: audioFilePath,
+                notes: notes,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TilawaSessionsTable, TilawaSessionRow>(table),
+                  BaseReferences<
+                    _$UserDatabase,
+                    $TilawaSessionsTable,
+                    TilawaSessionRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TilawaSessionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$UserDatabase,
+      $TilawaSessionsTable,
+      TilawaSessionRow,
+      $$TilawaSessionsTableFilterComposer,
+      $$TilawaSessionsTableOrderingComposer,
+      $$TilawaSessionsTableAnnotationComposer,
+      $$TilawaSessionsTableCreateCompanionBuilder,
+      $$TilawaSessionsTableUpdateCompanionBuilder,
+      (
+        TilawaSessionRow,
+        BaseReferences<_$UserDatabase, $TilawaSessionsTable, TilawaSessionRow>,
+      ),
+      TilawaSessionRow,
+      PrefetchHooks Function()
+    >;
+typedef $$TilawaMistakesTableCreateCompanionBuilder =
+    TilawaMistakesCompanion Function({
+      Value<int> id,
+      required int sessionId,
+      required int surah,
+      required int ayah,
+      required int wordIndex,
+      required String wordText,
+      required String category,
+      required String errorType,
+      Value<int> audioOffsetMs,
+      Value<bool> resolved,
+      required DateTime createdAt,
+    });
+typedef $$TilawaMistakesTableUpdateCompanionBuilder =
+    TilawaMistakesCompanion Function({
+      Value<int> id,
+      Value<int> sessionId,
+      Value<int> surah,
+      Value<int> ayah,
+      Value<int> wordIndex,
+      Value<String> wordText,
+      Value<String> category,
+      Value<String> errorType,
+      Value<int> audioOffsetMs,
+      Value<bool> resolved,
+      Value<DateTime> createdAt,
+    });
+
+class $$TilawaMistakesTableFilterComposer
+    extends Composer<_$UserDatabase, $TilawaMistakesTable> {
+  $$TilawaMistakesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get surah => $composableBuilder(
+    column: $table.surah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ayah => $composableBuilder(
+    column: $table.ayah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get wordIndex => $composableBuilder(
+    column: $table.wordIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get wordText => $composableBuilder(
+    column: $table.wordText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get errorType => $composableBuilder(
+    column: $table.errorType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get audioOffsetMs => $composableBuilder(
+    column: $table.audioOffsetMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get resolved => $composableBuilder(
+    column: $table.resolved,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TilawaMistakesTableOrderingComposer
+    extends Composer<_$UserDatabase, $TilawaMistakesTable> {
+  $$TilawaMistakesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get surah => $composableBuilder(
+    column: $table.surah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ayah => $composableBuilder(
+    column: $table.ayah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get wordIndex => $composableBuilder(
+    column: $table.wordIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get wordText => $composableBuilder(
+    column: $table.wordText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get errorType => $composableBuilder(
+    column: $table.errorType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get audioOffsetMs => $composableBuilder(
+    column: $table.audioOffsetMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get resolved => $composableBuilder(
+    column: $table.resolved,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TilawaMistakesTableAnnotationComposer
+    extends Composer<_$UserDatabase, $TilawaMistakesTable> {
+  $$TilawaMistakesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get sessionId =>
+      $composableBuilder(column: $table.sessionId, builder: (column) => column);
+
+  GeneratedColumn<int> get surah =>
+      $composableBuilder(column: $table.surah, builder: (column) => column);
+
+  GeneratedColumn<int> get ayah =>
+      $composableBuilder(column: $table.ayah, builder: (column) => column);
+
+  GeneratedColumn<int> get wordIndex =>
+      $composableBuilder(column: $table.wordIndex, builder: (column) => column);
+
+  GeneratedColumn<String> get wordText =>
+      $composableBuilder(column: $table.wordText, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get errorType =>
+      $composableBuilder(column: $table.errorType, builder: (column) => column);
+
+  GeneratedColumn<int> get audioOffsetMs => $composableBuilder(
+    column: $table.audioOffsetMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get resolved =>
+      $composableBuilder(column: $table.resolved, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$TilawaMistakesTableTableManager
+    extends
+        RootTableManager<
+          _$UserDatabase,
+          $TilawaMistakesTable,
+          TilawaMistakeRow,
+          $$TilawaMistakesTableFilterComposer,
+          $$TilawaMistakesTableOrderingComposer,
+          $$TilawaMistakesTableAnnotationComposer,
+          $$TilawaMistakesTableCreateCompanionBuilder,
+          $$TilawaMistakesTableUpdateCompanionBuilder,
+          (
+            TilawaMistakeRow,
+            BaseReferences<
+              _$UserDatabase,
+              $TilawaMistakesTable,
+              TilawaMistakeRow
+            >,
+          ),
+          TilawaMistakeRow,
+          PrefetchHooks Function()
+        > {
+  $$TilawaMistakesTableTableManager(
+    _$UserDatabase db,
+    $TilawaMistakesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TilawaMistakesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TilawaMistakesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TilawaMistakesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> sessionId = const Value.absent(),
+                Value<int> surah = const Value.absent(),
+                Value<int> ayah = const Value.absent(),
+                Value<int> wordIndex = const Value.absent(),
+                Value<String> wordText = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> errorType = const Value.absent(),
+                Value<int> audioOffsetMs = const Value.absent(),
+                Value<bool> resolved = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => TilawaMistakesCompanion(
+                id: id,
+                sessionId: sessionId,
+                surah: surah,
+                ayah: ayah,
+                wordIndex: wordIndex,
+                wordText: wordText,
+                category: category,
+                errorType: errorType,
+                audioOffsetMs: audioOffsetMs,
+                resolved: resolved,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int sessionId,
+                required int surah,
+                required int ayah,
+                required int wordIndex,
+                required String wordText,
+                required String category,
+                required String errorType,
+                Value<int> audioOffsetMs = const Value.absent(),
+                Value<bool> resolved = const Value.absent(),
+                required DateTime createdAt,
+              }) => TilawaMistakesCompanion.insert(
+                id: id,
+                sessionId: sessionId,
+                surah: surah,
+                ayah: ayah,
+                wordIndex: wordIndex,
+                wordText: wordText,
+                category: category,
+                errorType: errorType,
+                audioOffsetMs: audioOffsetMs,
+                resolved: resolved,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TilawaMistakesTable, TilawaMistakeRow>(table),
+                  BaseReferences<
+                    _$UserDatabase,
+                    $TilawaMistakesTable,
+                    TilawaMistakeRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TilawaMistakesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$UserDatabase,
+      $TilawaMistakesTable,
+      TilawaMistakeRow,
+      $$TilawaMistakesTableFilterComposer,
+      $$TilawaMistakesTableOrderingComposer,
+      $$TilawaMistakesTableAnnotationComposer,
+      $$TilawaMistakesTableCreateCompanionBuilder,
+      $$TilawaMistakesTableUpdateCompanionBuilder,
+      (
+        TilawaMistakeRow,
+        BaseReferences<_$UserDatabase, $TilawaMistakesTable, TilawaMistakeRow>,
+      ),
+      TilawaMistakeRow,
+      PrefetchHooks Function()
+    >;
+typedef $$TilawaHifzGoalsTableCreateCompanionBuilder =
+    TilawaHifzGoalsCompanion Function({
+      Value<int> id,
+      required String title,
+      required String type,
+      required int targetValue,
+      Value<bool> active,
+      Value<String?> reminderTime,
+      required DateTime createdAt,
+    });
+typedef $$TilawaHifzGoalsTableUpdateCompanionBuilder =
+    TilawaHifzGoalsCompanion Function({
+      Value<int> id,
+      Value<String> title,
+      Value<String> type,
+      Value<int> targetValue,
+      Value<bool> active,
+      Value<String?> reminderTime,
+      Value<DateTime> createdAt,
+    });
+
+class $$TilawaHifzGoalsTableFilterComposer
+    extends Composer<_$UserDatabase, $TilawaHifzGoalsTable> {
+  $$TilawaHifzGoalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get targetValue => $composableBuilder(
+    column: $table.targetValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reminderTime => $composableBuilder(
+    column: $table.reminderTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TilawaHifzGoalsTableOrderingComposer
+    extends Composer<_$UserDatabase, $TilawaHifzGoalsTable> {
+  $$TilawaHifzGoalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get targetValue => $composableBuilder(
+    column: $table.targetValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get active => $composableBuilder(
+    column: $table.active,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reminderTime => $composableBuilder(
+    column: $table.reminderTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TilawaHifzGoalsTableAnnotationComposer
+    extends Composer<_$UserDatabase, $TilawaHifzGoalsTable> {
+  $$TilawaHifzGoalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<int> get targetValue => $composableBuilder(
+    column: $table.targetValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get active =>
+      $composableBuilder(column: $table.active, builder: (column) => column);
+
+  GeneratedColumn<String> get reminderTime => $composableBuilder(
+    column: $table.reminderTime,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$TilawaHifzGoalsTableTableManager
+    extends
+        RootTableManager<
+          _$UserDatabase,
+          $TilawaHifzGoalsTable,
+          TilawaHifzGoalRow,
+          $$TilawaHifzGoalsTableFilterComposer,
+          $$TilawaHifzGoalsTableOrderingComposer,
+          $$TilawaHifzGoalsTableAnnotationComposer,
+          $$TilawaHifzGoalsTableCreateCompanionBuilder,
+          $$TilawaHifzGoalsTableUpdateCompanionBuilder,
+          (
+            TilawaHifzGoalRow,
+            BaseReferences<
+              _$UserDatabase,
+              $TilawaHifzGoalsTable,
+              TilawaHifzGoalRow
+            >,
+          ),
+          TilawaHifzGoalRow,
+          PrefetchHooks Function()
+        > {
+  $$TilawaHifzGoalsTableTableManager(
+    _$UserDatabase db,
+    $TilawaHifzGoalsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TilawaHifzGoalsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TilawaHifzGoalsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TilawaHifzGoalsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<int> targetValue = const Value.absent(),
+                Value<bool> active = const Value.absent(),
+                Value<String?> reminderTime = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => TilawaHifzGoalsCompanion(
+                id: id,
+                title: title,
+                type: type,
+                targetValue: targetValue,
+                active: active,
+                reminderTime: reminderTime,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String title,
+                required String type,
+                required int targetValue,
+                Value<bool> active = const Value.absent(),
+                Value<String?> reminderTime = const Value.absent(),
+                required DateTime createdAt,
+              }) => TilawaHifzGoalsCompanion.insert(
+                id: id,
+                title: title,
+                type: type,
+                targetValue: targetValue,
+                active: active,
+                reminderTime: reminderTime,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TilawaHifzGoalsTable, TilawaHifzGoalRow>(table),
+                  BaseReferences<
+                    _$UserDatabase,
+                    $TilawaHifzGoalsTable,
+                    TilawaHifzGoalRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TilawaHifzGoalsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$UserDatabase,
+      $TilawaHifzGoalsTable,
+      TilawaHifzGoalRow,
+      $$TilawaHifzGoalsTableFilterComposer,
+      $$TilawaHifzGoalsTableOrderingComposer,
+      $$TilawaHifzGoalsTableAnnotationComposer,
+      $$TilawaHifzGoalsTableCreateCompanionBuilder,
+      $$TilawaHifzGoalsTableUpdateCompanionBuilder,
+      (
+        TilawaHifzGoalRow,
+        BaseReferences<
+          _$UserDatabase,
+          $TilawaHifzGoalsTable,
+          TilawaHifzGoalRow
+        >,
+      ),
+      TilawaHifzGoalRow,
+      PrefetchHooks Function()
+    >;
+typedef $$UserBadgesTableCreateCompanionBuilder = UserBadgesCompanion Function({
+  required String badgeKey,
+  required DateTime unlockedAt,
+  Value<int> progressValue,
+  Value<int> rowid,
+});
+typedef $$UserBadgesTableUpdateCompanionBuilder = UserBadgesCompanion Function({
+  Value<String> badgeKey,
+  Value<DateTime> unlockedAt,
+  Value<int> progressValue,
+  Value<int> rowid,
+});
+
+class $$UserBadgesTableFilterComposer
+    extends Composer<_$UserDatabase, $UserBadgesTable> {
+  $$UserBadgesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get badgeKey => $composableBuilder(
+    column: $table.badgeKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get unlockedAt => $composableBuilder(
+    column: $table.unlockedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get progressValue => $composableBuilder(
+    column: $table.progressValue,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UserBadgesTableOrderingComposer
+    extends Composer<_$UserDatabase, $UserBadgesTable> {
+  $$UserBadgesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get badgeKey => $composableBuilder(
+    column: $table.badgeKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get unlockedAt => $composableBuilder(
+    column: $table.unlockedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get progressValue => $composableBuilder(
+    column: $table.progressValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UserBadgesTableAnnotationComposer
+    extends Composer<_$UserDatabase, $UserBadgesTable> {
+  $$UserBadgesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get badgeKey =>
+      $composableBuilder(column: $table.badgeKey, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get unlockedAt => $composableBuilder(
+    column: $table.unlockedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get progressValue => $composableBuilder(
+    column: $table.progressValue,
+    builder: (column) => column,
+  );
+}
+
+class $$UserBadgesTableTableManager
+    extends
+        RootTableManager<
+          _$UserDatabase,
+          $UserBadgesTable,
+          UserBadgeRow,
+          $$UserBadgesTableFilterComposer,
+          $$UserBadgesTableOrderingComposer,
+          $$UserBadgesTableAnnotationComposer,
+          $$UserBadgesTableCreateCompanionBuilder,
+          $$UserBadgesTableUpdateCompanionBuilder,
+          (
+            UserBadgeRow,
+            BaseReferences<_$UserDatabase, $UserBadgesTable, UserBadgeRow>,
+          ),
+          UserBadgeRow,
+          PrefetchHooks Function()
+        > {
+  $$UserBadgesTableTableManager(_$UserDatabase db, $UserBadgesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserBadgesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UserBadgesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UserBadgesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> badgeKey = const Value.absent(),
+                Value<DateTime> unlockedAt = const Value.absent(),
+                Value<int> progressValue = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserBadgesCompanion(
+                badgeKey: badgeKey,
+                unlockedAt: unlockedAt,
+                progressValue: progressValue,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String badgeKey,
+                required DateTime unlockedAt,
+                Value<int> progressValue = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UserBadgesCompanion.insert(
+                badgeKey: badgeKey,
+                unlockedAt: unlockedAt,
+                progressValue: progressValue,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UserBadgesTable, UserBadgeRow>(table),
+                  BaseReferences<
+                    _$UserDatabase,
+                    $UserBadgesTable,
+                    UserBadgeRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UserBadgesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$UserDatabase,
+      $UserBadgesTable,
+      UserBadgeRow,
+      $$UserBadgesTableFilterComposer,
+      $$UserBadgesTableOrderingComposer,
+      $$UserBadgesTableAnnotationComposer,
+      $$UserBadgesTableCreateCompanionBuilder,
+      $$UserBadgesTableUpdateCompanionBuilder,
+      (
+        UserBadgeRow,
+        BaseReferences<_$UserDatabase, $UserBadgesTable, UserBadgeRow>,
+      ),
+      UserBadgeRow,
+      PrefetchHooks Function()
+    >;
+typedef $$SearchHistoryEntriesTableCreateCompanionBuilder =
+    SearchHistoryEntriesCompanion Function({
+      Value<int> id,
+      required String queryText,
+      required String source,
+      Value<int?> matchedSurah,
+      Value<int?> matchedAyah,
+      required DateTime createdAt,
+    });
+typedef $$SearchHistoryEntriesTableUpdateCompanionBuilder =
+    SearchHistoryEntriesCompanion Function({
+      Value<int> id,
+      Value<String> queryText,
+      Value<String> source,
+      Value<int?> matchedSurah,
+      Value<int?> matchedAyah,
+      Value<DateTime> createdAt,
+    });
+
+class $$SearchHistoryEntriesTableFilterComposer
+    extends Composer<_$UserDatabase, $SearchHistoryEntriesTable> {
+  $$SearchHistoryEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get queryText => $composableBuilder(
+    column: $table.queryText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get matchedSurah => $composableBuilder(
+    column: $table.matchedSurah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get matchedAyah => $composableBuilder(
+    column: $table.matchedAyah,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SearchHistoryEntriesTableOrderingComposer
+    extends Composer<_$UserDatabase, $SearchHistoryEntriesTable> {
+  $$SearchHistoryEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get queryText => $composableBuilder(
+    column: $table.queryText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get matchedSurah => $composableBuilder(
+    column: $table.matchedSurah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get matchedAyah => $composableBuilder(
+    column: $table.matchedAyah,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SearchHistoryEntriesTableAnnotationComposer
+    extends Composer<_$UserDatabase, $SearchHistoryEntriesTable> {
+  $$SearchHistoryEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get queryText =>
+      $composableBuilder(column: $table.queryText, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<int> get matchedSurah => $composableBuilder(
+    column: $table.matchedSurah,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get matchedAyah => $composableBuilder(
+    column: $table.matchedAyah,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$SearchHistoryEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$UserDatabase,
+          $SearchHistoryEntriesTable,
+          SearchHistoryRow,
+          $$SearchHistoryEntriesTableFilterComposer,
+          $$SearchHistoryEntriesTableOrderingComposer,
+          $$SearchHistoryEntriesTableAnnotationComposer,
+          $$SearchHistoryEntriesTableCreateCompanionBuilder,
+          $$SearchHistoryEntriesTableUpdateCompanionBuilder,
+          (
+            SearchHistoryRow,
+            BaseReferences<
+              _$UserDatabase,
+              $SearchHistoryEntriesTable,
+              SearchHistoryRow
+            >,
+          ),
+          SearchHistoryRow,
+          PrefetchHooks Function()
+        > {
+  $$SearchHistoryEntriesTableTableManager(
+    _$UserDatabase db,
+    $SearchHistoryEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SearchHistoryEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SearchHistoryEntriesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$SearchHistoryEntriesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> queryText = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<int?> matchedSurah = const Value.absent(),
+                Value<int?> matchedAyah = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => SearchHistoryEntriesCompanion(
+                id: id,
+                queryText: queryText,
+                source: source,
+                matchedSurah: matchedSurah,
+                matchedAyah: matchedAyah,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String queryText,
+                required String source,
+                Value<int?> matchedSurah = const Value.absent(),
+                Value<int?> matchedAyah = const Value.absent(),
+                required DateTime createdAt,
+              }) => SearchHistoryEntriesCompanion.insert(
+                id: id,
+                queryText: queryText,
+                source: source,
+                matchedSurah: matchedSurah,
+                matchedAyah: matchedAyah,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SearchHistoryEntriesTable, SearchHistoryRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$UserDatabase,
+                    $SearchHistoryEntriesTable,
+                    SearchHistoryRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SearchHistoryEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$UserDatabase,
+      $SearchHistoryEntriesTable,
+      SearchHistoryRow,
+      $$SearchHistoryEntriesTableFilterComposer,
+      $$SearchHistoryEntriesTableOrderingComposer,
+      $$SearchHistoryEntriesTableAnnotationComposer,
+      $$SearchHistoryEntriesTableCreateCompanionBuilder,
+      $$SearchHistoryEntriesTableUpdateCompanionBuilder,
+      (
+        SearchHistoryRow,
+        BaseReferences<
+          _$UserDatabase,
+          $SearchHistoryEntriesTable,
+          SearchHistoryRow
+        >,
+      ),
+      SearchHistoryRow,
+      PrefetchHooks Function()
+    >;
 
 class $UserDatabaseManager {
   final _$UserDatabase _db;
@@ -23635,4 +27740,14 @@ class $UserDatabaseManager {
       $$SuggestionStatesTableTableManager(_db, _db.suggestionStates);
   $$FeatureUsagesTableTableManager get featureUsages =>
       $$FeatureUsagesTableTableManager(_db, _db.featureUsages);
+  $$TilawaSessionsTableTableManager get tilawaSessions =>
+      $$TilawaSessionsTableTableManager(_db, _db.tilawaSessions);
+  $$TilawaMistakesTableTableManager get tilawaMistakes =>
+      $$TilawaMistakesTableTableManager(_db, _db.tilawaMistakes);
+  $$TilawaHifzGoalsTableTableManager get tilawaHifzGoals =>
+      $$TilawaHifzGoalsTableTableManager(_db, _db.tilawaHifzGoals);
+  $$UserBadgesTableTableManager get userBadges =>
+      $$UserBadgesTableTableManager(_db, _db.userBadges);
+  $$SearchHistoryEntriesTableTableManager get searchHistoryEntries =>
+      $$SearchHistoryEntriesTableTableManager(_db, _db.searchHistoryEntries);
 }

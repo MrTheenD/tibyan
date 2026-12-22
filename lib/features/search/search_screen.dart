@@ -16,6 +16,7 @@ import '../mushaf/mushaf_providers.dart';
 import '../mushaf/presentation/mushaf_screen.dart';
 import '../mushaf/presentation/widgets/illuminated_frame.dart';
 import 'search_engine.dart';
+import 'voice_search_sheet.dart';
 import '../word_study/word_study_providers.dart';
 import '../mushaf/presentation/navigation.dart';
 import 'semantic/meaning_results.dart';
@@ -152,6 +153,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
+  Future<void> _openVoiceSearch() async {
+    final match = await VoiceSearchSheet.show(
+      context,
+      resolveAyahText: (surah, ayah) async {
+        final ayahs = await ref.read(allAyahsProvider.future);
+        return ayahs[(surah, ayah)]?.displayBody;
+      },
+    );
+    if (match != null && mounted) {
+      await _open(match.surah, match.ayah);
+    }
+  }
+
   String _scopeLabel(
     AppLocalizations l,
     List<SurahRow>? surahs,
@@ -279,6 +293,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 },
               ),
               actions: [
+                IconButton(
+                  key: const ValueKey('search-voice-mic'),
+                  tooltip: Localizations.localeOf(context).languageCode == 'ar'
+                      ? 'ابحث بالتلاوة (بدون إنترنت)'
+                      : 'Voice search (offline)',
+                  icon: const Icon(Icons.mic_rounded),
+                  onPressed: _openVoiceSearch,
+                ),
                 // Words only: the meaning search ranks the whole mushaf.
                 if (!meaning)
                   _ScopeButton(

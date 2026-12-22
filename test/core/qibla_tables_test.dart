@@ -35,7 +35,7 @@ void main() {
     expect(s.photo, '');
   });
 
-  test('an older database gains the tables (schema 14)', () async {
+  test('an older database gains the tables (schema 15)', () async {
     final db = UserDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -58,12 +58,15 @@ void main() {
       ),
     );
     addTearDown(db.close);
-    expect(db.schemaVersion, 14);
+    expect(db.schemaVersion, 15);
     expect(await db.select(db.qiblaPlaces).get(), isEmpty);
     expect(await db.select(db.qiblaSpots).get(), isEmpty);
     final v = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(v.data.values.single, 14);
+    expect(v.data.values.single, 15);
     expect(await db.select(db.suggestionStates).get(), isEmpty);
     expect(await db.select(db.featureUsages).get(), isEmpty);
+    // Schema 15: the Tilawa analytics tables arrive on the same upgrade.
+    expect(await db.select(db.tilawaSessions).get(), isEmpty);
+    expect(await db.select(db.tilawaMistakes).get(), isEmpty);
   });
 }

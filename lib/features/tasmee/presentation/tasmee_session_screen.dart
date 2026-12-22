@@ -5,6 +5,8 @@ import '../../../core/ui/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:tilawa_sdk/tilawa_sdk.dart' show TilawaTier;
 
 import '../../../core/flags/feature_flags.dart';
 import '../../../core/settings/app_settings.dart';
@@ -21,7 +23,13 @@ import '../../mushaf/mushaf_providers.dart';
 import '../data/model_auto_updater.dart';
 import '../data/tasmee_backend.dart';
 import '../data/tasmee_settings.dart';
+import '../../hifz/data/tilawa_analytics_repository.dart';
+import '../data/mistake_audio_player.dart';
+import '../data/session_audio_recorder.dart';
+import '../data/tilawa_model_manager.dart';
 import '../domain/alignment_engine.dart';
+import '../domain/recitation_engine.dart';
+import 'tajweed_mistake_sheet.dart';
 import '../domain/expected_words.dart';
 import '../domain/recitation_range.dart';
 import '../domain/tasmee_record.dart';
@@ -55,9 +63,18 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
 
   /// Holds a model update's switch until this session ends.
   late final ModelAutoUpdater _updater;
+  final _mistakePlayer = MistakeAudioPlayer();
   int? _viewPage;
   bool _summaryShown = false;
   bool _sheetOpen = false;
+
+  /// A summary request is waiting for the open sheet to close, or for
+  /// the record save it was already waiting on. Without this the
+  /// summary was dropped outright when another sheet was open at the
+  /// moment the session finished, and two summaries could stack when
+  /// the main button was tapped while the save was still running.
+  bool _summaryPending = false;
+  bool _summaryOpening = false;
 
   /// The session saved in the recitation record, and what it changed.
   Future<MasteryChange>? _saving;
@@ -74,6 +91,8 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
       strictness: settings.strictness,
       toastSeconds: settings.toastSeconds,
       vibration: settings.vibration,
+      tilawaManager: ref.read(tilawaModelManagerProvider.notifier),
+      readTilawaState: () => ref.read(tilawaModelManagerProvider),
     )..addListener(_changed);
     WidgetsBinding.instance.addPostFrameCallback((_) => _open());
   }
@@ -83,6 +102,7 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
     _session
       ..removeListener(_changed)
       ..dispose();
+    unawaited(_mistakePlayer.dispose());
     unawaited(_updater.sessionEnded());
     super.dispose();
   }
@@ -116,7 +136,7 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
       if (report.verses.isEmpty) return MasteryChange.none;
       final now = DateTime.now();
       final index = await ref.read(quranIndexProvider.future);
-      return await recordRecitation(
+      final change = await recordRecitation(
         ref.read(userDatabaseProvider),
         index,
         tasmeeRecord(
@@ -129,6 +149,33 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
           sensitivity: ref.read(tasmeeSettingsProvider).strictness.name,
         ),
       );
+      if (_session.usesTilawa && widget.request.words.isNotEmpty) {
+        try {
+          final words = widget.request.words;
+          final wordTexts = <RecitationWordRef, String>{
+            for (final w in words)
+              (surah: w.surah, ayah: w.ayah, word: w.word): w.display,
+          };
+          final analytics = ref.read(tilawaAnalyticsRepositoryProvider);
+          await analytics.saveRecitationSession(
+            startedAt: now.subtract(_session.elapsed),
+            endedAt: now,
+            mode: widget.request.mode.name,
+            surahStart: words.first.surah,
+            ayahStart: words.first.ayah,
+            surahEnd: words.last.surah,
+            ayahEnd: words.last.ayah,
+            versesRecited: report.verses.length,
+            wordsRecited: words.length,
+            mistakes: _session.tilawaMistakes,
+            wordTexts: wordTexts,
+            audioFilePath: _session.recordedAudioPath,
+          );
+        } catch (_) {
+          // Analytics persistence is best-effort and never blocks summary.
+        }
+      }
+      return change;
     } catch (_) {
       return MasteryChange.none;
     }
@@ -170,6 +217,12 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
       );
     } finally {
       _sheetOpen = false;
+      if (_summaryPending &&
+          mounted &&
+          _session.phase == TasmeePhase.finished) {
+        _summaryPending = false;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _showSummary());
+      }
     }
   }
 
@@ -188,23 +241,56 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
   );
 
   Future<void> _showModelSheet() => _sheet<void>(
-    (context) => ModelSheet(
-      backend: ref.read(tasmeeBackendProvider),
-      onAbout: () => this.context.push('/mushaf/about'),
-      onInstalled: (model) {
-        _session.modelInstalled(model);
-        Navigator.pop(context);
-      },
-    ),
+    (context) => _session.usesTilawa
+        ? _TilawaDownloadSheet(
+            onReady: () {
+              _session.tilawaModelReady();
+              Navigator.pop(context);
+            },
+          )
+        // The legacy engine has its own model: its consent sheet, whose
+        // download is what makes this session ready.
+        : ModelSheet(
+            backend: ref.read(tasmeeBackendProvider),
+            onAbout: () => this.context.push('/mushaf/about'),
+            onInstalled: (model) {
+              _session.modelInstalled(model);
+              Navigator.pop(context);
+            },
+          ),
   );
 
   Future<void> _showSummary() async {
-    if (!mounted || _sheetOpen) return;
+    if (!mounted) return;
+    if (_sheetOpen || _summaryOpening) {
+      _summaryPending = true;
+      return;
+    }
+    _summaryOpening = true;
+    _summaryPending = false;
+    try {
+      await _openSummary();
+    } finally {
+      _summaryOpening = false;
+    }
+  }
+
+  Future<void> _openSummary() async {
     final report = _session.report;
     final review = report.toReview;
     final title = _title(context).$2;
     final change = await _saving;
-    if (!mounted || _sheetOpen) return;
+    if (!mounted) return;
+    if (_sheetOpen) {
+      // Another sheet opened while the save ran: show the summary
+      // when it closes instead of dropping it.
+      _summaryPending = true;
+      return;
+    }
+    // The summary is about to show: a request that arrived while the
+    // save ran is satisfied by this sheet, not by a second one after
+    // the reader closes it.
+    _summaryPending = false;
     final verse = await _sheet<VerseReport>(
       (context) => SummarySheet(
         saved: change == null || !change.saved
@@ -276,6 +362,61 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
       fromRef: '${words.first.surah}:${words.first.ayah}',
       toRef: '${words.last.surah}:${words.last.ayah}',
     );
+  }
+
+  void _onWordTap(ExpectedWord w) {
+    final mistake =
+        _session.pronunciationMistakes[w.index] ??
+        _session.mistakesByWord[w.index];
+    if (mistake == null) return;
+    final wavPath = _session.recordedAudioPath;
+    final canPlay =
+        wavPath != null &&
+        wavPath.isNotEmpty &&
+        _session.phase == TasmeePhase.finished;
+    unawaited(
+      TajweedMistakeSheet.show(
+        context,
+        mistake: mistake,
+        wordText: w.display,
+        onPlayRecording: canPlay
+            ? () => unawaited(
+                _mistakePlayer.playMistake(
+                  wavPath: wavPath,
+                  elapsedAudioMs: mistake.elapsedAudioMs,
+                ),
+              )
+            : null,
+        onShareClip: canPlay
+            ? () => unawaited(_shareMistakeClip(wavPath, mistake))
+            : null,
+      ),
+    );
+  }
+
+  Future<void> _shareMistakeClip(
+    String wavPath,
+    RecitationMistake mistake,
+  ) async {
+    try {
+      final clip = await SessionWavRecorder.extractMistakeClip(
+        sourceWavPath: wavPath,
+        elapsedAudioMs: mistake.elapsedAudioMs,
+      );
+      await SharePlus.instance.share(ShareParams(files: [XFile(clip.path)]));
+    } catch (_) {
+      if (!mounted) return;
+      final isAr = Localizations.localeOf(context).languageCode == 'ar';
+      ScaffoldMessenger.of(context).showSnackBar(
+        appToast(
+          content: Text(
+            isAr
+                ? 'تعذّر تجهيز مقطع الصوت للمشاركة.'
+                : 'Could not prepare audio clip for sharing.',
+          ),
+        ),
+      );
+    }
   }
 
   void _main() {
@@ -368,11 +509,22 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
       cursor: s.phase == TasmeePhase.listening ? s.cursorWord : null,
       waitingAt: s.engine.waitingAt,
       revealAll: finished,
+      pronunciationMistakes: s.pronunciationMistakes,
+      dueOmissions: s.dueOmissions,
     );
     final edition = ref.watch(editionProvider);
     final Widget pageView = edition == MushafEdition.madina1441
-        ? TasmeePage(page: page, words: words, state: pageState)
-        : _WordsView(words: widget.request.words, state: pageState);
+        ? TasmeePage(
+            page: page,
+            words: words,
+            state: pageState,
+            onWordTap: _onWordTap,
+          )
+        : _WordsView(
+            words: widget.request.words,
+            state: pageState,
+            onWordTap: _onWordTap,
+          );
     ref.watch(surahsProvider);
     final (title, line) = _title(context);
     final wide = MediaQuery.sizeOf(context).width >= _sideLayoutWidth;
@@ -636,10 +788,11 @@ class _SidePanel extends StatelessWidget {
 /// Editions other than the new Madina one: the range's words in order
 /// (their pages differ from the 1441 pages the session follows).
 class _WordsView extends StatelessWidget {
-  const _WordsView({required this.words, required this.state});
+  const _WordsView({required this.words, required this.state, this.onWordTap});
 
   final List<ExpectedWord> words;
   final TasmeePageState state;
+  final ValueChanged<ExpectedWord>? onWordTap;
 
   @override
   Widget build(BuildContext context) {
@@ -691,20 +844,139 @@ class _WordsView extends StatelessWidget {
                       ),
                     )
                   else
-                    Text(
-                      w.display,
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                        color: colour(w.index),
-                        fontSize: 24,
-                        height: 1.7,
-                        fontFamily: 'KFGQPC Hafs Uthmanic Script',
+                    GestureDetector(
+                      onTap: onWordTap == null ? null : () => onWordTap!(w),
+                      child: Text(
+                        w.display,
+                        textDirection: TextDirection.rtl,
+                        style: TextStyle(
+                          color:
+                              state.pronunciationMistakes.containsKey(w.index)
+                              ? const Color(0xFFD97706)
+                              : colour(w.index),
+                          decoration:
+                              state.pronunciationMistakes.containsKey(w.index)
+                              ? TextDecoration.underline
+                              : null,
+                          decorationStyle: TextDecorationStyle.wavy,
+                          decorationColor: const Color(0xFFD97706),
+                          fontSize: 24,
+                          height: 1.7,
+                          fontFamily: 'KFGQPC Hafs Uthmanic Script',
+                        ),
                       ),
                     ),
               ],
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Offline Tilawa v3 Lite + V5 Pronunciation model download sheet (replaces
+/// Tibyan's legacy Sherpa-ONNX model prompt).
+class _TilawaDownloadSheet extends ConsumerWidget {
+  const _TilawaDownloadSheet({required this.onReady});
+
+  final VoidCallback onReady;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens.colors;
+    final state = ref.watch(tilawaModelManagerProvider);
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final pct = (state.progressFraction * 100).round();
+
+    return Container(
+      decoration: BoxDecoration(
+        color: t.bg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        16,
+        20,
+        24 + MediaQuery.viewPaddingOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: t.muted.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          Text(
+            isAr
+                ? 'تحميل محرك تلاوة (Tilawa v5) للعمل دون إنترنت'
+                : 'Download Tilawa v5 Offline Engine',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: t.ink,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            isAr
+                ? 'سيتم تحميل نموذج تلاوة الخفيف (~${state.estimatedMb} ميجابايت) مع مدقق النطق والتجويد V5 ليعمل التسميع محلياً 100% دون إنترنت (لا حاجة لنموذج تبيان الإضافي).'
+                : 'Downloads Tilawa Lite (~${state.estimatedMb} MB) + V5 Pronunciation/Tajweed verifier for 100% offline recitation (no separate Tibyan model needed).',
+            style: TextStyle(fontSize: 14, color: t.muted, height: 1.5),
+          ),
+          const SizedBox(height: 16),
+          if (state.isDownloading) ...[
+            LinearProgressIndicator(
+              value: state.progressFraction > 0 ? state.progressFraction : null,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              isAr ? 'جارٍ التحميل... $pct%' : 'Downloading... $pct%',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: t.muted),
+            ),
+          ] else if (state.error != null) ...[
+            Text(
+              state.error!,
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: state.isDownloading
+                ? null
+                : () async {
+                    try {
+                      await ref
+                          .read(tilawaModelManagerProvider.notifier)
+                          .ensureReady();
+                      if (context.mounted) onReady();
+                    } catch (_) {
+                      // Error state is already shown in the sheet.
+                    }
+                  },
+            icon: const Icon(Icons.download_rounded),
+            label: Text(
+              state.isReadyOffline
+                  ? (isAr ? 'جاهز — متابعة' : 'Ready — Continue')
+                  : (isAr
+                        ? 'تحميل ${state.tier == TilawaTier.full ? "Tilawa Full" : "Tilawa Lite"} (~${state.estimatedMb} MB)'
+                        : 'Download ${state.tier == TilawaTier.full ? "Tilawa Full" : "Tilawa Lite"} (~${state.estimatedMb} MB)'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
