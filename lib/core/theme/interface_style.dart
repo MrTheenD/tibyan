@@ -667,9 +667,8 @@ class UiLook extends ThemeExtension<UiLook> {
         secondaryLabelStyle: f(TextStyle(color: onControl)),
       ),
       tabBarTheme: TabBarThemeData(
-        labelColor: isMakhtuta
-            ? onFrame
-            : (isLayli && !night ? onFrame : control),
+        // On the page itself, so not the light colour meant for the frame.
+        labelColor: isMakhtuta || (isLayli && !night) ? goldText : control,
         unselectedLabelColor: sub,
         indicatorColor: control,
         dividerColor: isHandasi ? line : Colors.transparent,

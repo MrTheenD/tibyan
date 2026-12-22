@@ -4,7 +4,7 @@
 headline in Changa, and a real capture from integration_test/store_shots_test
 clipped to the screen.
 
-    python3 tools/store/compose_store_shots.py <template-dir> <raw-dir> <out-dir> --lang ar|en [--eight]
+    python3 tools/store/compose_store_shots.py <template-dir> <raw-dir> <out-dir> --lang ar|en [--eight|--landscape]
 
 The output is JPEG (App Store Connect refuses images with alpha). A capture
 is scaled to cover the screen and cropped from the top (or the bottom).
@@ -36,37 +36,73 @@ SHOTS = [
     {'id': '03', 'img': ['04-listen'], 'anchor': 'bottom',
      'ar': ('استمع وتابع الآية والكلمة', 'تظليل متزامن مع التلاوة، وتنزيل للاستماع بلا إنترنت'),
      'en': ('Listen and follow along', 'Verses and words light up with the recitation, and downloads play offline')},
-    {'id': '04', 'img': ['05-tafsir'],
+    {'id': '04', 'img': ['17-study'], 'anchor': 'bottom',
+     'ar': ('مساحة للتدبّر', 'قارن التفاسير، واعرف معاني الكلمات، ودوّن خواطرك'),
+     'en': ('A space to reflect', 'Compare tafsirs, look up word meanings, and write your own notes')},
+    {'id': '05', 'img': ['05-tafsir'],
      'ar': ('افهم ما تقرأ', 'الميسر والمختصر والجلالين وتفاسير أخرى، ومعاني الكلمات'),
      'en': ('Understand what you read', 'Al-Muyassar, al-Mukhtasar, al-Jalalayn and more, with word meanings')},
-    {'id': '05', 'img': ['06-memorize'], 'anchor': 'bottom',
+    {'id': '06', 'img': ['06-memorize'], 'anchor': 'bottom',
      'ar': ('احفظ وراجع', 'إخفاء الكلمات، ومراجعة متباعدة، وتسميع بصوتك على جهازك'),
      'en': ('Memorize and review', 'Hidden words, spaced review, and recitation checks on your device')},
-    {'id': '06', 'img': ['07-prayer-times'],
-     'ar': ('مواقيت الصلاة والأذان', 'ثلاثة عشر مؤذنًا تختار منهم لكل صلاة'),
-     'en': ('Prayer times and the adhan', 'Thirteen muezzins to choose from for each prayer')},
-    {'id': '07', 'img': ['08-adhan'],
-     'ar': ('شاشة أذان هادئة', 'مشهد متحرك لكل صلاة مع الأذان كاملًا'),
-     'en': ('A calm adhan screen', 'A moving scene for each prayer, with the full adhan')},
-    {'id': '08', 'img': ['09-qibla-device', '09-qibla'],
-     'ar': ('اتجاه القبلة', 'بوصلة ترشدك إلى القبلة أينما كنت'),
-     'en': ('The qibla direction', 'A compass that points you to the qibla wherever you are')},
-    {'id': '09', 'img': ['10-tasbih'],
+    {'id': '07', 'img': ['07-prayer-times'],
+     'ar': ('مواقيت الصلاة وسجلّها', 'مواقيت بحسب موقعك، وسؤال لطيف بعد الإقامة: هل صليت؟'),
+     'en': ('Prayer times and your log', 'Times for your location, and a gentle “Did you pray?” after the iqama')},
+    {'id': '08', 'img': ['08-adhan'],
+     'ar': ('أذان بصوت من تختار', 'ثلاثة عشر مؤذنًا، ومشهد متحرك لكل صلاة'),
+     'en': ('The adhan you choose', 'Thirteen muezzins, and a moving scene for each prayer')},
+    {'id': '09', 'img': ['21-adhkar-library'],
+     'ar': ('مكتبة الأذكار', 'الصلاة على النبي ﷺ بأصوات كبار القرّاء'),
+     'en': ('The adhkar library', 'The salawat in the voices of renowned reciters')},
+    {'id': '10', 'img': ['10-tasbih'],
      'ar': ('مسبحة ثلاثية الأبعاد', 'بخامات متعددة وصوت لكل خامة'),
      'en': ('A 3D misbaha', 'Several bead materials, each with its own sound')},
-    {'id': '10', 'img': ['11-adhkar'],
-     'ar': ('أذكار الصباح والمساء', 'بتذكير يومي، وسجل لصلواتك'),
-     'en': ('Morning and evening adhkar', 'Daily reminders, and a log of your prayers')},
+    {'id': 'S', 'img': ['19-suggestions'], 'anchor': 'bottom',
+     'ar': ('اقتراحات تتعلّم منك', 'وردك ومراجعتك في وقتهما، ومع كل اقتراح سببه، وكل ذلك على جهازك'),
+     'en': ('Suggestions that learn from you', 'Your wird and review at the right time, each with its reason, all on your device'),
+     # One line over a wide screen.
+     'wide': {'ar': 'وردك ومراجعتك في وقتهما، ومع كل اقتراح سببه',
+              'en': 'Your wird and review at the right time, each with its reason'}},
+    {'id': '11', 'img': ['09-qibla']},
+    {'id': '12', 'img': ['23-prayed']},
 ]
+QIBLA_MISBAHA = {
+    'pair': ('11', '10'),
+    'ar': ('القبلة والمسبحة', 'بوصلة ترشدك إلى القبلة، ومسبحة ثلاثية الأبعاد'),
+    'en': ('Qibla and misbaha', 'A compass that points to the qibla, and a 3D misbaha')}
+
+READ_LISTEN = {
+    'pair': ('02', '03'),
+    'ar': ('اقرأ واستمع', 'مصاحف المدينة والشمرلي، وتلاوة تضيء معها كل كلمة'),
+    'en': ('Read and listen', 'Madina and Shamarly mushafs, and a recitation that lights each word')}
+UNDERSTAND = {
+    'pair': ('05', '04'),
+    'ar': ('افهم وتدبّر', 'تفاسير تقارن بينها، ومعاني الكلمات، ومكان لخواطرك'),
+    'en': ('Understand and reflect', 'Tafsirs to compare, word meanings, and a place for your notes')}
+PRAYER = {
+    'pair': ('07', '08'),
+    'ar': ('المواقيت والأذان', 'ثلاثة عشر مؤذنًا، وشاشة أذان بمشهد متحرك لكل صلاة'),
+    'en': ('Prayer times and the adhan', 'Thirteen muezzins, and a moving scene for each adhan')}
+
+# Phones held upright, up to ten images.
+TEN = ['01', 'S', '02', '03', '05', '04', '06', PRAYER, '09', QIBLA_MISBAHA]
 
 
-def render_headline(w, h, band, gold, white, lang, logo_h, room):
+def render_headline(w, h, band, gold, white, lang, logo_h, room, corner=False):
     """The headline as a transparent layer of the canvas size. [room] is the
     height between the logo and the device: the headline (gold line, then up
     to two white lines) stays inside it."""
     size = int(min(band['w'] * (0.085 if lang == 'ar' else 0.064), room / 2.75))
     sub = int(size * 0.5)
     top = band['y'] + logo_h + int(size * 0.18)
+    if corner:
+        # The published landscape style: large centred lines, the logo in
+        # the corner. The width leaves the logo's room on both sides.
+        wide = w > h * 1.5  # an iPad's canvas is narrower: smaller lines
+        size = int(h * ((0.076 if lang == 'ar' else 0.064) if wide else (0.062 if lang == 'ar' else 0.052)))
+        sub = int(size * (0.52 if wide else 0.48))
+        top = int(h * 0.022)
+        band = {'x': int(w * 0.17), 'w': int(w * 0.66)}
     rtl = lang == 'ar'
     html = f'''<!doctype html><html dir="{'rtl' if rtl else 'ltr'}" lang="{lang}"><head><meta charset="utf-8"><style>
 @font-face {{ font-family: 'Changa'; src: url('file://{FONT}'); font-weight: 200 800; }}
@@ -99,28 +135,13 @@ def fit(img, tw, th, anchor='top'):
     return img.crop((left, top, left + tw, top + th))
 
 
-# Stores that take at most eight (Google Play, AppGallery): two pairs share
-# an image, two phones side by side.
-EIGHT = [
-    '01', '02', '03', '04', '05',
-    {'pair': ('06', '07'),
-     'ar': ('المواقيت والأذان', 'ثلاثة عشر مؤذنًا، وشاشة أذان بمشهد متحرك لكل صلاة'),
-     'en': ('Prayer times and the adhan', 'Thirteen muezzins, and a moving scene for each adhan')},
-    '08',
-    # The adhkar are Arabic text in both languages: keep its start (right) clear.
-    {'pair': ('10', '09'), 'back': 'right',
-     'ar': ('الأذكار والمسبحة', 'أذكار الصباح والمساء بتذكير يومي، ومسبحة ثلاثية الأبعاد'),
-     'en': ('Adhkar and misbaha', 'Morning and evening adhkar with daily reminders, and a 3D misbaha')},
-]
+# Stores that take at most eight (Google Play, AppGallery): more share an
+# image, two devices side by side.
+EIGHT = ['01', 'S', READ_LISTEN, UNDERSTAND, '06', PRAYER, '09', QIBLA_MISBAHA]
 
-
-# Desktop (Mac, Windows, Linux): no qibla (no compass there), and the
-# interface looks instead.
-DESKTOP = ['01', '02', '03', '04', '05', '06', '07', '09', '10', '11']
-SHOTS.append(
-    {'id': '11', 'img': ['15-home-layli'],
-     'ar': ('واجهة على ذوقك', 'ثلاثة أشكال للواجهة، ووضع ليلي، وألوان متعددة'),
-     'en': ('A look of your own', 'Three interface styles, a night mode and several colour themes')})
+# Landscape (iPad, Mac, Windows, Linux): one device an image, the misbaha
+# last (computers have no compass).
+LANDSCAPE = ['01', 'S', '02', '03', '05', '04', '06', '08', '09', '10']
 
 
 def window(shot_img, w, h, band):
@@ -156,9 +177,12 @@ def find(raw, lang, shot):
 
 def phone(path, shot, w, h, sc, mask, frame):
     """One device (the capture in the screen, then the frame), transparent."""
-    screen = fit(Image.open(path).convert('RGBA'), sc['w'], sc['h'], shot.get('anchor', 'top'))
+    # A full-screen app starts under the Mac's notch, beside it is black.
+    bar = sc.get('notch', {}).get('h', 0)
+    screen = fit(Image.open(path).convert('RGBA'), sc['w'], sc['h'] - bar, shot.get('anchor', 'top'))
     layer = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-    layer.paste(screen, (sc['x'], sc['y']))
+    layer.paste((0, 0, 0, 255), (sc['x'], sc['y'], sc['x'] + sc['w'], sc['y'] + sc['h']))
+    layer.paste(screen, (sc['x'], sc['y'] + bar))
     layer.putalpha(ImageChops.multiply(layer.getchannel('A'), mask))
     layer.alpha_composite(frame)
     return layer
@@ -193,8 +217,11 @@ def main():
     ap.add_argument('raw')
     ap.add_argument('out')
     ap.add_argument('--lang', default='ar')
-    ap.add_argument('--desktop', action='store_true',
-                    help='the desktop set (Mac, Windows, Linux)')
+    ap.add_argument('--landscape', action='store_true',
+                    help='the landscape set (iPad, Mac, Windows, Linux)')
+    ap.add_argument('--png', action='store_true', help='PNG instead of JPEG')
+    ap.add_argument('--also', default='',
+                    help='other sizes of the same images, e.g. 1320x2868=<dir>,...')
     ap.add_argument('--window', action='store_true',
                     help='a plain window instead of the template frame (Windows, Linux)')
     ap.add_argument('--eight', action='store_true',
@@ -211,11 +238,11 @@ def main():
     mask = Image.open(os.path.join(layers, 'screen_mask.png')).convert('RGBA').getchannel('A')
 
     logo = Image.open(LOGO).convert('RGBA')
-    logo_h = int(band['h'] * 0.36)
+    logo_h = round(h * (0.135 if w < h * 1.5 and a.landscape else 0.165)) if a.landscape else int(band['h'] * 0.36)
     logo = logo.resize((round(logo.width * logo_h / logo.height), logo_h), Image.Resampling.LANCZOS)
 
     by_id = {x['id']: x for x in SHOTS}
-    plan = EIGHT if a.eight else DESKTOP if a.desktop else [x['id'] for x in SHOTS[:10]]
+    plan = EIGHT if a.eight else LANDSCAPE if a.landscape else TEN
     os.makedirs(a.out, exist_ok=True)
     for n, item in enumerate(plan, 1):
         ids = item['pair'] if isinstance(item, dict) else (item,)
@@ -226,6 +253,8 @@ def main():
             continue
         devices = [phone(p, x, w, h, sc, mask, frame) for p, x in zip(paths, shots)]
         gold, white = (item if isinstance(item, dict) else shots[0])[a.lang]
+        if a.landscape:
+            white = shots[0].get('wide', {}).get(a.lang, white)
         out = bg.copy()
         if a.window:
             out.alpha_composite(window(Image.open(paths[0]).convert('RGBA'), w, h, band))
@@ -234,12 +263,20 @@ def main():
         else:
             out.alpha_composite(pair(devices[0], devices[1], w, h, band,
                                     item.get('back') == 'right' or a.lang == 'ar'))
-        out.alpha_composite(logo, ((w - logo.width) // 2, band['y']))
+        if a.landscape:
+            out.alpha_composite(logo, (w - logo.width - round(w * 0.018), round(h * 0.035)))
+        else:
+            out.alpha_composite(logo, ((w - logo.width) // 2, band['y']))
         room = sc['y'] - band['y'] - logo_h - round(h * 0.02)
-        out.alpha_composite(render_headline(w, h, band, gold, white, a.lang, logo_h, room))
-        dest = os.path.join(a.out, f'{n:02d}.jpg')
-        out.convert('RGB').save(dest, quality=93)
-        print('wrote', dest)
+        out.alpha_composite(render_headline(w, h, band, gold, white, a.lang, logo_h, room, a.landscape))
+        ext = 'png' if a.png else 'jpg'
+        flat = out.convert('RGB')
+        for size, folder in [(None, a.out)] + [x.split('=', 1) for x in a.also.split(',') if x]:
+            img = flat if size is None else fit(flat, *map(int, size.split('x')))
+            os.makedirs(folder, exist_ok=True)
+            dest = os.path.join(folder, f'{n:02d}.{ext}')
+            img.save(dest, **({} if a.png else {'quality': 93}))
+        print('wrote', n, flush=True)
 
 
 if __name__ == '__main__':

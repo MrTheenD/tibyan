@@ -372,6 +372,21 @@
         "credit": "Yasser al-Dosari: quranicaudio.com"
       }
     },
+    "egyptian-radio-husary-qasr": {
+      "ar": {
+        "title": "محمود خليل الحصري (قصر المنفصل)",
+        "publisher": "الإذاعة المصرية",
+        "license": "لم يذكر رافع التسجيل على Archive.org رخصة",
+        "credit": "تسجيل الإذاعة المصرية (عبر Archive.org)"
+      },
+      "en": {
+        "title": "Mahmoud Khalil al-Husary (qasr al-munfasil)",
+        "publisher": "Egyptian Radio",
+        "license": "No licence stated by the Archive.org uploader",
+        "credit": "Egyptian Radio recording (via archive.org)"
+      },
+      "url": "https://archive.org/details/quran--full---radio-recording---high--quality--by---alhosari---morattal----qsr_8"
+    },
     "qdc-timing": {
       "ar": {
         "title": "توقيت آيات ياسر الدوسري وكلماته",
