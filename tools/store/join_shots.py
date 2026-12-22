@@ -15,12 +15,15 @@ parts = {}
 for line in sys.stdin:
     i = line.find('PNG')
     if i < 0:
+        if 'SHOTFAIL' in line or 'Exception' in line or 'All tests' in line:
+            print(line.rstrip()[:300], flush=True)
         continue
     line = line[i:].strip()
     if line.startswith('PNGEND:'):
         name = line[len('PNGEND:'):]
         data = ''.join(parts.pop(name, []))
         path = os.path.join(out, name + '.png')
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, 'wb') as f:
             f.write(base64.b64decode(data))
         print('wrote', path, flush=True)

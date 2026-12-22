@@ -448,3 +448,16 @@
 /* day: heading and fine print centred with the panel */
 .x-day h2, .x-day-fine { text-align: center; }
 .x-day-fine { margin-inline: auto; max-width: 60ch; }
+
+/* the app's screens beside the statement: a transparent video on the band */
+.x-home .x-say { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; gap: 0 clamp(24px, 4vw, 64px); grid-template-rows: 1fr auto auto 1fr; }
+.x-home .x-say h1 { align-self: end; }
+.x-home .x-open-actions { grid-column: 1; grid-row: 3; margin-top: var(--sp-3); }
+.x-hero { position: relative; grid-column: 2; grid-row: 1 / -1; align-self: center; }
+.x-hero video { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 860; }
+.x-hero .x-icon { position: absolute; inset-block-end: 0; inset-inline-start: 0; color: var(--d-paper); }
+@media (max-width: 860px) {
+  .x-home .x-say { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .x-home .x-open-actions { grid-row: auto; }
+  .x-hero { grid-column: 1; grid-row: auto; margin-top: var(--sp-4); }
+}

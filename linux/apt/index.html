@@ -17,6 +17,8 @@
   code { font-family: ui-monospace, Menlo, Consolas, monospace; }
   section[lang=en] { direction:ltr; text-align:left; border-top:1px solid var(--line); margin-top:40px; padding-top:8px; }
   a { color:var(--accent); }
+  .shots { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:12px; margin:16px 0 8px; }
+  .shots img { display:block; width:100%; height:auto; border-radius:8px; }
 </style>
 </head>
 <body>
@@ -24,6 +26,13 @@
 <section>
   <h1>مستودع تبيان لأنظمة ديبيان وأوبونتو</h1>
   <p class="muted">لأوبونتو 22.04 فما بعده، وديبيان 12 فما بعده، على معالجات amd64 وarm64.</p>
+
+  <div class="shots">
+    <a href="screens/ar-home.webp"><img src="screens/ar-home.webp" width="1440" height="900" loading="lazy" alt="الشاشة الرئيسية في تبيان"></a>
+    <a href="screens/ar-suggestions.webp"><img src="screens/ar-suggestions.webp" width="1440" height="900" loading="lazy" alt="اقتراحات تتعلّم من استخدامك"></a>
+    <a href="screens/ar-mushaf.webp"><img src="screens/ar-mushaf.webp" width="1440" height="900" loading="lazy" alt="صفحتان متقابلتان من المصحف"></a>
+    <a href="screens/ar-listen.webp"><img src="screens/ar-listen.webp" width="1440" height="900" loading="lazy" alt="التلاوة مع تظليل الكلمة"></a>
+  </div>
 
   <h2>التثبيت بأمر واحد</h2>
   <pre><code>curl -fsSL https://apt.altibyan.app/setup.sh | sudo sh
@@ -50,6 +59,13 @@ sudo rm /etc/apt/sources.list.d/tibyan.list /usr/share/keyrings/tibyan.gpg</code
 <section lang="en">
   <h1>Tibyan APT repository</h1>
   <p class="muted">For Ubuntu 22.04 or newer and Debian 12 or newer, on amd64 and arm64.</p>
+
+  <div class="shots">
+    <a href="screens/en-home.webp"><img src="screens/en-home.webp" width="1440" height="900" loading="lazy" alt="Tibyan’s home screen"></a>
+    <a href="screens/en-suggestions.webp"><img src="screens/en-suggestions.webp" width="1440" height="900" loading="lazy" alt="Suggestions that learn from you"></a>
+    <a href="screens/en-mushaf.webp"><img src="screens/en-mushaf.webp" width="1440" height="900" loading="lazy" alt="Two facing pages of the mushaf"></a>
+    <a href="screens/en-listen.webp"><img src="screens/en-listen.webp" width="1440" height="900" loading="lazy" alt="The recitation with each word lit"></a>
+  </div>
 
   <h2>One-command setup</h2>
   <pre><code>curl -fsSL https://apt.altibyan.app/setup.sh | sudo sh

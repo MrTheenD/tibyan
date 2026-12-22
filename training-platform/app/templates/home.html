@@ -31,6 +31,7 @@
   {% include "_site_head.html" %}
   <link rel="preload" href="/static/fonts/uthmanic_hafs_v20.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/static/home.css?v={{ asset_v }}">
+  <script src="/static/hero.js?v={{ asset_v }}" defer></script>
 </head>
 <body class="x x-home">
   <a class="x-skip" href="#reader">{{ 'انتقل إلى القارئ' if ar else 'Skip to the reader' }}</a>
@@ -49,6 +50,16 @@
           <div class="x-open-actions">
             <a class="x-btn" href="#get">{{ 'نزّل تبيان' if ar else 'Get Tibyan' }}</a>
             {% if reader %}<a class="x-link" href="#reader">{{ 'جرّب القارئ الآن' if ar else 'Try the reader now' }}</a>{% endif %}
+          </div>
+          {# the app itself, on nothing: hero.js picks HEVC with alpha for Safari, VP9 for the rest #}
+          <div class="x-hero" data-hero>
+            <video data-src="/static/hero/hero-{{ 'ar' if ar else 'en' }}" data-v="{{ asset_v }}" width="1280" height="860" muted loop playsinline preload="none" poster="/static/hero/hero-{{ 'ar' if ar else 'en' }}.webp?v={{ asset_v }}"
+                   aria-label="{{ 'شاشات من تبيان على الحاسوب والهاتف' if ar else 'Tibyan’s screens on a computer and a phone' }}"></video>
+            <button type="button" class="x-icon" data-hero-toggle hidden
+                    data-play-text="{{ 'شغّل العرض' if ar else 'Play the preview' }}" data-pause-text="{{ 'أوقف العرض' if ar else 'Pause the preview' }}">
+              <svg viewBox="0 0 24 24" aria-hidden="true" data-icon-play><path d="M8 5.5v13l11-6.5z"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true" data-icon-pause hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+            </button>
           </div>
         </div>
 

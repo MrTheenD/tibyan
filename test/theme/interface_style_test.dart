@@ -96,6 +96,21 @@ void main() {
     expect(failures, isEmpty, reason: failures.join('\n'));
   });
 
+  test('the selected tab reads on the page in every style', () {
+    final failures = <String>[];
+    for (final style in InterfaceStyle.values) {
+      for (final night in [false, true]) {
+        final l = UiLook.of(style, night: night);
+        final label = l.screens(ThemeData()).tabBarTheme.labelColor!;
+        final r = contrastRatio(label, l.bg);
+        if (r < 4.5) {
+          failures.add('$style night=$night: ${r.toStringAsFixed(2)}');
+        }
+      }
+    }
+    expect(failures, isEmpty, reason: failures.join('\n'));
+  });
+
   test('«مخطوطة» is the default and the choice is kept', () async {
     SharedPreferences.setMockInitialValues({});
     final sp = await SharedPreferences.getInstance();
