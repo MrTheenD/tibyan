@@ -157,7 +157,9 @@ void main() {
   }
 
   Future<void> tapMain(WidgetTester tester) async {
-    await tester.tap(find.byKey(const ValueKey('tasmee-main')));
+    final main = find.byKey(const ValueKey('tasmee-main'));
+    await tester.ensureVisible(main);
+    await tester.tap(main);
     await settle(tester, rounds: 4);
   }
 
@@ -498,8 +500,18 @@ void main() {
       expect(b.microphone0.running, isTrue);
 
       await say(tester, b, 'الله الصمد لم يلد');
-      await tester.tap(find.byKey(const ValueKey('tasmee-end')));
+      final end = find.byKey(const ValueKey('tasmee-end'));
+      await tester.ensureVisible(end);
+      await tester.tap(end);
       await finish(tester);
+      // The summary waits on the record save (real database work), so
+      // wait for its sheet instead of assuming the fixed pumps above
+      // were enough on a slow runner.
+      final done = find.byKey(const ValueKey('tasmee-summary-done'));
+      for (var i = 0; i < 40 && done.evaluate().isEmpty; i++) {
+        await settle(tester, rounds: 2);
+      }
+      expect(done, findsOne);
       expect(find.text('انتهى التسميع'), findsWidgets);
       expect(find.text('آيات تحتاج مراجعة'), findsOneWidget);
       expect(find.byKey(const ValueKey('tasmee-summary-again')), findsOne);
@@ -507,7 +519,9 @@ void main() {
       final last = container.read(tasmeeSettingsProvider).last!;
       expect((last.reachedSurah, last.reachedAyah), (112, 3));
 
-      await tester.tap(find.byKey(const ValueKey('tasmee-summary-done')));
+      await tester.ensureVisible(done);
+      await settle(tester, rounds: 2);
+      await tester.tap(done);
       await settle(tester);
       expect(router.state.uri.path, '/');
     });

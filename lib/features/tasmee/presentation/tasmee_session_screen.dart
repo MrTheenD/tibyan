@@ -68,6 +68,14 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
   bool _summaryShown = false;
   bool _sheetOpen = false;
 
+  /// A summary request is waiting for the open sheet to close, or for
+  /// the record save it was already waiting on. Without this the
+  /// summary was dropped outright when another sheet was open at the
+  /// moment the session finished, and two summaries could stack when
+  /// the main button was tapped while the save was still running.
+  bool _summaryPending = false;
+  bool _summaryOpening = false;
+
   /// The session saved in the recitation record, and what it changed.
   Future<MasteryChange>? _saving;
 
@@ -209,6 +217,12 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
       );
     } finally {
       _sheetOpen = false;
+      if (_summaryPending &&
+          mounted &&
+          _session.phase == TasmeePhase.finished) {
+        _summaryPending = false;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _showSummary());
+      }
     }
   }
 
@@ -247,12 +261,36 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
   );
 
   Future<void> _showSummary() async {
-    if (!mounted || _sheetOpen) return;
+    if (!mounted) return;
+    if (_sheetOpen || _summaryOpening) {
+      _summaryPending = true;
+      return;
+    }
+    _summaryOpening = true;
+    _summaryPending = false;
+    try {
+      await _openSummary();
+    } finally {
+      _summaryOpening = false;
+    }
+  }
+
+  Future<void> _openSummary() async {
     final report = _session.report;
     final review = report.toReview;
     final title = _title(context).$2;
     final change = await _saving;
-    if (!mounted || _sheetOpen) return;
+    if (!mounted) return;
+    if (_sheetOpen) {
+      // Another sheet opened while the save ran: show the summary
+      // when it closes instead of dropping it.
+      _summaryPending = true;
+      return;
+    }
+    // The summary is about to show: a request that arrived while the
+    // save ran is satisfied by this sheet, not by a second one after
+    // the reader closes it.
+    _summaryPending = false;
     final verse = await _sheet<VerseReport>(
       (context) => SummarySheet(
         saved: change == null || !change.saved
