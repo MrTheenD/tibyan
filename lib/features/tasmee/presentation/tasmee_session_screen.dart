@@ -9,7 +9,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:tilawa_sdk/tilawa_sdk.dart' show TilawaTier;
 
 import '../../../core/flags/feature_flags.dart';
-import '../../../core/settings/app_settings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/interface_style.dart';
 import '../../../core/ui/look_kit.dart';
@@ -27,7 +26,6 @@ import '../../hifz/data/tilawa_analytics_repository.dart';
 import '../data/mistake_audio_player.dart';
 import '../data/session_audio_recorder.dart';
 import '../data/tilawa_model_manager.dart';
-import '../domain/alignment_engine.dart';
 import '../domain/recitation_engine.dart';
 import 'tajweed_mistake_sheet.dart';
 import '../domain/expected_words.dart';
@@ -512,19 +510,16 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
       pronunciationMistakes: s.pronunciationMistakes,
       dueOmissions: s.dueOmissions,
     );
-    final edition = ref.watch(editionProvider);
-    final Widget pageView = edition == MushafEdition.madina1441
-        ? TasmeePage(
-            page: page,
-            words: words,
-            state: pageState,
-            onWordTap: _onWordTap,
-          )
-        : _WordsView(
-            words: widget.request.words,
-            state: pageState,
-            onWordTap: _onWordTap,
-          );
+    // The session always shows the stock mushaf page artwork (the pages
+    // the session's words are mapped to), whatever edition is chosen for
+    // reading: connected calligraphy at the page's own size, hidden
+    // words covered blank in place.
+    final Widget pageView = TasmeePage(
+      page: page,
+      words: words,
+      state: pageState,
+      onWordTap: _onWordTap,
+    );
     ref.watch(surahsProvider);
     final (title, line) = _title(context);
     final wide = MediaQuery.sizeOf(context).width >= _sideLayoutWidth;
@@ -781,95 +776,6 @@ class _SidePanel extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Editions other than the new Madina one: the range's words in order
-/// (their pages differ from the 1441 pages the session follows).
-class _WordsView extends StatelessWidget {
-  const _WordsView({required this.words, required this.state, this.onWordTap});
-
-  final List<ExpectedWord> words;
-  final TasmeePageState state;
-  final ValueChanged<ExpectedWord>? onWordTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final t = context.tokens.colors;
-    final c = context.tasmeeColors;
-    final grouped = <int, List<ExpectedWord>>{};
-    for (final w in words) {
-      (grouped[w.verseId] ??= []).add(w);
-    }
-    Color colour(int i) {
-      if (state.hinted.contains(i)) return c.hint;
-      return switch (state.statusOf(i)) {
-        WordStatus.wrong => c.wrong,
-        WordStatus.skipped => c.skipped,
-        WordStatus.correctedAfterError => c.corrected,
-        WordStatus.doubtful => c.doubtful,
-        WordStatus.hidden => t.muted,
-        WordStatus.correct => t.ink,
-      };
-    }
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      children: [
-        Text(l.tasmeeOtherEdition, style: TextStyle(color: t.muted)),
-        const SizedBox(height: 8),
-        for (final ws in grouped.values)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Wrap(
-              textDirection: TextDirection.rtl,
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (final w in ws)
-                  if (state.statusOf(w.index) == WordStatus.hidden &&
-                      !state.hinted.contains(w.index) &&
-                      !state.revealAll)
-                    ExcludeSemantics(
-                      child: Container(
-                        width: (w.display.runes.length * 10.0).clamp(28, 96),
-                        height: 30,
-                        margin: const EdgeInsets.symmetric(vertical: 4),
-                        decoration: BoxDecoration(
-                          color: t.border.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                      ),
-                    )
-                  else
-                    GestureDetector(
-                      onTap: onWordTap == null ? null : () => onWordTap!(w),
-                      child: Text(
-                        w.display,
-                        textDirection: TextDirection.rtl,
-                        style: TextStyle(
-                          color:
-                              state.pronunciationMistakes.containsKey(w.index)
-                              ? const Color(0xFFD97706)
-                              : colour(w.index),
-                          decoration:
-                              state.pronunciationMistakes.containsKey(w.index)
-                              ? TextDecoration.underline
-                              : null,
-                          decorationStyle: TextDecorationStyle.wavy,
-                          decorationColor: const Color(0xFFD97706),
-                          fontSize: 24,
-                          height: 1.7,
-                          fontFamily: 'KFGQPC Hafs Uthmanic Script',
-                        ),
-                      ),
-                    ),
-              ],
-            ),
-          ),
-      ],
     );
   }
 }

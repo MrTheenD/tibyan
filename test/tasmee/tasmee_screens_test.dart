@@ -775,7 +775,7 @@ void main() {
   });
 
   testWidgets(
-    'elderly theme: frameless page on the paper, covers the same colour',
+    'elderly theme: stock plain frame, covers the ground colour',
     (tester) async {
       final (container, _, _) = await pumpSession(
         tester,
@@ -786,7 +786,7 @@ void main() {
         container,
         elderly: true,
       ).extension<TibyanTokens>()!.colors;
-      expect(PageGround.of(tester.element(find.byType(MushafPage))), t.paper);
+      expect(PageGround.of(tester.element(find.byType(MushafPage))), t.bg);
     },
   );
 }
