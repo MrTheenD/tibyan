@@ -15,6 +15,7 @@ import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/compiled_svg.dart';
+import '../../data/page_pack.dart' show PageStore;
 import '../../data/tajweed.dart';
 import '../../mushaf_providers.dart';
 import '../fit_width_scroll.dart';
@@ -395,7 +396,17 @@ class _PageLayout {
 /// coloured for the current mode, with the selection, marked verse
 /// markers and selection handles drawn over it.
 class MushafPage extends ConsumerStatefulWidget {
-  const MushafPage({super.key, required this.page, required this.interaction});
+  const MushafPage({
+    super.key,
+    required this.page,
+    required this.interaction,
+    this.edition,
+  });
+
+  /// The edition whose artwork, geometry and word boxes to draw; null
+  /// reads the edition being read. The tasmee session pins this to the
+  /// edition its words are mapped to, whatever is chosen for reading.
+  final MushafEdition? edition;
 
   final int page;
 
@@ -487,6 +498,10 @@ class MushafPage extends ConsumerStatefulWidget {
 
 class _MushafPageState extends ConsumerState<MushafPage> {
   late Future<_PageData> _load;
+
+  PageStore get _store => widget.edition == null
+      ? ref.read(pageStoreProvider)
+      : ref.read(pageStoreForProvider(widget.edition!));
   PictureInfo? _picture;
   PictureInfo? _markerPicture;
 
@@ -525,7 +540,7 @@ class _MushafPageState extends ConsumerState<MushafPage> {
     final height = (layout.size.height * dpr).ceil();
     // The same page from the same pages (an edition's store), drawn the
     // same way: already baked.
-    final shared = '${identityHashCode(ref.read(pageStoreProvider))}|$key';
+    final shared = '${identityHashCode(_store)}|$key';
     final hit = MushafPage.debugNoArtCache
         ? null
         : MushafPage._baked.remove(shared);
@@ -622,7 +637,7 @@ class _MushafPageState extends ConsumerState<MushafPage> {
     if (data.isEmpty) return;
     final page = widget.page;
     try {
-      final text = svg ?? await ref.read(pageStoreProvider).svg(page);
+      final text = svg ?? await _store.svg(page);
       final pieces = await loadTajweedPieces(page, text, data);
       if (!mounted || _tajweedKey != key) return;
       setState(() {
@@ -646,7 +661,11 @@ class _MushafPageState extends ConsumerState<MushafPage> {
     var row = x.tajweed;
     if (row.isEmpty) {
       try {
-        row = await ref.read(tajweedPageProvider(widget.page).future);
+        row = await ref.read(
+          widget.edition == null
+              ? tajweedPageProvider(widget.page).future
+              : tajweedPageForProvider((widget.edition!, widget.page)).future,
+        );
       } catch (_) {
         return;
       }
@@ -683,7 +702,7 @@ class _MushafPageState extends ConsumerState<MushafPage> {
 
   Future<_PageData> _fetch() async {
     _loadId += 1;
-    final svg = await ref.read(pageStoreProvider).svg(widget.page);
+    final svg = await _store.svg(widget.page);
     // The tajweed pieces are read on a worker while the page compiles, and
     // the page is shown with them, so it is baked once, coloured.
     final tajweed = _preloadTajweed(svg);
@@ -716,7 +735,9 @@ class _MushafPageState extends ConsumerState<MushafPage> {
     // Outlines, line cuts and grid: the new edition's from content.db, a
     // riwaya edition's from its pack.
     final geometry = await ref.read(
-      svgPageGeometryProvider(widget.page).future,
+      widget.edition == null
+          ? svgPageGeometryProvider(widget.page).future
+          : svgPageGeometryForProvider((widget.edition!, widget.page)).future,
     );
     final overflow = <int, List<Path>>{};
     for (final (line, path) in geometry.overflow) {
@@ -853,7 +874,16 @@ class _MushafPageState extends ConsumerState<MushafPage> {
             // is one polygon over several lines, so its lines come from its
             // word boxes.
             final openingWords = widget.page <= 2
-                ? ref.watch(pageWordBoxesProvider(widget.page)).value
+                ? ref
+                      .watch(
+                        widget.edition == null
+                            ? pageWordBoxesProvider(widget.page)
+                            : pageWordBoxesForProvider((
+                                widget.edition!,
+                                widget.page,
+                              )),
+                      )
+                      .value
                 : null;
             List<Rect> openingRects(
               ({VerseKey key, List<Rect> rects, Path path, Offset? marker}) v,

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/settings/app_settings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../mushaf/mushaf_providers.dart';
 import '../../mushaf/presentation/widgets/illuminated_frame.dart';
@@ -69,7 +70,14 @@ class TasmeePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final boxes = ref.watch(pageWordBoxesProvider(page)).value;
+    // The session's words are mapped to the new Madina edition (1441),
+    // so its art, word boxes, frame and geometry come from that edition
+    // whatever edition is chosen for reading. On another edition (the
+    // classic 1405 PNG pack, Shamarly, a riwaya) the providers would
+    // load that edition's pages — or fail to load and leave the page
+    // blank, with nothing unpeeking as the reader progresses.
+    const edition = MushafEdition.madina1441;
+    final boxes = ref.watch(pageWordBoxesForProvider((edition, page))).value;
     final t = context.tokens.colors;
     final c = context.tasmeeColors;
     final s = state;
@@ -192,16 +200,30 @@ class TasmeePage extends ConsumerWidget {
         child: PageGround(
           color: t.paper,
           child: IlluminatedFrame(
-            info: ref.watch(frameInfoProvider(page)).value,
+            info: _frameInfo(ref),
             child: MushafPage(
               key: ValueKey('tasmee/$page'),
               page: page,
               interaction: interaction,
+              edition: edition,
             ),
           ),
         ),
       ),
     );
+  }
+
+  /// The page's frame, naming the session's surah: a page can open with
+  /// the tail of the surah before (Al-Insan begins at the foot of the
+  /// page Al-Qiyamah ends on), and the session must not present as that
+  /// surah.
+  FrameInfo? _frameInfo(WidgetRef ref) {
+    final info = ref
+        .watch(frameInfoForProvider((MushafEdition.madina1441, page)))
+        .value;
+    final surahs = ref.watch(surahsProvider).value;
+    if (info == null || surahs == null || words.isEmpty) return info;
+    return info.copyWith(surahName: surahs[words.first.surah - 1].nameAr);
   }
 
   String? _pageLabel(BuildContext context, TasmeePageState s) {

@@ -157,6 +157,20 @@ class FrameInfo {
 
   /// Whether there is a catchword to show.
   bool get hasCatchword => catchword != null || catchwordImage;
+
+  FrameInfo copyWith({String? surahName}) => FrameInfo(
+    page: page,
+    juz: juz,
+    hizb: hizb,
+    surahName: surahName ?? this.surahName,
+    quarter: quarter,
+    catchword: catchword,
+    catchwordImage: catchwordImage,
+    banners: banners,
+    quarters: quarters,
+    basmalaLines: basmalaLines,
+    outerRight: outerRight,
+  );
 }
 
 /// A surah header in the frame's own design.

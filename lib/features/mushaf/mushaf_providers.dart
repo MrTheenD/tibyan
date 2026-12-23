@@ -103,31 +103,52 @@ final editionProvider = Provider<MushafEdition>((ref) {
       : MushafEdition.madina1441;
 });
 
+/// One edition's page pack, whichever edition is being read. The tasmee
+/// session pins its page to the edition its words are mapped to (1441)
+/// through these, so a classic/Shamarly/riwaya reading edition cannot
+/// leave its page blank.
+final pageInstallerForProvider =
+    Provider.family<PagePackInstaller, MushafEdition>(
+      (ref, edition) => PagePackInstaller(
+        root: ref.watch(packsDirProvider),
+        spec: PagePackSpec.of(edition),
+      ),
+    );
+
 final pageInstallerProvider = Provider<PagePackInstaller>(
-  (ref) => PagePackInstaller(
-    root: ref.watch(packsDirProvider),
-    spec: PagePackSpec.of(ref.watch(editionProvider)),
-  ),
+  (ref) => ref.watch(pageInstallerForProvider(ref.watch(editionProvider))),
 );
 
 /// Glyph boxes of the old edition, once its pack is installed.
-final ayahInfoDatabaseProvider = Provider<AyahInfoDatabase?>((ref) {
-  final installer = ref.watch(pageInstallerProvider);
-  if (installer.spec.format != PackFormat.pngQuranCom ||
-      !ref.watch(pagesInstalledProvider)) {
-    return null;
-  }
-  final db = AyahInfoDatabase.open(
-    File(p.join(installer.dir.path, 'ayahinfo.db')),
-  );
-  ref.onDispose(db.close);
-  return db;
-});
+final ayahInfoDatabaseForProvider =
+    Provider.family<AyahInfoDatabase?, MushafEdition>((ref, edition) {
+      final installer = ref.watch(pageInstallerForProvider(edition));
+      if (installer.spec.format != PackFormat.pngQuranCom ||
+          !ref.watch(pagesInstalledForProvider(edition))) {
+        return null;
+      }
+      final db = AyahInfoDatabase.open(
+        File(p.join(installer.dir.path, 'ayahinfo.db')),
+      );
+      ref.onDispose(db.close);
+      return db;
+    });
 
-final pageStoreProvider = Provider<PageStore>((ref) {
-  final installer = ref.watch(pageInstallerProvider);
+final ayahInfoDatabaseProvider = Provider<AyahInfoDatabase?>(
+  (ref) => ref.watch(ayahInfoDatabaseForProvider(ref.watch(editionProvider))),
+);
+
+final pageStoreForProvider = Provider.family<PageStore, MushafEdition>((
+  ref,
+  edition,
+) {
+  final installer = ref.watch(pageInstallerForProvider(edition));
   return PageStore(installer.dir, assetDir: installer.spec.assetDir);
 });
+
+final pageStoreProvider = Provider<PageStore>(
+  (ref) => ref.watch(pageStoreForProvider(ref.watch(editionProvider))),
+);
 
 /// Font family of a riwaya's KFGQPC font, once loaded from its pack.
 String riwayaFontFamily(Riwaya r) => 'KFGQPC_${r.name}';
@@ -140,24 +161,31 @@ bool riwayaFontLoaded(Riwaya r) => _loadedRiwayaFonts.contains(r);
 /// The verses, verse map and page geometry of the riwaya edition being
 /// read; null for the Hafs editions. Also loads the riwaya's KFGQPC font
 /// from the pack, unchanged (catchwords and the verse text).
-final riwayaDataProvider = FutureProvider<RiwayaData?>((ref) async {
-  final edition = ref.watch(editionProvider);
-  if (!edition.isRiwaya || !ref.watch(pagesInstalledProvider)) return null;
-  final dir = ref.watch(pageInstallerProvider).dir;
-  final data = await RiwayaData.load(dir);
-  final r = edition.riwaya;
-  if (_loadedRiwayaFonts.add(r)) {
-    try {
-      final bytes = await File(p.join(dir.path, data.fontFile)).readAsBytes();
-      await (FontLoader(
-        riwayaFontFamily(r),
-      )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
-    } on Exception {
-      _loadedRiwayaFonts.remove(r);
+final riwayaDataForProvider = FutureProvider.family<RiwayaData?, MushafEdition>(
+  (ref, edition) async {
+    if (!edition.isRiwaya || !ref.watch(pagesInstalledForProvider(edition))) {
+      return null;
     }
-  }
-  return data;
-});
+    final dir = ref.watch(pageInstallerForProvider(edition)).dir;
+    final data = await RiwayaData.load(dir);
+    final r = edition.riwaya;
+    if (_loadedRiwayaFonts.add(r)) {
+      try {
+        final bytes = await File(p.join(dir.path, data.fontFile)).readAsBytes();
+        await (FontLoader(
+          riwayaFontFamily(r),
+        )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+      } on Exception {
+        _loadedRiwayaFonts.remove(r);
+      }
+    }
+    return data;
+  },
+);
+
+final riwayaDataProvider = FutureProvider<RiwayaData?>(
+  (ref) => ref.watch(riwayaDataForProvider(ref.watch(editionProvider)).future),
+);
 
 /// A verse kept in Hafs numbers (bookmarks, the reading position, search,
 /// the indexes) as numbered in the edition being read.
@@ -199,37 +227,45 @@ class SvgPageGeometry {
   final Rect openingBody;
 }
 
-final svgPageGeometryProvider = FutureProvider.family<SvgPageGeometry, int>((
-  ref,
-  page,
-) async {
-  final data = await ref.watch(riwayaDataProvider.future);
-  if (data != null) {
-    final lines = data.lines(page);
-    final i = page <= 2 ? page - 1 : 0;
-    return SvgPageGeometry(
-      polygons: data.polygons(page),
-      cuts: lines.cuts,
-      overflow: lines.overflow,
-      firstLine: data.firstLine,
-      pitch: data.pitch,
-      openingInk: data.openingInk[i],
-      openingBody: data.openingBody[i],
-    );
-  }
-  final repo = ref.watch(mushafRepositoryProvider);
-  // The three queries do not depend on each other: one wait for all.
-  final (polys, cuts, overflow) = await (
-    repo.polygons(page),
-    repo.lineCuts('madina1441', page),
-    repo.lineOverflow(page),
-  ).wait;
-  return SvgPageGeometry(
-    polygons: polys,
-    cuts: cuts,
-    overflow: [for (final o in overflow) (o.line, o.path)],
-  );
-});
+final svgPageGeometryForProvider =
+    FutureProvider.family<SvgPageGeometry, (MushafEdition, int)>((
+      ref,
+      arg,
+    ) async {
+      final (edition, page) = arg;
+      final data = await ref.watch(riwayaDataForProvider(edition).future);
+      if (data != null) {
+        final lines = data.lines(page);
+        final i = page <= 2 ? page - 1 : 0;
+        return SvgPageGeometry(
+          polygons: data.polygons(page),
+          cuts: lines.cuts,
+          overflow: lines.overflow,
+          firstLine: data.firstLine,
+          pitch: data.pitch,
+          openingInk: data.openingInk[i],
+          openingBody: data.openingBody[i],
+        );
+      }
+      final repo = ref.watch(mushafRepositoryProvider);
+      // The three queries do not depend on each other: one wait for all.
+      final (polys, cuts, overflow) = await (
+        repo.polygons(page),
+        repo.lineCuts('madina1441', page),
+        repo.lineOverflow(page),
+      ).wait;
+      return SvgPageGeometry(
+        polygons: polys,
+        cuts: cuts,
+        overflow: [for (final o in overflow) (o.line, o.path)],
+      );
+    });
+
+final svgPageGeometryProvider = FutureProvider.family<SvgPageGeometry, int>(
+  (ref, page) => ref.watch(
+    svgPageGeometryForProvider((ref.watch(editionProvider), page)).future,
+  ),
+);
 
 final readingPositionProvider = StreamProvider<ReadingPositionRow?>(
   (ref) => ref.watch(userDatabaseProvider).watchPosition(),
@@ -247,11 +283,19 @@ final sourcesProvider = FutureProvider<List<SourceRow>>(
   (ref) => ref.watch(mushafRepositoryProvider).sources(),
 );
 
-/// Whether the pages being read are on this device.
-final pagesInstalledProvider = Provider<bool>((ref) {
+/// Whether one edition's pages are on this device.
+final pagesInstalledForProvider = Provider.family<bool, MushafEdition>((
+  ref,
+  edition,
+) {
   ref.watch(packInstallsProvider);
-  return ref.watch(pageInstallerProvider).isInstalled;
+  return ref.watch(pageInstallerForProvider(edition)).isInstalled;
 });
+
+/// Whether the pages being read are on this device.
+final pagesInstalledProvider = Provider<bool>(
+  (ref) => ref.watch(pagesInstalledForProvider(ref.watch(editionProvider))),
+);
 
 /// System-managed pack downloads (they go on in the background).
 final backgroundPacksProvider = Provider<BackgroundPacks>(
@@ -680,129 +724,141 @@ Future<FrameInfo?> _riwayaFrameInfo(Ref ref, RiwayaData data, int page) async {
 }
 
 /// Juz, hizb, surah and catchword for the frame around a page.
-final frameInfoProvider = FutureProvider.family<FrameInfo?, int>((
-  ref,
-  page,
-) async {
-  final edition = ref.watch(editionProvider);
-  if (edition == MushafEdition.shamarly) return _shamarlyFrameInfo(ref, page);
-  if (edition.isRiwaya) {
-    final data = await ref.watch(riwayaDataProvider.future);
-    return data == null ? null : _riwayaFrameInfo(ref, data, page);
-  }
-  final repo = ref.watch(mushafRepositoryProvider);
-  final ayahs = await repo.ayahsOnPage(page, edition);
-  if (ayahs.isEmpty) return null;
-  final surahs = await ref.watch(surahsProvider.future);
-  final first = ayahs.first;
+final frameInfoForProvider =
+    FutureProvider.family<FrameInfo?, (MushafEdition, int)>((ref, arg) async {
+      final (edition, page) = arg;
+      if (edition == MushafEdition.shamarly) {
+        return _shamarlyFrameInfo(ref, page);
+      }
+      if (edition.isRiwaya) {
+        final data = await ref.watch(riwayaDataForProvider(edition).future);
+        return data == null ? null : _riwayaFrameInfo(ref, data, page);
+      }
+      final repo = ref.watch(mushafRepositoryProvider);
+      final ayahs = await repo.ayahsOnPage(page, edition);
+      if (ayahs.isEmpty) return null;
+      final surahs = await ref.watch(surahsProvider.future);
+      final first = ayahs.first;
 
-  // Line slot (0..14) where each verse starts, per edition.
-  final lineOf = <(int, int), int>{};
-  if (edition == MushafEdition.madina1405) {
-    final glyphs =
-        await ref.watch(ayahInfoDatabaseProvider)?.page(page) ?? const [];
-    for (final g in glyphs) {
-      final k = (g.suraNumber, g.ayahNumber);
-      final line = g.lineNumber - 1;
-      if (!lineOf.containsKey(k) || line < lineOf[k]!) lineOf[k] = line;
-    }
-  } else {
-    for (final p in await repo.polygons(page)) {
-      final top = outlineRects(p.path).first.top;
-      lineOf[(p.surah, p.number)] = ((top - 8.3) / 35.75).round().clamp(0, 14);
-    }
-  }
-
-  final banners = <SurahBanner>[];
-  if (page > 2) {
-    for (final a in ayahs.where((a) => a.number == 1)) {
-      final line = lineOf[(a.surah, 1)];
-      if (line == null) continue;
-      // The header, then the basmala line (none before at-Tawba).
-      final header = line - (a.surah == 9 ? 1 : 2);
-      if (header < 0) continue;
-      banners.add(_banner(surahs, a.surah, header, 1));
-    }
-  }
-
-  // A surah whose first verse opens the next page may have its header (and
-  // basmala) at the end of this page.
-  if (page > 2 && page < 604) {
-    final next = (await repo.ayahsOnPage(page + 1, edition)).firstOrNull;
-    if (next != null && next.number == 1) {
-      int? lineOnNext;
+      // Line slot (0..14) where each verse starts, per edition.
+      final lineOf = <(int, int), int>{};
       if (edition == MushafEdition.madina1405) {
         final glyphs =
-            await ref.watch(ayahInfoDatabaseProvider)?.page(page + 1) ??
+            await ref.watch(ayahInfoDatabaseForProvider(edition))?.page(page) ??
             const [];
         for (final g in glyphs) {
-          if (g.suraNumber == next.surah && g.ayahNumber == 1) {
-            final l = g.lineNumber - 1;
-            if (lineOnNext == null || l < lineOnNext) lineOnNext = l;
-          }
+          final k = (g.suraNumber, g.ayahNumber);
+          final line = g.lineNumber - 1;
+          if (!lineOf.containsKey(k) || line < lineOf[k]!) lineOf[k] = line;
         }
       } else {
-        for (final p in await repo.polygons(page + 1)) {
-          if (p.surah == next.surah && p.number == 1) {
-            lineOnNext = ((outlineRects(p.path).first.top - 8.3) / 35.75)
-                .round()
-                .clamp(0, 14);
+        for (final p in await repo.polygons(page)) {
+          final top = outlineRects(p.path).first.top;
+          lineOf[(p.surah, p.number)] = ((top - 8.3) / 35.75).round().clamp(
+            0,
+            14,
+          );
+        }
+      }
+
+      final banners = <SurahBanner>[];
+      if (page > 2) {
+        for (final a in ayahs.where((a) => a.number == 1)) {
+          final line = lineOf[(a.surah, 1)];
+          if (line == null) continue;
+          // The header, then the basmala line (none before at-Tawba).
+          final header = line - (a.surah == 9 ? 1 : 2);
+          if (header < 0) continue;
+          banners.add(_banner(surahs, a.surah, header, 1));
+        }
+      }
+
+      // A surah whose first verse opens the next page may have its header (and
+      // basmala) at the end of this page.
+      if (page > 2 && page < 604) {
+        final next = (await repo.ayahsOnPage(page + 1, edition)).firstOrNull;
+        if (next != null && next.number == 1) {
+          int? lineOnNext;
+          if (edition == MushafEdition.madina1405) {
+            final glyphs =
+                await ref
+                    .watch(ayahInfoDatabaseForProvider(edition))
+                    ?.page(page + 1) ??
+                const [];
+            for (final g in glyphs) {
+              if (g.suraNumber == next.surah && g.ayahNumber == 1) {
+                final l = g.lineNumber - 1;
+                if (lineOnNext == null || l < lineOnNext) lineOnNext = l;
+              }
+            }
+          } else {
+            for (final p in await repo.polygons(page + 1)) {
+              if (p.surah == next.surah && p.number == 1) {
+                lineOnNext = ((outlineRects(p.path).first.top - 8.3) / 35.75)
+                    .round()
+                    .clamp(0, 14);
+              }
+            }
+          }
+          // Header and basmala need two lines (one for at-Tawba); those that do
+          // not fit on the next page are the last lines of this one.
+          final needed = next.surah == 9 ? 1 : 2;
+          if (lineOnNext != null && lineOnNext < needed) {
+            final header = 15 - (needed - lineOnNext);
+            banners.add(_banner(surahs, next.surah, header, 1));
           }
         }
       }
-      // Header and basmala need two lines (one for at-Tawba); those that do
-      // not fit on the next page are the last lines of this one.
-      final needed = next.surah == 9 ? 1 : 2;
-      if (lineOnNext != null && lineOnNext < needed) {
-        final header = 15 - (needed - lineOnNext);
-        banners.add(_banner(surahs, next.surah, header, 1));
-      }
-    }
-  }
 
-  final quarters = <QuarterMark>[
-    if (page > 2)
-      for (final a in await repo.quarterStartsOnPage(page, edition))
-        if (lineOf[(a.surah, a.number)] != null)
-          QuarterMark(
-            line: lineOf[(a.surah, a.number)]!,
-            quarter: a.hizbQuarter,
-            surah: a.surah,
-            ayah: a.number,
-          ),
-  ];
+      final quarters = <QuarterMark>[
+        if (page > 2)
+          for (final a in await repo.quarterStartsOnPage(page, edition))
+            if (lineOf[(a.surah, a.number)] != null)
+              QuarterMark(
+                line: lineOf[(a.surah, a.number)]!,
+                quarter: a.hizbQuarter,
+                surah: a.surah,
+                ayah: a.number,
+              ),
+      ];
 
-  String? catchword;
-  if (page < 604) {
-    final next = (await repo.ayahsOnPage(page + 1, edition)).firstOrNull;
-    if (next != null) {
-      if (next.number == 1 && next.surah != 1 && next.surah != 9) {
-        // A new surah starts: its basmala comes first.
-        final basmala = await ref.watch(basmalaProvider.future);
-        catchword = basmala.split(' ').take(2).join(' ');
-      } else {
-        catchword = next.displayBody
-            .split(' ')
-            .firstWhere((w) => w != '۞', orElse: () => '');
+      String? catchword;
+      if (page < 604) {
+        final next = (await repo.ayahsOnPage(page + 1, edition)).firstOrNull;
+        if (next != null) {
+          if (next.number == 1 && next.surah != 1 && next.surah != 9) {
+            // A new surah starts: its basmala comes first.
+            final basmala = await ref.watch(basmalaProvider.future);
+            catchword = basmala.split(' ').take(2).join(' ');
+          } else {
+            catchword = next.displayBody
+                .split(' ')
+                .firstWhere((w) => w != '۞', orElse: () => '');
+          }
+        }
       }
-    }
-  }
-  return FrameInfo(
-    page: page,
-    juz: first.juz,
-    hizb: (first.hizbQuarter - 1) ~/ 4 + 1,
-    quarter: first.hizbQuarter,
-    surahName: surahs[first.surah - 1].nameAr,
-    catchword: catchword,
-    banners: banners,
-    quarters: quarters,
-    basmalaLines: {
-      for (final b in banners)
-        if (b.number != 9) b.line + 1,
-    },
-    outerRight: page.isOdd,
-  );
-});
+      return FrameInfo(
+        page: page,
+        juz: first.juz,
+        hizb: (first.hizbQuarter - 1) ~/ 4 + 1,
+        quarter: first.hizbQuarter,
+        surahName: surahs[first.surah - 1].nameAr,
+        catchword: catchword,
+        banners: banners,
+        quarters: quarters,
+        basmalaLines: {
+          for (final b in banners)
+            if (b.number != 9) b.line + 1,
+        },
+        outerRight: page.isOdd,
+      );
+    });
+
+final frameInfoProvider = FutureProvider.family<FrameInfo?, int>(
+  (ref, page) => ref.watch(
+    frameInfoForProvider((ref.watch(editionProvider), page)).future,
+  ),
+);
 
 final hizbStartsProvider = FutureProvider<List<AyahRow>>(
   (ref) => ref.watch(mushafRepositoryProvider).hizbStarts(),
@@ -810,12 +866,16 @@ final hizbStartsProvider = FutureProvider<List<AyahRow>>(
 
 /// Words of each verse on a page, as numbered in the word boxes: the
 /// words of the KFGQPC text, without the hizb sign.
-Future<Map<(int, int), List<String>>> _pageWords(Ref ref, int page) async {
-  final edition = ref.watch(editionProvider);
+Future<Map<(int, int), List<String>>> _pageWords(
+  Ref ref,
+  int page, [
+  MushafEdition? forEdition,
+]) async {
+  final MushafEdition edition = forEdition ?? ref.watch(editionProvider);
   if (edition.isRiwaya) {
     // Every verse with words on the page, also one that began before it,
     // split as the pack's word boxes are.
-    final data = await ref.watch(riwayaDataProvider.future);
+    final data = await ref.watch(riwayaDataForProvider(edition).future);
     if (data == null) return const {};
     return {
       for (final (s, a, _) in data.wordBoxes(page).keys)
@@ -835,15 +895,15 @@ Future<Map<(int, int), List<String>>> _pageWords(Ref ref, int page) async {
 /// edition, for verses split surely enough (`shamarlyWordLevel`); one box
 /// in page units, in the riwaya's count, on a riwaya's pages when its pack
 /// carries them (tools/build_riwaya_word_boxes.py; packs v2).
-final pageWordBoxesProvider =
-    FutureProvider.family<Map<(int, int, int), List<Rect>>, int>((
-      ref,
-      page,
-    ) async {
-      final edition = ref.watch(editionProvider);
+final pageWordBoxesForProvider =
+    FutureProvider.family<
+      Map<(int, int, int), List<Rect>>,
+      (MushafEdition, int)
+    >((ref, arg) async {
+      final (edition, page) = arg;
       final out = <(int, int, int), List<Rect>>{};
       if (edition.isRiwaya) {
-        final data = await ref.watch(riwayaDataProvider.future);
+        final data = await ref.watch(riwayaDataForProvider(edition).future);
         for (final e in (data?.wordBoxes(page) ?? const {}).entries) {
           out[e.key] = [e.value];
         }
@@ -872,9 +932,10 @@ final pageWordBoxesProvider =
         }
         return out;
       }
-      final words = await _pageWords(ref, page);
+      final words = await _pageWords(ref, page, edition);
       final glyphs =
-          await ref.watch(ayahInfoDatabaseProvider)?.page(page) ?? const [];
+          await ref.watch(ayahInfoDatabaseForProvider(edition))?.page(page) ??
+          const [];
       final byVerse = <(int, int), Map<int, List<GlyphRow>>>{};
       for (final g in glyphs) {
         byVerse
@@ -913,6 +974,13 @@ final pageWordBoxesProvider =
       return out;
     });
 
+final pageWordBoxesProvider =
+    FutureProvider.family<Map<(int, int, int), List<Rect>>, int>(
+      (ref, page) => ref.watch(
+        pageWordBoxesForProvider((ref.watch(editionProvider), page)).future,
+      ),
+    );
+
 /// Boxes of the divine names on a page, in the units of
 /// [pageWordBoxesProvider].
 final divineNameBoxesProvider = FutureProvider.family<List<Rect>, int>((
@@ -931,10 +999,16 @@ final divineNameBoxesProvider = FutureProvider.family<List<Rect>, int>((
 
 /// The tajweed colouring of a page in the edition being read (a
 /// `tajweed_page` row, tools/build_tajweed.py); empty when there is none.
+final tajweedPageForProvider =
+    FutureProvider.family<String, (MushafEdition, int)>(
+      (ref, arg) =>
+          ref.watch(mushafRepositoryProvider).tajweedPage(arg.$1, arg.$2),
+    );
+
 final tajweedPageProvider = FutureProvider.family<String, int>(
-  (ref, page) => ref
-      .watch(mushafRepositoryProvider)
-      .tajweedPage(ref.watch(editionProvider), page),
+  (ref, page) => ref.watch(
+    tajweedPageForProvider((ref.watch(editionProvider), page)).future,
+  ),
 );
 
 /// How far each Hafs tajweed rule reaches (verses and letters), by rule

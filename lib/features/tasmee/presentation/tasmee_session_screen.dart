@@ -513,7 +513,9 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
     // The session always shows the stock mushaf page artwork (the pages
     // the session's words are mapped to), whatever edition is chosen for
     // reading: connected calligraphy at the page's own size, hidden
-    // words covered blank in place.
+    // words covered blank in place. TasmeePage pins its art, word
+    // boxes, frame and geometry to that edition; the reading edition
+    // outside the session is untouched.
     final Widget pageView = TasmeePage(
       page: page,
       words: words,
