@@ -73,7 +73,6 @@ class TasmeeSettingsScreen extends ConsumerWidget {
     final t = context.tokens.colors;
     final s = ref.watch(tasmeeSettingsProvider);
     final c = ref.read(tasmeeSettingsProvider.notifier);
-    final tilawaState = ref.watch(tilawaModelManagerProvider);
     final model = ref.watch(tasmeeModelInfoProvider);
     final update = ref.watch(tasmeeModelUpdateProvider).value;
 
@@ -201,9 +200,7 @@ class TasmeeSettingsScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  if (tilawaState.engineType ==
-                      RecitationEngineType.sherpa) ...[
-                    title(l.tasmeeModelTitle),
+                  title(l.tasmeeModelTitle),
                     Card(
                       child: Column(
                         children: [
@@ -278,7 +275,6 @@ class TasmeeSettingsScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
-                  ],
                   title(l.tasmeeHistory),
                   Card(
                     child: ListTile(
@@ -383,6 +379,8 @@ class TasmeeSettingsScreen extends ConsumerWidget {
   }
 }
 
+enum _TasmeeEngineChoice { tilawaLite, tilawaFull, sherpa }
+
 class _TilawaModelManagerCard extends ConsumerWidget {
   const _TilawaModelManagerCard();
 
@@ -477,24 +475,62 @@ class _TilawaModelManagerCard extends ConsumerWidget {
                 ],
               ),
             ),
-          RadioGroup<TilawaTier>(
-            groupValue: state.tier,
+          RadioGroup<_TasmeeEngineChoice>(
+            groupValue: state.engineType == RecitationEngineType.sherpa
+                ? _TasmeeEngineChoice.sherpa
+                : state.tier == TilawaTier.full
+                ? _TasmeeEngineChoice.tilawaFull
+                : _TasmeeEngineChoice.tilawaLite,
             onChanged: state.isDownloading
                 ? (_) {}
                 : (v) {
-                    if (v != null) unawaited(manager.setTier(v));
+                    if (v == null) return;
+                    switch (v) {
+                      case _TasmeeEngineChoice.tilawaLite:
+                        unawaited(
+                          manager
+                              .setEngineType(RecitationEngineType.tilawa)
+                              .then((_) => manager.setTier(TilawaTier.lite)),
+                        );
+                      case _TasmeeEngineChoice.tilawaFull:
+                        unawaited(
+                          manager
+                              .setEngineType(RecitationEngineType.tilawa)
+                              .then((_) => manager.setTier(TilawaTier.full)),
+                        );
+                      case _TasmeeEngineChoice.sherpa:
+                        unawaited(
+                          manager.setEngineType(RecitationEngineType.sherpa),
+                        );
+                    }
                   },
             child: Column(
               children: [
-                RadioListTile<TilawaTier>(
-                  value: TilawaTier.lite,
+                RadioListTile<_TasmeeEngineChoice>(
+                  key: const ValueKey('tasmee-engine-tilawa-lite'),
+                  value: _TasmeeEngineChoice.tilawaLite,
                   title: Text(l.tilawaTierLite),
                   subtitle: Text(l.tilawaTierLiteHint),
                 ),
-                RadioListTile<TilawaTier>(
-                  value: TilawaTier.full,
+                RadioListTile<_TasmeeEngineChoice>(
+                  key: const ValueKey('tasmee-engine-tilawa-full'),
+                  value: _TasmeeEngineChoice.tilawaFull,
                   title: Text(l.tilawaTierFull),
                   subtitle: Text(l.tilawaTierFullHint),
+                ),
+                RadioListTile<_TasmeeEngineChoice>(
+                  key: const ValueKey('tasmee-engine-sherpa'),
+                  value: _TasmeeEngineChoice.sherpa,
+                  title: Text(
+                    Localizations.localeOf(context).languageCode == 'ar'
+                        ? '${l.tasmeeModelTitle} (Sherpa)'
+                        : 'Stock Tibyan (Sherpa)',
+                  ),
+                  subtitle: Text(
+                    Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'نموذج تبيان الأساسي — يمكنك تنزيله وإدارته من قسم نموذج التسميع أدناه.'
+                        : 'Tibyan's stock Sherpa-ONNX model — download and manage below.',
+                  ),
                 ),
               ],
             ),

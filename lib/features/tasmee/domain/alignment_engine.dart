@@ -272,14 +272,33 @@ class TasmeeEngine {
   /// The first expected word not settled yet.
   int get cursor => _cursor;
 
-  /// Applies a word status produced by an external engine (such as Tilawa v5)
-  /// and advances [cursor] past settled words.
-  void applyExternalStatus(int index, WordStatus status, {String? heard}) {
+  /// Applies a word status produced by an external engine (such as Tilawa v5).
+  ///
+  /// When [advanceCursor] is false (the case for wrong/skipped words), [cursor]
+  /// stays on the mistaken word so a cascade of omission events (for example
+  /// after skipping several ayahs) cannot walk the cursor forward and unpeek
+  /// the verses in between.
+  void applyExternalStatus(
+    int index,
+    WordStatus status, {
+    String? heard,
+    bool advanceCursor = true,
+  }) {
     if (index < 0 || index >= _status.length) return;
     _status[index] = status;
     if (heard != null) _heard[index] = heard;
-    while (_cursor < _status.length && _status[_cursor].isSettled) {
-      _cursor++;
+    if (status == WordStatus.correct ||
+        status == WordStatus.correctedAfterError) {
+      if (_waitingAt == index) _waitingAt = null;
+    } else if (status.isError &&
+        options.onError == ErrorBehavior.stopToCorrect &&
+        index == _cursor) {
+      _waitingAt = index;
+    }
+    if (advanceCursor) {
+      while (_cursor < _status.length && _status[_cursor].isSettled) {
+        _cursor++;
+      }
     }
   }
 

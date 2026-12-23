@@ -107,9 +107,18 @@ class TilawaMushafState {
         // cursor has moved past it.
         if (hideVerses &&
             idx != null &&
-            isBeyondFollowWindow(cursor: _cursor, index: idx) &&
             !_mistakesById.containsKey(mistake.id)) {
-          return false;
+          if (isBeyondFollowWindow(cursor: _cursor, index: idx)) {
+            return false;
+          }
+          // If the cursor word is already flagged with an unresolved error,
+          // do not let cascading omission/mistake events unpeek the words
+          // ahead of it.
+          if (_cursor < words.length &&
+              statusOf(_cursor).isError &&
+              idx > _cursor) {
+            return false;
+          }
         }
         _mistakesById[mistake.id] = mistake;
         if (idx == null) return true;

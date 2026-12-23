@@ -983,6 +983,7 @@ class _ImageMushafPageState extends ConsumerState<ImageMushafPage> {
                           divineNames: x.divineNames,
                           divineColor: x.divineColor,
                           tajweed: tajweedOf(x),
+                          wordTints: x.wordTints,
                           emphasis: x.emphasisLines,
                           rings: [
                             for (final e in markers.entries)
@@ -1084,11 +1085,16 @@ class _ImagePagePainter extends CustomPainter {
     this.divineNames = const [],
     this.divineColor,
     this.tajweed = const [],
+    this.wordTints = const {},
     this.emphasis = const {},
   });
 
   /// Tajweed: the ink inside each box (image px) drawn in its colour.
   final List<(Rect, Color)> tajweed;
+
+  /// Tasmee word tints: the ink inside each word box (image px) drawn in
+  /// its status colour (wrong, skipped, corrected, hinted, out-of-range).
+  final Map<Color, List<Rect>> wordTints;
 
   /// Divine-name boxes (image px) and their colour.
   final List<Rect> divineNames;
@@ -1183,11 +1189,17 @@ class _ImagePagePainter extends CustomPainter {
       }
     }
     final tints = <Color, Paint>{};
+    Paint tintFor(Color colour) => tints[colour] ??= Paint()
+      ..filterQuality = pageFilterQuality(alphaInk: alphaInk)
+      ..colorFilter = inkFilter(colour, alphaInk: alphaInk);
     for (final (r, colour) in tajweed) {
-      final tint = tints[colour] ??= Paint()
-        ..filterQuality = pageFilterQuality(alphaInk: alphaInk)
-        ..colorFilter = inkFilter(colour, alphaInk: alphaInk);
-      canvas.drawImageRect(image, r, layout.toScreenRect(r), tint);
+      canvas.drawImageRect(image, r, layout.toScreenRect(r), tintFor(colour));
+    }
+    for (final MapEntry(key: colour, value: rects) in wordTints.entries) {
+      final tint = tintFor(colour);
+      for (final r in rects) {
+        canvas.drawImageRect(image, r, layout.toScreenRect(r), tint);
+      }
     }
     for (final (r, n, marked) in markers) {
       look?.paintOver(
@@ -1257,6 +1269,20 @@ class _ImagePagePainter extends CustomPainter {
       !listEquals(old.markers, markers) ||
       !listEquals(old.divineNames, divineNames) ||
       !listEquals(old.tajweed, tajweed) ||
+      !_wordTintsEqual(old.wordTints, wordTints) ||
       !listEquals(old.markerPixels, markerPixels) ||
       !setEquals(old.emphasis, emphasis);
+}
+
+bool _wordTintsEqual(
+  Map<Color, List<Rect>> a,
+  Map<Color, List<Rect>> b,
+) {
+  if (identical(a, b)) return true;
+  if (a.length != b.length) return false;
+  for (final e in a.entries) {
+    final other = b[e.key];
+    if (other == null || !listEquals(e.value, other)) return false;
+  }
+  return true;
 }

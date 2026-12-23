@@ -238,6 +238,7 @@ class TilawaModelManager extends Notifier<TilawaModelState> {
         lower.contains('madina') ||
         lower.contains('1441') ||
         lower.contains('1405') ||
+        lower.contains('shamarly') ||
         lower == 'default';
   }
 

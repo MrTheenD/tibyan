@@ -8,7 +8,10 @@ import '../../../core/theme/app_theme.dart';
 import '../../mushaf/mushaf_providers.dart';
 import '../../mushaf/presentation/widgets/illuminated_frame.dart';
 import '../../mushaf/presentation/widgets/mushaf_page.dart';
+import '../../mushaf/presentation/widgets/old_mushaf_page.dart';
 import '../../mushaf/presentation/widgets/page_interaction.dart';
+import '../../mushaf/presentation/widgets/shamarly_page.dart';
+import '../data/tasmee_words_repository.dart' show tasmeeEditionOf;
 import '../domain/alignment_engine.dart';
 import '../domain/expected_words.dart';
 import '../domain/recitation_engine.dart';
@@ -70,14 +73,15 @@ class TasmeePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // The session's words are mapped to the new Madina edition (1441),
-    // so its art, word boxes, frame and geometry come from that edition
-    // whatever edition is chosen for reading. On another edition (the
-    // classic 1405 PNG pack, Shamarly, a riwaya) the providers would
-    // load that edition's pages — or fail to load and leave the page
-    // blank, with nothing unpeeking as the reader progresses.
-    const edition = MushafEdition.madina1441;
-    final boxes = ref.watch(pageWordBoxesForProvider((edition, page))).value;
+    final readingEdition = ref.watch(editionProvider);
+    final edition = tasmeeEditionOf(readingEdition);
+    final boxes = ref
+        .watch(
+          edition == readingEdition
+              ? pageWordBoxesProvider(page)
+              : pageWordBoxesForProvider((edition, page)),
+        )
+        .value;
     final t = context.tokens.colors;
     final c = context.tasmeeColors;
     final s = state;
@@ -92,20 +96,35 @@ class TasmeePage extends ConsumerWidget {
     void tint(Color colour, List<Rect> rects) =>
         (tints[colour] ??= []).addAll(rects);
 
-    if (boxes != null) {
-      final byVerse = <VerseKey, List<ExpectedWord>>{};
-      for (final w in words) {
-        (byVerse[(surah: w.surah, ayah: w.ayah)] ??= []).add(w);
+    final byVerse = <VerseKey, List<ExpectedWord>>{};
+    for (final w in words) {
+      (byVerse[(surah: w.surah, ayah: w.ayah)] ??= []).add(w);
+    }
+    if (boxes == null) {
+      for (final MapEntry(key: v, value: ws) in byVerse.entries) {
+        inRange.add(v);
+        final anyHidden = ws.any(
+          (w) =>
+              s.statusOf(w.index) == WordStatus.hidden &&
+              !s.hinted.contains(w.index) &&
+              !s.revealAll,
+        );
+        if (anyHidden) hidden.add(v);
       }
+    } else {
       for (final MapEntry(key: v, value: ws) in byVerse.entries) {
         inRange.add(v);
         final covered = <Rect>[];
         final shown = <Rect>[];
+        var anyHidden = false;
+        var hasWordBoxes = false;
         for (final w in ws) {
           final rects = boxes[(w.surah, w.ayah, w.word)] ?? const <Rect>[];
+          if (rects.isNotEmpty) hasWordBoxes = true;
           final status = s.statusOf(w.index);
           final hint = s.hinted.contains(w.index);
           if (status == WordStatus.hidden && !hint && !s.revealAll) {
+            anyHidden = true;
             covered.addAll(rects);
             if (w.index == s.cursor && rects.isNotEmpty) {
               marks.add((_Mark.caret, _union(rects)));
@@ -148,6 +167,11 @@ class TasmeePage extends ConsumerWidget {
           hidden.add(v);
           hiddenWords[v] = covered;
           if (shown.isNotEmpty) revealedWords[v] = shown;
+        } else if (!hasWordBoxes && anyHidden) {
+          // Editions without per-word boxes for this verse (e.g. a classic
+          // 1405 or unreviewed Shamarly verse) hide and reveal the verse as
+          // a whole via ImagePage's verse cover.
+          hidden.add(v);
         }
       }
       // The rest of the page, outside the range, is faded.
@@ -200,13 +224,25 @@ class TasmeePage extends ConsumerWidget {
         child: PageGround(
           color: t.paper,
           child: IlluminatedFrame(
-            info: _frameInfo(ref),
-            child: MushafPage(
-              key: ValueKey('tasmee/$page'),
-              page: page,
-              interaction: interaction,
-              edition: edition,
-            ),
+            info: _frameInfo(ref, edition, readingEdition),
+            child: switch (edition) {
+              MushafEdition.madina1405 => OldMushafPage(
+                key: ValueKey('tasmee/madina1405/$page'),
+                page: page,
+                interaction: interaction,
+              ),
+              MushafEdition.shamarly => ShamarlyMushafPage(
+                key: ValueKey('tasmee/shamarly/$page'),
+                page: page,
+                interaction: interaction,
+              ),
+              _ => MushafPage(
+                key: ValueKey('tasmee/${edition.name}/$page'),
+                page: page,
+                interaction: interaction,
+                edition: edition == readingEdition ? null : edition,
+              ),
+            },
           ),
         ),
       ),
@@ -217,9 +253,17 @@ class TasmeePage extends ConsumerWidget {
   /// the tail of the surah before (Al-Insan begins at the foot of the
   /// page Al-Qiyamah ends on), and the session must not present as that
   /// surah.
-  FrameInfo? _frameInfo(WidgetRef ref) {
+  FrameInfo? _frameInfo(
+    WidgetRef ref,
+    MushafEdition edition,
+    MushafEdition readingEdition,
+  ) {
     final info = ref
-        .watch(frameInfoForProvider((MushafEdition.madina1441, page)))
+        .watch(
+          edition == readingEdition
+              ? frameInfoProvider(page)
+              : frameInfoForProvider((edition, page)),
+        )
         .value;
     final surahs = ref.watch(surahsProvider).value;
     if (info == null || surahs == null || words.isEmpty) return info;

@@ -30,10 +30,12 @@ import 'tasmee_settings_screen.dart' show openModelUpdate;
 import 'tasmee_style.dart';
 import '../../../core/ui/meta_separator.dart';
 
-final _verseIndexProvider = FutureProvider<List<VerseIndexEntry>>(
-  (ref) =>
-      TasmeeWordsRepository(ref.watch(contentDatabaseProvider)).verseIndex(),
-);
+final _verseIndexProvider = FutureProvider<List<VerseIndexEntry>>((ref) {
+  final edition = tasmeeEditionOf(ref.watch(editionProvider));
+  return TasmeeWordsRepository(
+    ref.watch(contentDatabaseProvider),
+  ).verseIndex(edition: edition);
+});
 
 /// The words of a range (null for a range that is not valid).
 final _rangeWordsProvider = FutureProvider.autoDispose
@@ -43,8 +45,10 @@ final _rangeWordsProvider = FutureProvider.autoDispose
       } on RangeError {
         return null;
       }
-      return TasmeeWordsRepository(ref.watch(contentDatabaseProvider))
-          .expectedWords(range);
+      final edition = tasmeeEditionOf(ref.watch(editionProvider));
+      return TasmeeWordsRepository(
+        ref.watch(contentDatabaseProvider),
+      ).expectedWords(range, edition: edition);
     });
 
 /// Opens the setup sheet over [context]; a chosen range opens the session.
@@ -236,9 +240,10 @@ class _TasmeeSetupSheetState extends ConsumerState<TasmeeSetupSheet> {
       toAyah: last.toAyah,
     );
     try {
+      final edition = tasmeeEditionOf(ref.read(editionProvider));
       final words = await TasmeeWordsRepository(
         ref.read(contentDatabaseProvider),
-      ).expectedWords(range);
+      ).expectedWords(range, edition: edition);
       if (words.isNotEmpty && mounted) _start(range, words);
     } on RangeError {
       return;
