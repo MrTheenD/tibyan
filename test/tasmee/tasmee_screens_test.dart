@@ -13,7 +13,9 @@ import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/mushaf/presentation/about_mushaf_screen.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/illuminated_frame.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/old_mushaf_page.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/page_interaction.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/shamarly_page.dart';
 import 'package:tibyan/features/tasmee/data/model_auto_updater.dart';
 import 'package:tibyan/features/tasmee/data/model_update_checker.dart';
 import 'package:tibyan/features/tasmee/data/tasmee_backend.dart';
@@ -533,11 +535,21 @@ void main() {
       expect(router.state.uri.path, '/');
     });
 
-    // The session's words are mapped to the 1441 pages, so its page art,
-    // word boxes and frame must come from that edition whatever edition
-    // is chosen for reading. With the classic (1405) edition installed
-    // and chosen, the page used to stay blank forever: the art load
-    // looked for an SVG in the classic PNG pack, and nothing unpeeked.
+    PageInteraction pageInteractionOf(
+      WidgetTester tester,
+      MushafEdition edition,
+    ) => switch (tasmeeEditionOf(edition)) {
+      MushafEdition.madina1405 =>
+        tester.widget<OldMushafPage>(find.byType(OldMushafPage)).interaction,
+      MushafEdition.shamarly =>
+        tester
+            .widget<ShamarlyMushafPage>(find.byType(ShamarlyMushafPage))
+            .interaction,
+      _ => tester.widget<MushafPage>(find.byType(MushafPage)).interaction,
+    };
+
+    // Unpeek works natively on all three Hafs editions (1441, classic 1405,
+    // and Shamarly) and falls back cleanly to 1441 for non-Hafs riwayat.
     for (final edition in MushafEdition.values) {
       testWidgets(
         'unpeek works with the ${edition.name} edition chosen for reading',
@@ -551,39 +563,37 @@ void main() {
               ),
             ],
           );
-          // The reading edition is untouched; only the session page is
-          // pinned to the edition its words are mapped to.
           expect(container.read(editionProvider), edition);
-          expect(find.byType(MushafPage), findsOneWidget);
-          // The page art compiles and bakes asynchronously; give it
-          // time, then it must be there — on the classic edition it
-          // never arrived before the pin.
-          for (var i = 0; i < 40; i++) {
-            if (find
-                .bySemanticsLabel(RegExp('تُحمَّل الصفحة'))
-                .evaluate()
-                .isEmpty) {
-              break;
+          final effective = tasmeeEditionOf(edition);
+          if (effective == MushafEdition.madina1405) {
+            expect(find.byType(OldMushafPage), findsOneWidget);
+          } else if (effective == MushafEdition.shamarly) {
+            expect(find.byType(ShamarlyMushafPage), findsOneWidget);
+          } else {
+            expect(find.byType(MushafPage), findsOneWidget);
+            for (var i = 0; i < 40; i++) {
+              if (find
+                  .bySemanticsLabel(RegExp('تُحمَّل الصفحة'))
+                  .evaluate()
+                  .isEmpty) {
+                break;
+              }
+              await settle(tester, rounds: 2);
             }
-            await settle(tester, rounds: 2);
+            expect(
+              find.bySemanticsLabel(RegExp('تُحمَّل الصفحة')),
+              findsNothing,
+              reason: 'the session page art loaded, not blank',
+            );
           }
-          expect(
-            find.bySemanticsLabel(RegExp('تُحمَّل الصفحة')),
-            findsNothing,
-            reason: 'the session page art loaded, not blank',
-          );
-          var interaction = tester
-              .widget<MushafPage>(find.byType(MushafPage))
-              .interaction;
+          var interaction = pageInteractionOf(tester, edition);
           expect(interaction.hidden, contains((surah: 112, ayah: 1)));
 
           await tapMain(tester);
           await say(tester, b, 'قل هو الله أحد');
           final page = tester.widget<TasmeePage>(find.byType(TasmeePage));
           expect(page.state.statusOf(0), WordStatus.correct);
-          interaction = tester
-              .widget<MushafPage>(find.byType(MushafPage))
-              .interaction;
+          interaction = pageInteractionOf(tester, edition);
           expect(
             interaction.hidden,
             isNot(contains((surah: 112, ayah: 1))),
@@ -611,9 +621,7 @@ void main() {
       await say(tester, b, 'لم يلد ولم يولد');
       final page = tester.widget<TasmeePage>(find.byType(TasmeePage));
       expect(page.state.statusOf(0), WordStatus.hidden);
-      final interaction = tester
-          .widget<MushafPage>(find.byType(MushafPage))
-          .interaction;
+      final interaction = pageInteractionOf(tester, MushafEdition.madina1405);
       expect(interaction.hidden, contains((surah: 112, ayah: 1)));
       expect(interaction.hidden, contains((surah: 112, ayah: 2)));
     });

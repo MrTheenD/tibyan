@@ -365,6 +365,61 @@ void main() {
       expect(ctrl.mistakesByWord[3]?.id, 'near');
       expect(spy.mistakeCalls, 1);
     });
+
+    test('skipping 3 ayahs persists on the same wrong word and does not unpeek ayahs in between', () {
+      final spy = _SpyFeedback();
+      final ctrl = controller(spy);
+      addTearDown(ctrl.dispose);
+
+      // Reader is at word 0 (ayah 1) and skips to ayah 3 (index 8).
+      // Tilawa emits cascading omitted_word / skipped_passage / due mistakes
+      // for the skipped ayahs in between, plus a far position event.
+      ctrl.handleTilawaEventForTest(
+        _mistake(
+          'm0',
+          0,
+          errorClass: 'omitted_word',
+          state: RecitationMistakeState.suspected,
+          due: true,
+        ),
+        phase: TasmeePhase.listening,
+      );
+      for (var i = 1; i < 8; i++) {
+        ctrl.handleTilawaEventForTest(
+          _mistake('m$i', i, errorClass: 'omitted_word'),
+        );
+      }
+      ctrl.handleTilawaEventForTest(_position(8));
+      ctrl.handleTilawaEventForTest(_position(9));
+
+      // Cursor persists on word 0; none of the words in between (1..11) unpeek.
+      expect(ctrl.engine.cursor, 0);
+      expect(ctrl.engine.statusOf(0), WordStatus.skipped);
+      for (var i = 1; i < 12; i++) {
+        expect(
+          ctrl.engine.statusOf(i),
+          WordStatus.hidden,
+          reason: 'word $i must remain hidden',
+        );
+      }
+
+      // Once the reader comes back and corrects word 0, unpeeking resumes.
+      ctrl.handleTilawaEventForTest(
+        _mistake(
+          'm0',
+          0,
+          errorClass: 'omitted_word',
+          state: RecitationMistakeState.resolved,
+        ),
+      );
+      expect(ctrl.engine.statusOf(0), WordStatus.correctedAfterError);
+      expect(ctrl.engine.cursor, 1);
+      expect(ctrl.engine.statusOf(1), WordStatus.hidden);
+
+      ctrl.handleTilawaEventForTest(_position(1));
+      expect(ctrl.engine.statusOf(1), WordStatus.correct);
+      expect(ctrl.engine.cursor, 2);
+    });
   });
 }
 

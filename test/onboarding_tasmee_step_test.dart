@@ -38,8 +38,9 @@ void main() {
     WidgetTester tester, {
     required Future<ModelManifest?> Function() fetch,
     bool supported = true,
+    Map<String, Object> prefs = const {},
   }) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(prefs);
     final (registry, sp) = (await tester.runAsync(
       () async => (
         await ThemeRegistry.load(rootBundle),
@@ -86,49 +87,77 @@ void main() {
     find.byKey(const ValueKey('onboarding-next')),
   );
 
-  testWidgets('with the manifest: size, download, skip and the credits', (
-    tester,
-  ) async {
-    await pump(tester, fetch: () async => manifest);
-    expect(find.text('نزّل النموذج'), findsOneWidget);
-    expect(next(tester).onPressed, isNotNull);
-    expect(find.textContaining('١٢٠'), findsOneWidget);
-    expect(find.byKey(const ValueKey('onboarding-skip-step')), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('onboarding-model-sources')),
-      findsOneWidget,
-    );
-    expect(find.byKey(const ValueKey('onboarding-tasmee-retry')), findsNothing);
-  });
+  testWidgets(
+    'shows Tilawa Lite, Tilawa Full and stock Sherpa with manifest size',
+    (tester) async {
+      await pump(tester, fetch: () async => manifest);
+      expect(
+        find.byKey(const ValueKey('onboarding-model-tilawa-lite')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('onboarding-model-tilawa-full')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('onboarding-model-sherpa')),
+        findsOneWidget,
+      );
+      expect(find.text('نزّل النموذج'), findsOneWidget);
+      expect(next(tester).onPressed, isNotNull);
+      expect(find.textContaining('١٢٠'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('onboarding-skip-step')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('onboarding-model-sources')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('onboarding-tasmee-retry')),
+        findsNothing,
+      );
+    },
+  );
 
-  testWidgets('manifest fails: the error and a retry that fetches again', (
-    tester,
-  ) async {
-    var calls = 0;
+  testWidgets(
+    'Sherpa manifest fails: shows error and a retry that fetches again',
+    (tester) async {
+      var calls = 0;
+      await pump(
+        tester,
+        prefs: {'tilawa.engine': 'sherpa'},
+        fetch: () async {
+          calls++;
+          if (calls == 1) throw Exception('offline');
+          return manifest;
+        },
+      );
+      expect(find.textContaining('تعذّر جلب معلومات النموذج'), findsOneWidget);
+      // The download button is shown but greyed out, never silently a no-op.
+      expect(find.text('نزّل النموذج'), findsOneWidget);
+      expect(next(tester).onPressed, isNull);
+      expect(
+        find.byKey(const ValueKey('onboarding-skip-step')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('onboarding-tasmee-retry')));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(calls, 2);
+      expect(find.textContaining('تعذّر جلب معلومات النموذج'), findsNothing);
+      expect(next(tester).onPressed, isNotNull);
+    },
+  );
+
+  testWidgets('Sherpa null manifest is a failure too', (tester) async {
     await pump(
       tester,
-      fetch: () async {
-        calls++;
-        if (calls == 1) throw Exception('offline');
-        return manifest;
-      },
+      prefs: {'tilawa.engine': 'sherpa'},
+      fetch: () async => null,
     );
-    expect(find.textContaining('تعذّر جلب معلومات النموذج'), findsOneWidget);
-    // The download button is shown but greyed out, never silently a no-op.
-    expect(find.text('نزّل النموذج'), findsOneWidget);
-    expect(next(tester).onPressed, isNull);
-    expect(find.byKey(const ValueKey('onboarding-skip-step')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('onboarding-tasmee-retry')));
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(calls, 2);
-    expect(find.textContaining('تعذّر جلب معلومات النموذج'), findsNothing);
-    expect(next(tester).onPressed, isNotNull);
-  });
-
-  testWidgets('a null manifest is a failure too', (tester) async {
-    await pump(tester, fetch: () async => null);
     expect(find.byKey(const ValueKey('onboarding-tasmee-retry')), findsOne);
     expect(next(tester).onPressed, isNull);
   });

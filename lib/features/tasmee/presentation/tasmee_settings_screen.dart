@@ -73,7 +73,6 @@ class TasmeeSettingsScreen extends ConsumerWidget {
     final t = context.tokens.colors;
     final s = ref.watch(tasmeeSettingsProvider);
     final c = ref.read(tasmeeSettingsProvider.notifier);
-    final tilawaState = ref.watch(tilawaModelManagerProvider);
     final model = ref.watch(tasmeeModelInfoProvider);
     final update = ref.watch(tasmeeModelUpdateProvider).value;
 
@@ -201,84 +200,78 @@ class TasmeeSettingsScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  if (tilawaState.engineType ==
-                      RecitationEngineType.sherpa) ...[
-                    title(l.tasmeeModelTitle),
-                    Card(
-                      child: Column(
-                        children: [
-                          ListTile(
-                            leading: Icon(Icons.memory, color: t.goldText),
-                            title: Text(switch (model) {
-                              AsyncData(value: (final m?, _)) =>
-                                l.tasmeeModelInstalled(m.manifest.version),
-                              AsyncData() => l.tasmeeModelMissing,
-                              _ => '…',
-                            }),
-                            subtitle: Text(switch (model) {
-                              AsyncData(value: (_, final bytes)) =>
-                                l.tasmeeModelSpace(
-                                  context.digits(
-                                    (bytes / (1024 * 1024)).round(),
-                                  ),
-                                ),
-                              _ => '',
-                            }, style: TextStyle(color: t.muted)),
+                  title(l.tasmeeModelTitle),
+                  Card(
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: Icon(Icons.memory, color: t.goldText),
+                          title: Text(switch (model) {
+                            AsyncData(value: (final m?, _)) =>
+                              l.tasmeeModelInstalled(m.manifest.version),
+                            AsyncData() => l.tasmeeModelMissing,
+                            _ => '…',
+                          }),
+                          subtitle: Text(switch (model) {
+                            AsyncData(value: (_, final bytes)) =>
+                              l.tasmeeModelSpace(
+                                context.digits((bytes / (1024 * 1024)).round()),
+                              ),
+                            _ => '',
+                          }, style: TextStyle(color: t.muted)),
+                        ),
+                        SwitchListTile(
+                          key: const ValueKey('tasmee-model-auto-update'),
+                          secondary: const Icon(Icons.wifi),
+                          title: Text(l.tasmeeAutoUpdateModel),
+                          subtitle: Text(
+                            l.tasmeeAutoUpdateModelHint,
+                            style: TextStyle(color: t.muted),
                           ),
-                          SwitchListTile(
-                            key: const ValueKey('tasmee-model-auto-update'),
-                            secondary: const Icon(Icons.wifi),
-                            title: Text(l.tasmeeAutoUpdateModel),
-                            subtitle: Text(
-                              l.tasmeeAutoUpdateModelHint,
-                              style: TextStyle(color: t.muted),
-                            ),
-                            value: s.autoUpdateModel,
-                            onChanged: c.setAutoUpdateModel,
-                          ),
-                          if (update != null)
-                            ListTile(
-                              key: const ValueKey('tasmee-model-update'),
-                              leading: Icon(
-                                Icons.system_update_alt,
-                                color: t.goldText,
-                              ),
-                              title: Text(
-                                l.tasmeeModelUpdateAvailable(
-                                  context.digits(
-                                    (update.totalBytes / (1024 * 1024)).round(),
-                                  ),
-                                ),
-                              ),
-                              trailing: Text(
-                                l.tasmeeModelUpdate,
-                                style: TextStyle(
-                                  color: t.goldText,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              onTap: () =>
-                                  openModelUpdate(context, ref, update),
-                            ),
+                          value: s.autoUpdateModel,
+                          onChanged: c.setAutoUpdateModel,
+                        ),
+                        if (update != null)
                           ListTile(
-                            leading: const Icon(Icons.download),
+                            key: const ValueKey('tasmee-model-update'),
+                            leading: Icon(
+                              Icons.system_update_alt,
+                              color: t.goldText,
+                            ),
                             title: Text(
-                              model.value?.$1 == null
-                                  ? l.tasmeeDownloadModel
-                                  : l.tasmeeRedownload,
+                              l.tasmeeModelUpdateAvailable(
+                                context.digits(
+                                  (update.totalBytes / (1024 * 1024)).round(),
+                                ),
+                              ),
                             ),
-                            onTap: () => _download(context, ref),
+                            trailing: Text(
+                              l.tasmeeModelUpdate,
+                              style: TextStyle(
+                                color: t.goldText,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            onTap: () => openModelUpdate(context, ref, update),
                           ),
-                          ListTile(
-                            leading: const Icon(Icons.delete_outline),
-                            title: Text(l.tasmeeDeleteModel),
-                            enabled: (model.value?.$2 ?? 0) > 0,
-                            onTap: () => _delete(context, ref),
+                        ListTile(
+                          leading: const Icon(Icons.download),
+                          title: Text(
+                            model.value?.$1 == null
+                                ? l.tasmeeDownloadModel
+                                : l.tasmeeRedownload,
                           ),
-                        ],
-                      ),
+                          onTap: () => _download(context, ref),
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.delete_outline),
+                          title: Text(l.tasmeeDeleteModel),
+                          enabled: (model.value?.$2 ?? 0) > 0,
+                          onTap: () => _delete(context, ref),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                   title(l.tasmeeHistory),
                   Card(
                     child: ListTile(
@@ -383,6 +376,8 @@ class TasmeeSettingsScreen extends ConsumerWidget {
   }
 }
 
+enum _TasmeeEngineChoice { tilawaLite, tilawaFull, sherpa }
+
 class _TilawaModelManagerCard extends ConsumerWidget {
   const _TilawaModelManagerCard();
 
@@ -477,24 +472,62 @@ class _TilawaModelManagerCard extends ConsumerWidget {
                 ],
               ),
             ),
-          RadioGroup<TilawaTier>(
-            groupValue: state.tier,
+          RadioGroup<_TasmeeEngineChoice>(
+            groupValue: state.engineType == RecitationEngineType.sherpa
+                ? _TasmeeEngineChoice.sherpa
+                : state.tier == TilawaTier.full
+                ? _TasmeeEngineChoice.tilawaFull
+                : _TasmeeEngineChoice.tilawaLite,
             onChanged: state.isDownloading
                 ? (_) {}
                 : (v) {
-                    if (v != null) unawaited(manager.setTier(v));
+                    if (v == null) return;
+                    switch (v) {
+                      case _TasmeeEngineChoice.tilawaLite:
+                        unawaited(
+                          manager
+                              .setEngineType(RecitationEngineType.tilawa)
+                              .then((_) => manager.setTier(TilawaTier.lite)),
+                        );
+                      case _TasmeeEngineChoice.tilawaFull:
+                        unawaited(
+                          manager
+                              .setEngineType(RecitationEngineType.tilawa)
+                              .then((_) => manager.setTier(TilawaTier.full)),
+                        );
+                      case _TasmeeEngineChoice.sherpa:
+                        unawaited(
+                          manager.setEngineType(RecitationEngineType.sherpa),
+                        );
+                    }
                   },
             child: Column(
               children: [
-                RadioListTile<TilawaTier>(
-                  value: TilawaTier.lite,
+                RadioListTile<_TasmeeEngineChoice>(
+                  key: const ValueKey('tasmee-engine-tilawa-lite'),
+                  value: _TasmeeEngineChoice.tilawaLite,
                   title: Text(l.tilawaTierLite),
                   subtitle: Text(l.tilawaTierLiteHint),
                 ),
-                RadioListTile<TilawaTier>(
-                  value: TilawaTier.full,
+                RadioListTile<_TasmeeEngineChoice>(
+                  key: const ValueKey('tasmee-engine-tilawa-full'),
+                  value: _TasmeeEngineChoice.tilawaFull,
                   title: Text(l.tilawaTierFull),
                   subtitle: Text(l.tilawaTierFullHint),
+                ),
+                RadioListTile<_TasmeeEngineChoice>(
+                  key: const ValueKey('tasmee-engine-sherpa'),
+                  value: _TasmeeEngineChoice.sherpa,
+                  title: Text(
+                    Localizations.localeOf(context).languageCode == 'ar'
+                        ? '${l.tasmeeModelTitle} (Sherpa)'
+                        : 'Stock Tibyan (Sherpa)',
+                  ),
+                  subtitle: Text(
+                    Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'نموذج تبيان الأساسي — يمكنك تنزيله وإدارته من قسم نموذج التسميع أدناه.'
+                        : 'Tibyan\'s stock Sherpa-ONNX model — download and manage below.',
+                  ),
                 ),
               ],
             ),

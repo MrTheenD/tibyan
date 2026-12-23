@@ -423,15 +423,30 @@ class TasmeeSessionController extends ChangeNotifier {
         if (idx != null &&
             isBeyondFollowWindow(cursor: engine.cursor, index: idx)) {
           // Beyond the next two words: the reader skipped ahead (for
-          // example two ayahs) and recited there. Nothing between the
-          // cursor and there was recited, so nothing is revealed,
-          // settled, or completed; the take is resynced to the cursor.
+          // example two or three ayahs) and recited there. Nothing
+          // between the cursor and there was recited, so nothing is
+          // revealed, settled, or completed; the take is resynced to
+          // the cursor.
           _onFarTilawaJump();
           return;
         }
         if (idx != null) {
+          // In stop-to-correct mode, stay on the waiting word until it is
+          // corrected or explicitly skipped.
+          final waiting = engine.waitingAt;
+          if (waiting != null && idx > waiting) {
+            return;
+          }
           _farJumpEpisode = false;
-          engine.revealUpTo(idx);
+          if (waiting != null && idx == waiting) {
+            engine.applyExternalStatus(
+              idx,
+              WordStatus.correctedAfterError,
+              advanceCursor: true,
+            );
+          } else {
+            engine.revealUpTo(idx);
+          }
           if (mode == TasmeeMode.verseByVerse) {
             final indices = words.where((w) => w.verseId == currentVerseId);
             if (_phase == TasmeePhase.listening &&
@@ -539,9 +554,24 @@ class TasmeeSessionController extends ChangeNotifier {
     // no feedback (the far-jump feedback covers it). One already
     // accepted in-window still resolves normally after the cursor has
     // moved past it.
-    if (isBeyondFollowWindow(cursor: engine.cursor, index: idx) &&
-        !_tilawaMistakesById.containsKey(mistake.id)) {
-      return;
+    final isKnown = _tilawaMistakesById.containsKey(mistake.id);
+    if (!isKnown) {
+      if (isBeyondFollowWindow(cursor: engine.cursor, index: idx)) {
+        return;
+      }
+      // After a far jump (e.g. skipping 3 ayahs) or while the cursor word
+      // is already flagged as wrong/skipped, ignore cascading mistakes ahead
+      // of the cursor so it persists on the same wrong word and never
+      // unpeeks the ayahs in between.
+      if (_farJumpEpisode && idx > engine.cursor) {
+        return;
+      }
+      if (mistake.category == RecitationErrorCategory.memorization &&
+          engine.cursor < words.length &&
+          engine.statusOf(engine.cursor).isError &&
+          idx > engine.cursor) {
+        return;
+      }
     }
     if (mistake.isResolved) {
       _tilawaMistakesById.remove(mistake.id);
@@ -572,7 +602,7 @@ class TasmeeSessionController extends ChangeNotifier {
     } else if (mistake.due &&
         mistake.state == RecitationMistakeState.suspected) {
       dueOmissions.add(idx);
-      engine.applyExternalStatus(idx, WordStatus.skipped);
+      engine.applyExternalStatus(idx, WordStatus.skipped, advanceCursor: false);
       if (isListening && _alertedWordMistakeIds.add(mistake.id)) {
         unawaited(_feedback.onWordMistake(vibrate: vibration));
       }
@@ -585,6 +615,7 @@ class TasmeeSessionController extends ChangeNotifier {
             ? WordStatus.skipped
             : WordStatus.wrong,
         heard: mistake.observedPhonemes,
+        advanceCursor: false,
       );
       if (isListening && _alertedWordMistakeIds.add(mistake.id)) {
         unawaited(_feedback.onWordMistake(vibrate: vibration));

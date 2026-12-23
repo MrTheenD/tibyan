@@ -103,25 +103,45 @@ final editionProvider = Provider<MushafEdition>((ref) {
       : MushafEdition.madina1441;
 });
 
-/// One edition's page pack, whichever edition is being read. The tasmee
-/// session pins its page to the edition its words are mapped to (1441)
-/// through these, so a classic/Shamarly/riwaya reading edition cannot
-/// leave its page blank.
-final pageInstallerForProvider =
-    Provider.family<PagePackInstaller, MushafEdition>(
-      (ref, edition) => PagePackInstaller(
-        root: ref.watch(packsDirProvider),
-        spec: PagePackSpec.of(edition),
-      ),
-    );
-
 final pageInstallerProvider = Provider<PagePackInstaller>(
-  (ref) => ref.watch(pageInstallerForProvider(ref.watch(editionProvider))),
+  (ref) => PagePackInstaller(
+    root: ref.watch(packsDirProvider),
+    spec: PagePackSpec.of(ref.watch(editionProvider)),
+  ),
 );
 
+/// One edition's page pack, whichever edition is being read. Delegates to
+/// [pageInstallerProvider] for the active edition so test overrides apply.
+final pageInstallerForProvider =
+    Provider.family<PagePackInstaller, MushafEdition>((ref, edition) {
+      if (edition == ref.watch(editionProvider)) {
+        return ref.watch(pageInstallerProvider);
+      }
+      return PagePackInstaller(
+        root: ref.watch(packsDirProvider),
+        spec: PagePackSpec.of(edition),
+      );
+    });
+
 /// Glyph boxes of the old edition, once its pack is installed.
+final ayahInfoDatabaseProvider = Provider<AyahInfoDatabase?>((ref) {
+  final installer = ref.watch(pageInstallerProvider);
+  if (installer.spec.format != PackFormat.pngQuranCom ||
+      !ref.watch(pagesInstalledProvider)) {
+    return null;
+  }
+  final db = AyahInfoDatabase.open(
+    File(p.join(installer.dir.path, 'ayahinfo.db')),
+  );
+  ref.onDispose(db.close);
+  return db;
+});
+
 final ayahInfoDatabaseForProvider =
     Provider.family<AyahInfoDatabase?, MushafEdition>((ref, edition) {
+      if (edition == ref.watch(editionProvider)) {
+        return ref.watch(ayahInfoDatabaseProvider);
+      }
       final installer = ref.watch(pageInstallerForProvider(edition));
       if (installer.spec.format != PackFormat.pngQuranCom ||
           !ref.watch(pagesInstalledForProvider(edition))) {
@@ -134,21 +154,21 @@ final ayahInfoDatabaseForProvider =
       return db;
     });
 
-final ayahInfoDatabaseProvider = Provider<AyahInfoDatabase?>(
-  (ref) => ref.watch(ayahInfoDatabaseForProvider(ref.watch(editionProvider))),
-);
+final pageStoreProvider = Provider<PageStore>((ref) {
+  final installer = ref.watch(pageInstallerProvider);
+  return PageStore(installer.dir, assetDir: installer.spec.assetDir);
+});
 
 final pageStoreForProvider = Provider.family<PageStore, MushafEdition>((
   ref,
   edition,
 ) {
+  if (edition == ref.watch(editionProvider)) {
+    return ref.watch(pageStoreProvider);
+  }
   final installer = ref.watch(pageInstallerForProvider(edition));
   return PageStore(installer.dir, assetDir: installer.spec.assetDir);
 });
-
-final pageStoreProvider = Provider<PageStore>(
-  (ref) => ref.watch(pageStoreForProvider(ref.watch(editionProvider))),
-);
 
 /// Font family of a riwaya's KFGQPC font, once loaded from its pack.
 String riwayaFontFamily(Riwaya r) => 'KFGQPC_${r.name}';
@@ -161,30 +181,45 @@ bool riwayaFontLoaded(Riwaya r) => _loadedRiwayaFonts.contains(r);
 /// The verses, verse map and page geometry of the riwaya edition being
 /// read; null for the Hafs editions. Also loads the riwaya's KFGQPC font
 /// from the pack, unchanged (catchwords and the verse text).
+Future<RiwayaData?> _loadRiwayaData(
+  MushafEdition edition,
+  bool installed,
+  Directory dir,
+) async {
+  if (!edition.isRiwaya || !installed) return null;
+  final data = await RiwayaData.load(dir);
+  final r = edition.riwaya;
+  if (_loadedRiwayaFonts.add(r)) {
+    try {
+      final bytes = await File(p.join(dir.path, data.fontFile)).readAsBytes();
+      await (FontLoader(
+        riwayaFontFamily(r),
+      )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+    } on Exception {
+      _loadedRiwayaFonts.remove(r);
+    }
+  }
+  return data;
+}
+
+final riwayaDataProvider = FutureProvider<RiwayaData?>((ref) async {
+  final edition = ref.watch(editionProvider);
+  if (!edition.isRiwaya || !ref.watch(pagesInstalledProvider)) return null;
+  final dir = ref.watch(pageInstallerProvider).dir;
+  return _loadRiwayaData(edition, true, dir);
+});
+
 final riwayaDataForProvider = FutureProvider.family<RiwayaData?, MushafEdition>(
   (ref, edition) async {
+    if (edition == ref.watch(editionProvider)) {
+      return ref.watch(riwayaDataProvider.future);
+    }
     if (!edition.isRiwaya || !ref.watch(pagesInstalledForProvider(edition))) {
       return null;
     }
     final dir = ref.watch(pageInstallerForProvider(edition)).dir;
-    final data = await RiwayaData.load(dir);
-    final r = edition.riwaya;
-    if (_loadedRiwayaFonts.add(r)) {
-      try {
-        final bytes = await File(p.join(dir.path, data.fontFile)).readAsBytes();
-        await (FontLoader(
-          riwayaFontFamily(r),
-        )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
-      } on Exception {
-        _loadedRiwayaFonts.remove(r);
-      }
-    }
-    return data;
+    return _loadRiwayaData(edition, true, dir);
   },
-);
-
-final riwayaDataProvider = FutureProvider<RiwayaData?>(
-  (ref) => ref.watch(riwayaDataForProvider(ref.watch(editionProvider)).future),
 );
 
 /// A verse kept in Hafs numbers (bookmarks, the reading position, search,
@@ -283,19 +318,23 @@ final sourcesProvider = FutureProvider<List<SourceRow>>(
   (ref) => ref.watch(mushafRepositoryProvider).sources(),
 );
 
+/// Whether the pages being read are on this device.
+final pagesInstalledProvider = Provider<bool>((ref) {
+  ref.watch(packInstallsProvider);
+  return ref.watch(pageInstallerProvider).isInstalled;
+});
+
 /// Whether one edition's pages are on this device.
 final pagesInstalledForProvider = Provider.family<bool, MushafEdition>((
   ref,
   edition,
 ) {
+  if (edition == ref.watch(editionProvider)) {
+    return ref.watch(pagesInstalledProvider);
+  }
   ref.watch(packInstallsProvider);
   return ref.watch(pageInstallerForProvider(edition)).isInstalled;
 });
-
-/// Whether the pages being read are on this device.
-final pagesInstalledProvider = Provider<bool>(
-  (ref) => ref.watch(pagesInstalledForProvider(ref.watch(editionProvider))),
-);
 
 /// System-managed pack downloads (they go on in the background).
 final backgroundPacksProvider = Provider<BackgroundPacks>(
@@ -902,8 +941,13 @@ final pageWordBoxesForProvider =
     >((ref, arg) async {
       final (edition, page) = arg;
       final out = <(int, int, int), List<Rect>>{};
+      final active = ref.watch(editionProvider);
       if (edition.isRiwaya) {
-        final data = await ref.watch(riwayaDataForProvider(edition).future);
+        final data = await ref.watch(
+          edition == active
+              ? riwayaDataProvider.future
+              : riwayaDataForProvider(edition).future,
+        );
         for (final e in (data?.wordBoxes(page) ?? const {}).entries) {
           out[e.key] = [e.value];
         }
@@ -934,7 +978,13 @@ final pageWordBoxesForProvider =
       }
       final words = await _pageWords(ref, page, edition);
       final glyphs =
-          await ref.watch(ayahInfoDatabaseForProvider(edition))?.page(page) ??
+          await ref
+              .watch(
+                edition == active
+                    ? ayahInfoDatabaseProvider
+                    : ayahInfoDatabaseForProvider(edition),
+              )
+              ?.page(page) ??
           const [];
       final byVerse = <(int, int), Map<int, List<GlyphRow>>>{};
       for (final g in glyphs) {
