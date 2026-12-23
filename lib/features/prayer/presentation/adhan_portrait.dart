@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/adhan_catalog.dart';
 import '../data/adhan_downloads.dart';
+import '../prayer_providers.dart';
 import '../services/prayer_native.dart';
+import 'salawat_reciter_tile.dart' show salawatReciterOf;
 
 /// The photo of the sheikh sounding now, in a circle: the muezzin's while
 /// his adhan plays, Sheikh al-Sha'rawi for the dua (bundled, public
@@ -40,10 +42,13 @@ class AdhanPortrait extends ConsumerWidget {
         errorBuilder: (_, _, _) => _letter('ش'),
       );
     } else {
-      final slug = kind == AdhanPartKind.salawat
-          ? 'minshawi'
-          : (adhanSlug ?? 'refaat');
-      final m = muezzinOf(slug);
+      // The salawat: the reciter the reader chose (Minshawi by default).
+      final m = kind == AdhanPartKind.salawat
+          ? salawatReciterOf(
+              ref.watch(prayerSettingsProvider.select((s) => s.salawatReciter)),
+            )
+          : muezzinOf(adhanSlug ?? 'refaat');
+      final slug = m.slug;
       final letter = _letter(m.name(arabic).characters.first);
       final bundled = muezzinPhotoAsset(slug);
       Widget fallback({Key? key}) => bundled == null

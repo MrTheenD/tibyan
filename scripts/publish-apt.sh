@@ -149,6 +149,7 @@ _rsync linux/apt/Dockerfile "$USER_@$HOST:$REMOTE_DIR/"
 _rsync --delete linux/apt/conf/ "$USER_@$HOST:$REMOTE_DIR/conf/"
 _rsync linux/apt/setup.sh linux/apt/index.html linux/apt/tibyan.gpg linux/apt/tibyan.asc \
   "$USER_@$HOST:$REMOTE_DIR/static/"
+_rsync --delete linux/apt/screens/ "$USER_@$HOST:$REMOTE_DIR/static/screens/"
 
 echo "▶ Server downloads $DEBS, backs up the repository, builds the image"
 _ssh REMOTE_DIR="$REMOTE_DIR" DEBS="'$DEBS'" TAG="$TAG" REPO="$REPO" IMAGE="$IMAGE" bash -s <<'REMOTE'
@@ -186,6 +187,7 @@ cd "$REMOTE_DIR"
 rsync -a www/pool/ "$WEB/pool/"
 rsync -a --delay-updates --delete www/dists/ "$WEB/dists/"
 cp -f static/setup.sh static/index.html static/tibyan.gpg static/tibyan.asc "$WEB/"
+rsync -a --delete static/screens/ "$WEB/screens/"
 chown -R "$OWNER" "$WEB"
 find "$WEB" -type d -exec chmod 755 {} +; find "$WEB" -type f -exec chmod 644 {} +
 for DEB in $DEBS; do rm -f "incoming/$DEB"; done

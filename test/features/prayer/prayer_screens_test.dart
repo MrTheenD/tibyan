@@ -464,7 +464,7 @@ void main() {
     expect(find.byKey(const ValueKey('adhan-photo-dua')), findsOneWidget);
     play(const Duration(seconds: 130));
     await tester.pump();
-    expect(voice(), 'بصوت الشيخ المنشاوي');
+    expect(voice(), 'بصوت الشيخ محمد صديق المنشاوي');
     expect(find.text('الصلاة والسلام على رسول الله'), findsOneWidget);
     expect(find.byKey(const ValueKey('adhan-photo-dua')), findsNothing);
     expect(find.byKey(const ValueKey('adhan-photo-minshawi')), findsOneWidget);
@@ -492,7 +492,7 @@ void main() {
         '/data/user/0/files/adhan-downloads/extras/salawat_minshawi.m4a';
     await tester.pump();
     expect(find.text('الصلاة والسلام على رسول الله'), findsOneWidget);
-    expect(find.text('بصوت الشيخ المنشاوي'), findsOneWidget);
+    expect(find.text('بصوت الشيخ محمد صديق المنشاوي'), findsOneWidget);
     expect(find.byKey(const ValueKey('adhan-photo-dua')), findsNothing);
   });
 

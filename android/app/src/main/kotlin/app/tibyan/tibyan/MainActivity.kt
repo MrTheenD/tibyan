@@ -193,23 +193,14 @@ class MainActivity : AudioServiceActivity() {
 
     // «المسبحة»: while it asks, the volume buttons count and the volume
     // stays as it is.
-    // While the adhan sounds, the volume keys change the alarm stream it
-    // plays on (also over the lock screen), before anything else.
+    // While the adhan (or the dua, the salawat) plays, a volume key toggles
+    // mute, before anything else. The same key over the lock screen is
+    // handled by the adhan's media session.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val dir = AlarmVolume.keyDirection(event.keyCode)
         if (dir != 0 && AdhanService.playing) {
-            volumeControlStream = AudioManager.STREAM_ALARM
-            if (event.action == KeyEvent.ACTION_DOWN) {
-                val am = getSystemService(AUDIO_SERVICE) as AudioManager
-                try {
-                    am.adjustStreamVolume(
-                        AudioManager.STREAM_ALARM,
-                        if (dir > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
-                        AudioManager.FLAG_SHOW_UI,
-                    )
-                } catch (_: SecurityException) {
-                    // Do-Not-Disturb owns the alarm stream.
-                }
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                AdhanService.toggleMuteFromKey()
             }
             return true
         }

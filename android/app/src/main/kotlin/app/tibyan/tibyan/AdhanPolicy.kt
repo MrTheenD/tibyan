@@ -32,7 +32,7 @@ object AdhanPolicy {
     }
 
     fun withoutPlayedSalawat(files: List<String>, cueHandled: Boolean): List<String> =
-        if (cueHandled) files.filterNot { it.substringAfterLast('/') == "salawat_minshawi.m4a" }
+        if (cueHandled) files.filterNot { AdhanParts.isSalawat(it) }
         else files
 
     /** «عندما يكون الهاتف قيد الاستخدام»: the setting's values. */

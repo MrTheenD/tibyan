@@ -255,10 +255,26 @@ class AdhanLibraryRow extends ConsumerWidget {
     this.previewing = false,
     this.waiting = false,
     this.onPreview,
+    this.slug,
+    this.selected,
+    this.onSelect,
+    this.playButton,
   });
 
   final Muezzin muezzin;
   final bool previewing;
+
+  /// The download's slug when it is not the muezzin's (Minshawi's
+  /// salawat, the adhkar library).
+  final String? slug;
+
+  /// Whether this row is the choice, and choosing it; null: the adhan's
+  /// muezzin.
+  final bool? selected;
+  final Future<void> Function()? onSelect;
+
+  /// Replaces the preview button (a row that plays another file).
+  final Widget? playButton;
 
   /// Play was pressed before the recordings were on the device: the
   /// button shows the download's progress and cancels it.
@@ -273,8 +289,9 @@ class AdhanLibraryRow extends ConsumerWidget {
     final digits = NumberFormatter(Localizations.localeOf(context));
     final adhan = ref.watch(adhanDownloadsProvider);
     final settings = ref.watch(prayerSettingsProvider);
-    final selected = settings.muezzin == muezzin.slug;
-    final state = adhan.stateOf(muezzin.slug);
+    final id = slug ?? muezzin.slug;
+    final selected = this.selected ?? settings.muezzin == muezzin.slug;
+    final state = adhan.stateOf(id);
     final name = muezzin.name(arabic);
     final label = name;
     String mb(int b) => digits.decimal((b / 1e6).toStringAsFixed(1));
@@ -287,31 +304,31 @@ class AdhanLibraryRow extends ConsumerWidget {
       AdhanPhase.failed => l.adhanFailedState,
       AdhanPhase.idle => l.adhanNotDownloaded,
     };
-    Future<void> download() => adhan.download(muezzin.slug, label: name);
+    Future<void> download() => adhan.download(id, label: name);
     Future<void> delete() async {
       final ok = await confirmDeleteDownload(
         context,
         name: name,
         bytes: state.bytes,
       );
-      if (ok) await adhan.delete(muezzin.slug);
+      if (ok) await adhan.delete(id);
     }
 
     final Widget action = switch (state.phase) {
       AdhanPhase.installed => IconButton(
-        key: ValueKey('adhan-delete-${muezzin.slug}'),
+        key: ValueKey('adhan-delete-$id'),
         tooltip: l.adhanDelete(name),
         onPressed: delete,
         icon: const Icon(Icons.delete_outline),
       ),
       AdhanPhase.downloading => IconButton(
         tooltip: l.pause,
-        onPressed: () => adhan.pause(muezzin.slug),
+        onPressed: () => adhan.pause(id),
         icon: const Icon(Icons.pause),
       ),
       AdhanPhase.paused => IconButton(
         tooltip: l.downloadResume,
-        onPressed: () => adhan.resume(muezzin.slug),
+        onPressed: () => adhan.resume(id),
         icon: const Icon(Icons.play_arrow),
       ),
       AdhanPhase.failed => IconButton(
@@ -320,7 +337,7 @@ class AdhanLibraryRow extends ConsumerWidget {
         icon: const Icon(Icons.refresh),
       ),
       AdhanPhase.idle => IconButton(
-        key: ValueKey('adhan-download-${muezzin.slug}'),
+        key: ValueKey('adhan-download-$id'),
         tooltip: l.adhanDownload(name),
         onPressed: download,
         icon: const Icon(Icons.download),
@@ -333,32 +350,34 @@ class AdhanLibraryRow extends ConsumerWidget {
         padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 4, 8),
         child: Row(
           children: [
-            IconButton(
-              key: ValueKey('adhan-play-${muezzin.slug}'),
-              tooltip: waiting
-                  ? l.downloadCancelItem(name)
-                  : l.adhanPreview(name),
-              onPressed: onPreview,
-              icon: waiting
-                  ? Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox.square(
-                          dimension: 28,
-                          child: CircularProgressIndicator(
-                            value:
-                                state.phase == AdhanPhase.downloading &&
-                                    state.progress > 0
-                                ? state.progress
-                                : null,
-                            strokeWidth: 2.5,
+            ?playButton,
+            if (playButton == null)
+              IconButton(
+                key: ValueKey('adhan-play-${muezzin.slug}'),
+                tooltip: waiting
+                    ? l.downloadCancelItem(name)
+                    : l.adhanPreview(name),
+                onPressed: onPreview,
+                icon: waiting
+                    ? Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox.square(
+                            dimension: 28,
+                            child: CircularProgressIndicator(
+                              value:
+                                  state.phase == AdhanPhase.downloading &&
+                                      state.progress > 0
+                                  ? state.progress
+                                  : null,
+                              strokeWidth: 2.5,
+                            ),
                           ),
-                        ),
-                        const Icon(Icons.close, size: 16),
-                      ],
-                    )
-                  : Icon(previewing ? Icons.stop : Icons.play_arrow),
-            ),
+                          const Icon(Icons.close, size: 16),
+                        ],
+                      )
+                    : Icon(previewing ? Icons.stop : Icons.play_arrow),
+              ),
             MuezzinAvatar(muezzin: muezzin),
             const SizedBox(width: 10),
             Expanded(
@@ -405,13 +424,17 @@ class AdhanLibraryRow extends ConsumerWidget {
               )
             else
               TextButton(
-                key: ValueKey('adhan-select-${muezzin.slug}'),
+                key: ValueKey('adhan-select-$id'),
                 style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                 onPressed: () async {
-                  await ref
-                      .read(prayerSettingsProvider.notifier)
-                      .update((s) => s.copyWith(muezzin: muezzin.slug));
-                  if (!adhan.isInstalled(muezzin.slug)) await download();
+                  if (onSelect != null) {
+                    await onSelect!();
+                  } else {
+                    await ref
+                        .read(prayerSettingsProvider.notifier)
+                        .update((s) => s.copyWith(muezzin: muezzin.slug));
+                  }
+                  if (!adhan.isInstalled(id)) await download();
                 },
                 child: Text(l.adhanSelect),
               ),

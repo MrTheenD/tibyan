@@ -188,6 +188,12 @@ class _MushafPageZoomState extends State<MushafPageZoom> {
                     onPanUpdate: _zoomed
                         ? (details) => _pan(details.delta, size)
                         : null,
+                    // Double tap anywhere while zoomed: back to the fit-width
+                    // page at once. Only while zoomed, so a verse tap at 1x
+                    // is not delayed by the double-tap timeout.
+                    onDoubleTap: _zoomed
+                        ? () => _transform(1, Offset.zero, Offset.zero, size)
+                        : null,
                     child: ClipRect(
                       child: Transform.translate(
                         offset: _bounded(_offset, _scale, size),

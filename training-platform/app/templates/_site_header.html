@@ -28,9 +28,15 @@
         <button class="x-menu-close" type="button" aria-label="{{ 'أغلق القائمة' if ar else 'Close menu' }}" autofocus>×</button>
       </div>
       <nav class="x-menu-links" aria-labelledby="site-drawer-title">
+        <a href="{{ pfx }}/"{% if request.scope.path in ('/', '/en', '/en/') %} aria-current="page"{% endif %}>{{ 'الرئيسية' if ar else 'Home' }}</a>
         {{ nav_links() }}
       </nav>
     </dialog>
   </div>
 </header>
+{# the ring fills with how much of the page has been read #}
+<button class="x-totop" type="button" data-totop aria-label="{{ 'العودة إلى أعلى الصفحة' if ar else 'Back to top' }}" hidden>
+  <svg class="x-totop-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><circle cx="24" cy="24" r="22" pathLength="100" data-totop-fill/></svg>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+</button>
 <script src="/static/site-nav.js?v={{ asset_v }}" defer></script>

@@ -431,7 +431,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                       hits.length,
                                       digits(hits.length),
                                     ),
-                              style: TextStyle(color: t.muted),
+                              // The ink, not the muted tone: the count must
+                              // reach WCAG 4.5:1 in every interface style.
+                              style: TextStyle(color: t.ink),
                             ),
                           ),
                         ),

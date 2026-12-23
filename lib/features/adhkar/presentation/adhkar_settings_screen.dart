@@ -8,14 +8,12 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/look_kit.dart';
 import '../../../core/ui/responsive.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../core/ui/confirm_delete_download.dart';
 import '../../khatma/khatma_providers.dart' show reminderSchedulerProvider;
 import '../../mushaf/presentation/widgets/illuminated_frame.dart'
     show NumberFormatter;
-import '../../prayer/data/adhan_catalog.dart';
 import '../../prayer/data/adhan_downloads.dart';
-import '../../prayer/presentation/adhan_library_screen.dart';
-import '../../prayer/presentation/adhan_preview_button.dart';
+import '../../prayer/presentation/salawat_reciter_tile.dart';
+import '../../prayer/prayer_providers.dart';
 import '../adhkar_providers.dart';
 import '../domain/adhkar_settings.dart';
 
@@ -128,10 +126,14 @@ class AdhkarSettingsScreen extends ConsumerWidget {
             ),
           )
         else
-          ListenableBuilder(
-            listenable: adhan.changes,
-            builder: (context, _) {
-              final st = adhan.stateOf(salawatSlug);
+          // Only the reciter's row follows the downloads (its own
+          // listener): the card is not rebuilt on every progress tick.
+          Builder(
+            builder: (context) {
+              final reciter = ref.watch(
+                prayerSettingsProvider.select((x) => x.salawatReciter),
+              );
+              final name = salawatReciterName(l, reciter, l.localeName == 'ar');
               return Card(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -143,30 +145,13 @@ class AdhkarSettingsScreen extends ConsumerWidget {
                       value: s.salawatOn,
                       onChanged: (v) async {
                         if (v && !await _permit(ref)) return;
-                        if (v && !adhan.isInstalled(salawatSlug)) {
-                          await adhan.download(
-                            salawatSlug,
-                            label: l.salawatAudioName,
-                          );
+                        if (v && !adhan.isInstalled(reciter)) {
+                          await adhan.download(reciter, label: name);
                         }
                         await ctrl.update((x) => x.copyWith(salawatOn: v));
                       },
                     ),
-                    _AudioRow(
-                      state: st,
-                      onDelete: () async {
-                        final ok = await confirmDeleteDownload(
-                          context,
-                          name: l.salawatAudioName,
-                          bytes: st.bytes,
-                        );
-                        if (ok) await adhan.delete(salawatSlug);
-                      },
-                      onDownload: () => adhan.download(
-                        salawatSlug,
-                        label: l.salawatAudioName,
-                      ),
-                    ),
+                    const SalawatReciterTile(),
                     if (s.salawatOn) ...[
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -303,72 +288,6 @@ class AdhkarSettingsScreen extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _AudioRow extends StatelessWidget {
-  const _AudioRow({
-    required this.state,
-    required this.onDelete,
-    required this.onDownload,
-  });
-
-  final AdhanState state;
-  final VoidCallback onDelete;
-  final VoidCallback onDownload;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final digits = NumberFormatter(Locale(l.localeName));
-    final (status, action) = switch (state.phase) {
-      AdhanPhase.installed => (
-        l.adhanDownloaded,
-        IconButton(
-          key: const ValueKey('salawat-delete'),
-          tooltip: l.adhanDelete(l.salawatAudioName),
-          onPressed: onDelete,
-          icon: const Icon(Icons.delete_outline),
-        ),
-      ),
-      AdhanPhase.downloading || AdhanPhase.paused => (
-        l.adhanDownloading('${digits((state.progress * 100).round())}٪'),
-        null,
-      ),
-      AdhanPhase.failed => (
-        l.adhanFailedState,
-        IconButton(
-          tooltip: l.downloadRetry,
-          onPressed: onDownload,
-          icon: const Icon(Icons.refresh),
-        ),
-      ),
-      AdhanPhase.idle => (
-        l.adhanNotDownloaded,
-        IconButton(
-          key: const ValueKey('salawat-download'),
-          tooltip: l.adhanDownload(l.salawatAudioName),
-          onPressed: onDownload,
-          icon: const Icon(Icons.download),
-        ),
-      ),
-    };
-    final Widget? play = state.phase == AdhanPhase.installed
-        ? AdhanPreviewButton(
-            key: const ValueKey('salawat-play'),
-            slug: salawatSlug,
-            name: l.salawatAudioName,
-          )
-        : null;
-    return ListTile(
-      minTileHeight: 56,
-      leading: MuezzinAvatar(muezzin: muezzinOf('minshawi'), size: 40),
-      title: Text(l.salawatAudioName),
-      subtitle: Text('$status · ${l.adhanLicense(adhanLicense)}'),
-      trailing: play == null
-          ? action
-          : Row(mainAxisSize: MainAxisSize.min, children: [play, ?action]),
     );
   }
 }

@@ -18,6 +18,8 @@ final adhanPreviewing = ValueNotifier<String?>(null);
 String adhanPreviewFileOf(String slug) => switch (slug) {
   duaSlug => 'dua_shaarawy.m4a',
   salawatSlug => 'salawat_minshawi.m4a',
+  // A library reciter's preview: its clip, the same one the salawat plays.
+  _ when isDhikrSlug(slug) => salawatFileName(slug),
   _ => 'full.m4a',
 };
 

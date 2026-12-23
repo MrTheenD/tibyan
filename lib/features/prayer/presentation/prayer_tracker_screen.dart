@@ -14,7 +14,8 @@ import '../data/prayer_log_repository.dart';
 import '../domain/prayer_calc.dart';
 import '../domain/prayer_settings.dart';
 import '../prayer_providers.dart';
-import '../services/prayer_alarms.dart' show prayerName;
+import '../services/prayer_alarms.dart'
+    show adhanPrayerName, isFridayAt, prayerName;
 import 'prayer_times_screen.dart' show prayerTimesLocation;
 
 const prayerTrackerLocation = '$prayerTimesLocation/tracker';
@@ -89,7 +90,9 @@ Future<void> showPrayedSheet(
             child: Semantics(
               header: true,
               child: Text(
-                l.prayedAsk(prayerName(l, prayer)),
+                l.prayedAsk(
+                  adhanPrayerName(l, prayer, friday: isFridayAt(day, null)),
+                ),
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -238,6 +241,7 @@ class _PrayerTrackerScreenState extends ConsumerState<PrayerTrackerScreen> {
                                 for (final p in obligatoryPrayers) ...[
                                   _DayRow(
                                     prayer: p,
+                                    friday: _day.weekday == DateTime.friday,
                                     how: marks[p],
                                     onTap: () async {
                                       await showPrayedSheet(
@@ -347,9 +351,17 @@ class _PrayerTrackerScreenState extends ConsumerState<PrayerTrackerScreen> {
 }
 
 class _DayRow extends StatelessWidget {
-  const _DayRow({required this.prayer, required this.how, required this.onTap});
+  const _DayRow({
+    required this.prayer,
+    required this.how,
+    required this.onTap,
+    this.friday = false,
+  });
 
   final PrayerKind prayer;
+
+  /// The noon row on a Friday reads «الجمعة».
+  final bool friday;
   final PrayedHow? how;
   final VoidCallback onTap;
 
@@ -361,7 +373,7 @@ class _DayRow extends StatelessWidget {
     return ListTile(
       key: ValueKey('tracker-row-${prayer.name}'),
       minTileHeight: 56,
-      title: Text(prayerName(l, prayer)),
+      title: Text(adhanPrayerName(l, prayer, friday: friday)),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

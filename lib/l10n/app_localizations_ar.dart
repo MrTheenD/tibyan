@@ -5586,6 +5586,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prayerDhuhr => 'الظهر';
 
   @override
+  String get prayerJumuah => 'الجمعة';
+
+  @override
   String get prayerAsr => 'العصر';
 
   @override
@@ -5917,7 +5920,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get salawatAdhanNote =>
-      'تسجيل الشيخ محمد صديق المنشاوي، ولا يتأخر الأذان عن وقته أبدًا';
+      'التسجيل الذي تختاره من المكتبة، ولا يتأخر الأذان عن وقته أبدًا';
 
   @override
   String get salawatBeforeAdhan => 'قبل الأذان';
@@ -6035,6 +6038,14 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get adhanLibraryIntro =>
       'اختر المؤذن، واستمع للمعاينة قبل التحميل. يُحمَّل كل أذان مرة واحدة ويعمل بعدها دون اتصال.';
+
+  @override
+  String get adhkarLibraryIntro =>
+      'اختر الشيخ الذي تسمع منه الصلاة على النبي مع الأذان وفي التذكير، واستمع للمعاينة قبل التحميل.';
+
+  @override
+  String get salawatTestMissing =>
+      'لم تُحمَّل الصلاة على النبي بعد، ويجري تحميلها الآن؛ يعمل هذا الاختبار بدونها.';
 
   @override
   String adhanLicense(String license) {
@@ -6545,17 +6556,29 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get salawatTitle => 'تذكير «الصلاة على النبي»';
+  String get salawatTitle => 'تكرار «الصلاة على النبي»';
 
   @override
   String get salawatNote =>
-      'يشغّل تسجيل الشيخ محمد صديق المنشاوي على فترات تختارها';
+      'يشغّل الصلاة على النبي بالمقرئ الذي تختاره، على الفترات التي تحددها';
 
   @override
   String get salawatAudioName => 'الصلاة على النبي — محمد صديق المنشاوي';
 
   @override
+  String get salawatPlay => 'تشغيل الصلاة على النبي';
+
+  @override
   String get salawatNoticeTitle => 'الصلاة على النبي';
+
+  @override
+  String get salawatReciterTitle => 'مقرئ الصلاة على النبي';
+
+  @override
+  String get salawatReciterNote => 'يُستخدم مع الأذان وتذكير الصلاة على النبي';
+
+  @override
+  String get adhkarLibrarySection => 'أذكار وإبتهالات';
 
   @override
   String get salawatEvery => 'التكرار كل';

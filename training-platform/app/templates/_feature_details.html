@@ -207,6 +207,15 @@
         <p>{{ 'أقسام أوضح في الرئيسية، وشريط جانبي على الأجهزة اللوحية والحاسوب.' if ar else 'Clearer sections on the home screen, and a sidebar on tablets and desktop.' }}</p>
       </article>
       <article class="feature-detail">
+        {% set feature_title = 'اقتراحات تتعلّم من استخدامك' if ar else 'Suggestions that learn from you' %}
+        <div class="feature-detail-media">
+          <a data-screenshot href="/static/screens/suggestions.webp?v={{ asset_v }}" aria-label="{{ feature_title }}">{% include "_screenshot_zoom_icon.html" %}<img src="/static/screens/suggestions.webp?v={{ asset_v }}" width="540" height="1200" alt="{{ feature_title }}" loading="lazy" decoding="async"></a>
+          <a data-screenshot href="/static/screens/suggestion-kinds.webp?v={{ asset_v }}" aria-label="{{ 'أنواع الاقتراحات' if ar else 'Kinds of suggestions' }}">{% include "_screenshot_zoom_icon.html" %}<img src="/static/screens/suggestion-kinds.webp?v={{ asset_v }}" width="540" height="1200" alt="{{ 'أنواع الاقتراحات' if ar else 'Kinds of suggestions' }}" loading="lazy" decoding="async"></a>
+        </div>
+        <h3>{{ feature_title }}</h3>
+        <p>{{ 'وردك ومراجعتك والآيات التي تختلط عليك، يقترحها تبيان في وقتها ويذكر لك سبب كل اقتراح. كل ذلك محسوب على جهازك، وتختار الأنواع التي تريدها أو تمسح ما تعلّمه.' if ar else 'Your wird, your reviews and the verses you mix up, suggested when they matter, each with its reason. It is all worked out on your device; choose the kinds you want, or clear what it learned.' }}</p>
+      </article>
+      <article class="feature-detail">
         {% set feature_title = 'أشكال الواجهة' if ar else 'Interface looks' %}
         <div class="feature-detail-media">
           <a data-screenshot href="/static/screens/home-makhtuta.webp?v={{ asset_v }}" aria-label="{{ feature_title }}">{% include "_screenshot_zoom_icon.html" %}<img src="/static/screens/home-makhtuta.webp?v={{ asset_v }}" width="540" height="1200" alt="{{ feature_title }}" loading="lazy" decoding="async"></a>

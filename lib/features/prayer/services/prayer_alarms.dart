@@ -31,6 +31,31 @@ String prayerName(AppLocalizations l, PrayerKind p) => switch (p) {
   PrayerKind.isha => l.prayerIsha,
 };
 
+/// The name the adhan gets: on Friday the noon adhan is the Jumu'ah adhan
+/// («أذان الجمعة»). Every other time keeps [prayerName].
+String adhanPrayerName(
+  AppLocalizations l,
+  PrayerKind p, {
+  required bool friday,
+}) => p == PrayerKind.dhuhr && friday ? l.prayerJumuah : prayerName(l, p);
+
+/// A prayer's name on its own day and time: the noon time on Friday is
+/// «الجمعة»; every other is [prayerName].
+String dayPrayerName(
+  AppLocalizations l,
+  PrayerKind p,
+  DateTime at,
+  PrayerPlace? place,
+) => adhanPrayerName(l, p, friday: isFridayAt(at, place));
+
+/// Whether [at] is a Friday at the place (this device's day when no place).
+bool isFridayAt(DateTime at, PrayerPlace? place) {
+  final day = place == null
+      ? at.toLocal()
+      : tz.TZDateTime.from(at.toUtc(), locationOf(place));
+  return day.weekday == DateTime.friday;
+}
+
 /// A time of day at the place, in the interface language («٤:٥٩ م»).
 String formatPrayerTime(AppLocalizations l, DateTime at, PrayerPlace place) {
   final local = tz.TZDateTime.from(at.toUtc(), locationOf(place));
@@ -55,6 +80,11 @@ String alertPayload(PlannedAlert a) => a.kind == AlertKind.atTime
   final city = place.label(l.localeName == 'ar');
   final time = formatPrayerTime(l, a.prayerAt, place);
   final name = prayerName(l, a.prayer);
+  final adhan = adhanPrayerName(
+    l,
+    a.prayer,
+    friday: isFridayAt(a.prayerAt, place),
+  );
   final n = NumberFormatter(Locale(l.localeName))(a.minutes);
   return switch (a.kind) {
     AlertKind.atTime when a.ramadan => (
@@ -64,9 +94,9 @@ String alertPayload(PlannedAlert a) => a.kind == AlertKind.atTime
     AlertKind.atTime
         when a.prayer == PrayerKind.shuruq || a.prayer == PrayerKind.duha =>
       (title: l.prayerTimeOf(name), body: '$city · $time'),
-    AlertKind.atTime => (title: l.prayerAdhanNow(name), body: '$city · $time'),
+    AlertKind.atTime => (title: l.prayerAdhanNow(adhan), body: '$city · $time'),
     AlertKind.before => (
-      title: l.prayerBefore(a.minutes, n, name),
+      title: l.prayerBefore(a.minutes, n, adhan),
       body: '$city · $time',
     ),
     AlertKind.suhoor => (
@@ -165,7 +195,7 @@ class PrayerAlarms {
     final main = await adhan.fileOf(slug, whole ? 'full.m4a' : 'short.m4a');
     if (!await main.exists()) return const [];
     final dua = await adhan.fileOf(duaSlug, 'dua_shaarawy.m4a');
-    final salawat = salawatAfter ? await salawatFile() : null;
+    final salawat = salawatAfter ? await salawatFile(s.salawatReciter) : null;
     return afterAdhanQueue(
       main.path,
       salawat: salawat,
@@ -176,16 +206,16 @@ class PrayerAlarms {
     );
   }
 
-  /// Minshawi's salawat on the device, or null.
-  Future<String?> salawatFile() async {
-    if (!adhan.isInstalled(salawatSlug)) return null;
-    final f = await adhan.fileOf(salawatSlug, 'salawat_minshawi.m4a');
+  /// The chosen reciter's salawat on the device, or null.
+  Future<String?> salawatFile(String reciter) async {
+    if (!adhan.isInstalled(reciter)) return null;
+    final f = await adhan.fileOf(reciter, salawatFileName(reciter));
     return await f.exists() ? f.path : null;
   }
 
   /// The salawat's length (read once per file), for «before the adhan».
-  Future<Duration?> salawatLength() async {
-    final path = await salawatFile();
+  Future<Duration?> salawatLength(String reciter) async {
+    final path = await salawatFile(reciter);
     if (path == null) return null;
     if (_lengthOf?.$1 == path) return _lengthOf!.$2;
     final d = await m4aDuration(File(path));
@@ -320,7 +350,7 @@ class PrayerAlarms {
     // adhan starts; an adhan with no time left for it gets it after.
     final length = s.salawatAdhan == SalawatPlacement.off
         ? null
-        : await salawatLength();
+        : await salawatLength(s.salawatReciter);
     final cues = length == null
         ? const <SalawatCue>[]
         : planSalawatBefore(plan, s, length, when);
@@ -416,7 +446,7 @@ class PrayerAlarms {
         // One alert the system refused: the others still go.
       }
     }
-    final salawat = await salawatFile();
+    final salawat = await salawatFile(s.salawatReciter);
     if (salawat != null && cues.isNotEmpty) {
       await _salawatCues(cues, s, l, salawat, fln, exact, natives);
     }
@@ -453,7 +483,7 @@ class PrayerAlarms {
             payload: 'tibyan://prayer',
             volume: s.forPrayer(c.prayer).adhanVolume,
             stopLabel: l.adhanStop,
-            playLabel: l.adhanPlay,
+            playLabel: l.salawatPlay,
             inUse: s.inUse.name,
             quiet: true,
             salawatCueFor: c.adhanAt,
@@ -462,7 +492,7 @@ class PrayerAlarms {
       } else if (Platform.isIOS &&
           fln != null &&
           c.id < salawatAdhanIdBase + salawatAdhanAppleMax) {
-        final sound = await _salawatAppleSound();
+        final sound = await _salawatAppleSound(s.salawatReciter);
         final darwin = DarwinNotificationDetails(
           sound: sound,
           // The in-app cue plays while iOS is in the foreground.
@@ -485,19 +515,16 @@ class PrayerAlarms {
 
   /// iOS: the salawat's PCM cut where a notification can play it (the one
   /// the salawat reminder uses).
-  Future<String?> _salawatAppleSound() async {
+  Future<String?> _salawatAppleSound(String reciter) async {
     try {
       const name = 'tibyan_salawat.caf';
       final lib = await getLibraryDirectory();
       final dir = Directory(p.join(lib.path, 'Sounds'));
       await dir.create(recursive: true);
       final target = File(p.join(dir.path, name));
-      if (!await target.exists()) {
-        await (await adhan.fileOf(
-          salawatSlug,
-          'salawat_minshawi.caf',
-        )).copy(target.path);
-      }
+      // The chosen reciter's cut replaces an older one.
+      final source = await adhan.fileOf(reciter, salawatAppleFileName(reciter));
+      if (await source.exists()) await source.copy(target.path);
       return name;
     } catch (_) {
       return null;
@@ -534,7 +561,7 @@ class PrayerAlarms {
     final placement = prayer == null ? s.salawatAdhan : s.salawatFor(prayer);
     final salawat = placement == SalawatPlacement.off
         ? null
-        : await salawatFile();
+        : await salawatFile(s.salawatReciter);
     final files = [
       if (salawat != null && placement == SalawatPlacement.before) salawat,
       ...await adhanFiles(
@@ -638,5 +665,9 @@ class PrayerAlarms {
 /// player resolved).
 Future<List<AdhanPart>> adhanPartsOf(List<String> files, String slug) async => [
   for (final f in files)
-    (kind: adhanPartKindOf(f), slug: slug, length: await m4aDuration(File(f))),
+    (
+      kind: adhanPartKindOf(f),
+      slug: adhanSlugOfFile(f) ?? slug,
+      length: await m4aDuration(File(f)),
+    ),
 ];

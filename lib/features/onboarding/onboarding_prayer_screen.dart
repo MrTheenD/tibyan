@@ -8,7 +8,7 @@ import '../prayer/domain/prayer_calc.dart';
 import '../prayer/presentation/prayer_enable.dart';
 import '../prayer/prayer_providers.dart';
 import '../prayer/services/prayer_alarms.dart'
-    show formatPrayerTime, prayerName;
+    show dayPrayerName, formatPrayerTime;
 import 'onboarding_frame.dart';
 
 /// First launch, the step before the recitation model: prayer times. The
@@ -100,7 +100,7 @@ class OnboardingPrayerScreen extends ConsumerWidget {
                         ? null
                         : Text(
                             '${l.nextPrayerLabel}: '
-                            '${prayerName(l, upcoming.prayer)} · '
+                            '${dayPrayerName(l, upcoming.prayer, upcoming.at, place)} · '
                             // The time and its «ص/م» stay together.
                             '${l.nextPrayerAdhanAt(formatPrayerTime(l, upcoming.at, place).replaceAll(' ', ' '))}',
                             style: TextStyle(color: look.sub),

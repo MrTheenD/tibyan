@@ -5,10 +5,13 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/settings/settings_controller.dart';
 import 'package:tibyan/core/theme/app_theme.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
+import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/mushaf/presentation/about_mushaf_screen.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/illuminated_frame.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/page_interaction.dart';
 import 'package:tibyan/features/tasmee/data/model_auto_updater.dart';
@@ -18,6 +21,7 @@ import 'package:tibyan/features/tasmee/data/tasmee_settings.dart';
 import 'package:tibyan/features/tasmee/data/tasmee_words_repository.dart';
 import 'package:tibyan/features/tasmee/data/tilawa_model_manager.dart';
 import 'package:tibyan/features/tasmee/domain/alignment_engine.dart';
+import 'package:tibyan/features/tasmee/domain/expected_words.dart';
 import 'package:tibyan/features/tasmee/domain/recitation_range.dart';
 import 'package:tibyan/features/tasmee/domain/tasmee_session_request.dart';
 import 'package:tibyan/features/tasmee/presentation/tasmee_page.dart';
@@ -65,6 +69,7 @@ void main() {
     String lang = 'ar',
     bool elderly = false,
     ThemeModeId mode = ThemeModeId.light,
+    List overrides = const [],
   }) async {
     final fake = backend ?? FakeBackend();
     final container = await tasmeeContainer(
@@ -74,7 +79,7 @@ void main() {
       // default now and hides its model UI, so pin Sherpa unless a test
       // asks for the default engine explicitly.
       prefs: {TilawaModelManager.kEnginePref: 'sherpa', ...prefs},
-      overrides: [tasmeeBackendProvider.overrideWithValue(fake)],
+      overrides: [tasmeeBackendProvider.overrideWithValue(fake), ...overrides],
     );
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -140,6 +145,7 @@ void main() {
     Size size = const Size(400, 860),
     String lang = 'ar',
     bool elderly = false,
+    List overrides = const [],
   }) async {
     final r = await request(tester, mode: mode, onError: onError);
     final out = await pumpScreen(
@@ -150,6 +156,7 @@ void main() {
       size: size,
       lang: lang,
       elderly: elderly,
+      overrides: overrides,
     );
     unawaited(out.$3.push('/tasmee/session', extra: r));
     await settle(tester, rounds: 8);
@@ -526,6 +533,137 @@ void main() {
       expect(router.state.uri.path, '/');
     });
 
+    // The session's words are mapped to the 1441 pages, so its page art,
+    // word boxes and frame must come from that edition whatever edition
+    // is chosen for reading. With the classic (1405) edition installed
+    // and chosen, the page used to stay blank forever: the art load
+    // looked for an SVG in the classic PNG pack, and nothing unpeeked.
+    for (final edition in MushafEdition.values) {
+      testWidgets(
+        'unpeek works with the ${edition.name} edition chosen for reading',
+        (tester) async {
+          final (container, b, _) = await pumpSession(
+            tester,
+            prefs: {...seen, 'settings.edition': edition.name},
+            overrides: [
+              installedEditionsProvider.overrideWithValue(
+                MushafEdition.values.toSet(),
+              ),
+            ],
+          );
+          // The reading edition is untouched; only the session page is
+          // pinned to the edition its words are mapped to.
+          expect(container.read(editionProvider), edition);
+          expect(find.byType(MushafPage), findsOneWidget);
+          // The page art compiles and bakes asynchronously; give it
+          // time, then it must be there — on the classic edition it
+          // never arrived before the pin.
+          for (var i = 0; i < 40; i++) {
+            if (find
+                .bySemanticsLabel(RegExp('تُحمَّل الصفحة'))
+                .evaluate()
+                .isEmpty) {
+              break;
+            }
+            await settle(tester, rounds: 2);
+          }
+          expect(
+            find.bySemanticsLabel(RegExp('تُحمَّل الصفحة')),
+            findsNothing,
+            reason: 'the session page art loaded, not blank',
+          );
+          var interaction = tester
+              .widget<MushafPage>(find.byType(MushafPage))
+              .interaction;
+          expect(interaction.hidden, contains((surah: 112, ayah: 1)));
+
+          await tapMain(tester);
+          await say(tester, b, 'قل هو الله أحد');
+          final page = tester.widget<TasmeePage>(find.byType(TasmeePage));
+          expect(page.state.statusOf(0), WordStatus.correct);
+          interaction = tester
+              .widget<MushafPage>(find.byType(MushafPage))
+              .interaction;
+          expect(
+            interaction.hidden,
+            isNot(contains((surah: 112, ayah: 1))),
+            reason: 'the recited verse is unpeeked on the page',
+          );
+          expect(interaction.hidden, contains((surah: 112, ayah: 2)));
+        },
+      );
+    }
+
+    testWidgets('skipping ahead reveals nothing on the classic edition', (
+      tester,
+    ) async {
+      final (_, b, _) = await pumpSession(
+        tester,
+        prefs: {...seen, 'settings.edition': MushafEdition.madina1405.name},
+        overrides: [
+          installedEditionsProvider.overrideWithValue(
+            MushafEdition.values.toSet(),
+          ),
+        ],
+      );
+      await tapMain(tester);
+      // The third verse first: the two skipped verses stay covered.
+      await say(tester, b, 'لم يلد ولم يولد');
+      final page = tester.widget<TasmeePage>(find.byType(TasmeePage));
+      expect(page.state.statusOf(0), WordStatus.hidden);
+      final interaction = tester
+          .widget<MushafPage>(find.byType(MushafPage))
+          .interaction;
+      expect(interaction.hidden, contains((surah: 112, ayah: 1)));
+      expect(interaction.hidden, contains((surah: 112, ayah: 2)));
+    });
+
+    testWidgets('the frame names the session surah, not the page opener', (
+      tester,
+    ) async {
+      // Al-Insan 1-5 sit at the foot of page 578, which opens with
+      // Al-Qiyamah 75:20; a session on Al-Insan must not present as
+      // Al-Qiyamah.
+      final container = await tasmeeContainer(tester, data, prefs: seen);
+      await tester.pumpWidget(
+        tasmeeApp(
+          container,
+          Scaffold(
+            body: TasmeePage(
+              page: 578,
+              words: const [
+                ExpectedWord(
+                  index: 0,
+                  verseId: 5625,
+                  surah: 76,
+                  ayah: 1,
+                  word: 1,
+                  page: 578,
+                  display: 'هَلْ',
+                  matching: 'هل',
+                  isLastInVerse: false,
+                  opensSurah: true,
+                ),
+              ],
+              state: TasmeePageState(statusOf: (_) => WordStatus.hidden),
+            ),
+          ),
+          theme: tasmeeTheme(container),
+        ),
+      );
+      for (var i = 0; i < 40; i++) {
+        final f = tester.widget<IlluminatedFrame>(
+          find.byType(IlluminatedFrame),
+        );
+        if (f.info != null) break;
+        await settle(tester, rounds: 2);
+      }
+      final frame = tester.widget<IlluminatedFrame>(
+        find.byType(IlluminatedFrame),
+      );
+      expect(frame.info?.surahName, 'الانسان');
+    });
+
     testWidgets('stop to correct: the wrong word waits, or is skipped', (
       tester,
     ) async {
@@ -774,19 +912,18 @@ void main() {
     expect(container.read(tasmeeSettingsProvider).last, isNull);
   });
 
-  testWidgets(
-    'elderly theme: frameless page on the paper, covers the same colour',
-    (tester) async {
-      final (container, _, _) = await pumpSession(
-        tester,
-        elderly: true,
-        size: const Size(480, 900),
-      );
-      final t = tasmeeTheme(
-        container,
-        elderly: true,
-      ).extension<TibyanTokens>()!.colors;
-      expect(PageGround.of(tester.element(find.byType(MushafPage))), t.paper);
-    },
-  );
+  testWidgets('elderly theme: stock plain frame, covers the ground colour', (
+    tester,
+  ) async {
+    final (container, _, _) = await pumpSession(
+      tester,
+      elderly: true,
+      size: const Size(480, 900),
+    );
+    final t = tasmeeTheme(
+      container,
+      elderly: true,
+    ).extension<TibyanTokens>()!.colors;
+    expect(PageGround.of(tester.element(find.byType(MushafPage))), t.bg);
+  });
 }

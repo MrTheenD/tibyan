@@ -5525,6 +5525,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prayerDhuhr => 'Dhuhr';
 
   @override
+  String get prayerJumuah => 'Jumu\'ah';
+
+  @override
   String get prayerAsr => 'Asr';
 
   @override
@@ -5834,7 +5837,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get salawatAdhanNote =>
-      'Muhammad Siddiq al-Minshawi\'s recording. The adhan is never delayed.';
+      'The recording you choose from the library. The adhan is never delayed.';
 
   @override
   String get salawatBeforeAdhan => 'Before the adhan';
@@ -5954,6 +5957,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get adhanLibraryIntro =>
       'Choose a muezzin and listen before downloading. Each adhan downloads once and then works offline.';
+
+  @override
+  String get adhkarLibraryIntro =>
+      'Choose the sheikh whose salawat you hear with the adhan and in the reminder. Listen before downloading.';
+
+  @override
+  String get salawatTestMissing =>
+      'The salawat is not downloaded yet and is downloading now; this test runs without it.';
 
   @override
   String adhanLicense(String license) {
@@ -6465,18 +6476,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get salawatTitle => '«Salawat on the Prophet» reminder';
+  String get salawatTitle => 'Repeated «Salawat on the Prophet»';
 
   @override
   String get salawatNote =>
-      'Plays Sheikh Muhammad Siddiq al-Minshawi\'s recording at the intervals you choose';
+      'Plays Salawat on the Prophet in the reciter you choose, at the intervals you set';
 
   @override
   String get salawatAudioName =>
       'Salawat on the Prophet — Muhammad Siddiq al-Minshawi';
 
   @override
+  String get salawatPlay => 'Play the salawat';
+
+  @override
   String get salawatNoticeTitle => 'Salawat on the Prophet';
+
+  @override
+  String get salawatReciterTitle => 'Salawat reciter';
+
+  @override
+  String get salawatReciterNote =>
+      'Used with the adhan and the salawat reminder';
+
+  @override
+  String get adhkarLibrarySection => 'Adhkar and devotional recitations';
 
   @override
   String get salawatEvery => 'Repeat every';

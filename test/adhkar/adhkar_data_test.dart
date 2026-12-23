@@ -269,7 +269,8 @@ void main() {
       await settle(tester);
       expect(c.read(adhkarSettingsProvider).morningOn, isTrue);
       expect(find.byKey(const ValueKey('adhkar-morning-time')), findsOneWidget);
-      expect(find.byKey(const ValueKey('salawat-download')), findsOneWidget);
+      // The recording's row, as «المؤذن»: the reciter, opening the library.
+      expect(find.byKey(const ValueKey('salawat-reciter')), findsOneWidget);
     });
   });
 }
