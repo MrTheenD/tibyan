@@ -96,6 +96,8 @@ coverage/
 .vscode/*
 !.vscode/extensions.json
 .DS_Store
+# macOS metadata sidecars written on exFAT/external volumes
+._*
 Thumbs.db
 *.swp
 *.log

@@ -1,11 +1,9 @@
     <section class="features" aria-label="{{ 'مزايا تبيان' if ar else 'Tibyan features' }}">
-      {% if not download_summary %}
       <div class="feature">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg>
         <h2>{{ 'بدون إنترنت وبلا إعلانات' if ar else 'Offline, no ads' }}</h2>
         <p>{{ 'كل شيء على جهازك، ولا إعلانات إطلاقًا.' if ar else 'Everything stays on your device, with no ads at all.' }}</p>
       </div>
-      {% endif %}
       <div class="feature">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg>
         <h2>{{ 'التفسير بجوار الآية' if ar else 'Tafsir beside the verse' }}</h2>
@@ -102,11 +100,9 @@
         <h2>{{ 'المزامنة بين الأجهزة' if ar else 'Sync across devices' }}</h2>
         <p>{{ 'مزامنة اختيارية عبر iCloud على أجهزة Apple وGoogle Drive على Android.' if ar else 'Optional sync through iCloud on Apple devices and Google Drive on Android.' }}</p>
       </div>
-      {% if not download_summary %}
       <div class="feature">
         <img src="/static/screens/home-makhtuta.webp?v={{ asset_v }}" width="540" height="1200" loading="lazy" decoding="async" alt="{{ 'أشكال الواجهة' if ar else 'Interface looks' }}">
         <h2>{{ 'أشكال الواجهة' if ar else 'Interface looks' }}</h2>
         <p>{{ 'ثلاثة أشكال للواجهة: هندسي، ومخطوطة، وليلي ذهبي.' if ar else 'Three interface looks: Geometric, Manuscript and Golden Night.' }}</p>
       </div>
-      {% endif %}
     </section>

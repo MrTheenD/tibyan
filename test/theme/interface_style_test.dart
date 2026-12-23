@@ -96,7 +96,22 @@ void main() {
     expect(failures, isEmpty, reason: failures.join('\n'));
   });
 
-  test('«هندسي» is the default and the choice is kept', () async {
+  test('the selected tab reads on the page in every style', () {
+    final failures = <String>[];
+    for (final style in InterfaceStyle.values) {
+      for (final night in [false, true]) {
+        final l = UiLook.of(style, night: night);
+        final label = l.screens(ThemeData()).tabBarTheme.labelColor!;
+        final r = contrastRatio(label, l.bg);
+        if (r < 4.5) {
+          failures.add('$style night=$night: ${r.toStringAsFixed(2)}');
+        }
+      }
+    }
+    expect(failures, isEmpty, reason: failures.join('\n'));
+  });
+
+  test('«مخطوطة» is the default and the choice is kept', () async {
     SharedPreferences.setMockInitialValues({});
     final sp = await SharedPreferences.getInstance();
     final c = ProviderContainer(
@@ -106,11 +121,12 @@ void main() {
       ],
     );
     addTearDown(c.dispose);
-    expect(c.read(settingsProvider).interfaceStyle, InterfaceStyle.handasi);
+    expect(c.read(settingsProvider).interfaceStyle, InterfaceStyle.makhtuta);
+    // A choice other than the default is what gets kept.
     await c
         .read(settingsProvider.notifier)
-        .setInterfaceStyle(InterfaceStyle.makhtuta);
-    expect(sp.getString('settings.interfaceStyle'), 'makhtuta');
+        .setInterfaceStyle(InterfaceStyle.handasi);
+    expect(sp.getString('settings.interfaceStyle'), 'handasi');
     final again = ProviderContainer(
       overrides: [
         themeRegistryProvider.overrideWithValue(registry),
@@ -118,10 +134,7 @@ void main() {
       ],
     );
     addTearDown(again.dispose);
-    expect(
-      again.read(settingsProvider).interfaceStyle,
-      InterfaceStyle.makhtuta,
-    );
+    expect(again.read(settingsProvider).interfaceStyle, InterfaceStyle.handasi);
   });
 
   test('surah names: one KFGQPC glyph per surah, U+F100 to U+F171', () {
@@ -213,7 +226,7 @@ void main() {
     );
     expect(
       lookOf(tester, find.byType(SettingsSectionScreen)).style,
-      InterfaceStyle.handasi,
+      InterfaceStyle.makhtuta,
     );
     final layli = find.byKey(const ValueKey('interfaceStyle.layli'));
     expect(

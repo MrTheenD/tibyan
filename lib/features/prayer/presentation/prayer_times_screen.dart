@@ -327,7 +327,7 @@ class _NextCard extends StatelessWidget {
                 spacing: 12,
                 children: [
                   Text(
-                    prayerName(l, next.prayer),
+                    dayPrayerName(l, next.prayer, next.at, place),
                     style: TextStyle(
                       fontSize: 34,
                       color: t.goldText,
@@ -382,7 +382,7 @@ class _TimesList extends ConsumerWidget {
       final sound = obligatory
           ? settings.soundOf(p)
           : (settings.shuruqAlert ? AlertSound.tone : null);
-      final name = prayerName(l, p);
+      final name = dayPrayerName(l, p, day[p], place);
       final time = formatPrayerTime(l, day[p], place);
       // The same summary as «أذان كل صلاة» in the settings.
       final summary = obligatory

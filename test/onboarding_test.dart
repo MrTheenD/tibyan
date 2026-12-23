@@ -94,9 +94,9 @@ void main() {
   testWidgets('fresh install: eight steps, then the app', (tester) async {
     final container = await launch(tester);
 
-    // Defaults: the «هندسي» interface, the plain page, light, new edition.
+    // Defaults: the «مخطوطة» interface, the plain page, light, new edition.
     final settings = container.read(settingsProvider);
-    expect(settings.interfaceStyle, InterfaceStyle.handasi);
+    expect(settings.interfaceStyle, InterfaceStyle.makhtuta);
     expect(settings.styleId, 'simple');
     expect(settings.mode, ModeSetting.light);
     expect(settings.edition, MushafEdition.madina1441);
@@ -234,7 +234,7 @@ void main() {
     await settle(tester);
     final s = container.read(settingsProvider);
     expect(s.onboardingDone, isTrue);
-    expect(s.interfaceStyle, InterfaceStyle.handasi);
+    expect(s.interfaceStyle, InterfaceStyle.makhtuta);
     expect(s.styleId, 'simple');
     expect(s.edition, MushafEdition.madina1441);
     expect(location(tester), isNot(startsWith('/onboarding')));

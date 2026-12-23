@@ -4,6 +4,35 @@ All notable changes to Tibyan are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- «مخطوطة» و«ليلي ذهبي» (الوضع الفاتح): عنوان التبويب المختار في «الأذكار» و«الحفظ» و«الختمة» كان باهتًا على الخلفية؛ صار واضحًا.
+
+## [2.0.4] - 2026-12-22
+
+### Fixed
+- «شاشة الأذان» (أندرويد): كانت تُظهر اسم المؤذن العام وصورته بدل المؤذن المخصَّص لتلك الصلاة؛ صارت تُظهر الشيخ الذي يُسمع فعلًا.
+
+## [2.0.3] - 2026-12-20
+
+### Added
+- «مكتبة الأذكار»: أصوات «الصلاة على النبي» بأصوات المشايخ طه الفشني وعبد الباسط عبد الصمد ومحمد عمران وسيد النقشبندي ونصر الدين طوبار البهتيمي وياسر الدوسري، بجانب الشيخ المنشاوي. تُختار من «إعدادات الأذكار» و«إعدادات الأذان» بصورة الشيخ واسمه كما في اختيار المؤذن، وتُحمَّل وتُحذف من «مركز التحميلات».
+- «شاشة الأذان» تُظهر صورة الشيخ الذي اختاره المستخدم للصلاة على النبي واسمه.
+- «المصحف»: النقر المزدوج يعيد الصفحة إلى حجمها الأصلي.
+
+### Changed
+- «مخطوطة» والوضع الفاتح هما المظهر الافتراضي عند أول تشغيل.
+- أذان ظهر الجمعة يظهر باسم «أذان الجمعة»، ووقته باسم «الجمعة» في كل مكان.
+- تنبيه «الصلاة على النبي» يُظهر زر «إيقاف» بدل «إيقاف الأذان»، وأزرار الصوت توقفه كما توقف الأذان حتى والشاشة مطفأة.
+- زر «تجربة الأذان» يحمّل صوت الصلاة على النبي إن لم يكن محمَّلًا، ويُخبر بذلك.
+
+### Fixed
+- تحميل أصوات الفشني والنقشبندي والدوسري كان يفشل.
+- تقدّم التحميل في مكتبة الأذكار لا يظهر حتى الخروج من الشاشة.
+- شاشة تجربة الأذان كانت تظهر مرتين، وشاشة الأذان كانت تعود عند فتح التطبيق بعد إيقافه.
+- زر «تم» الزائد في «مركز التحميلات».
+
 ## [2.0.2] (build 76)
 
 ### Added
@@ -676,7 +705,9 @@ Phase 0: foundation. No Quran or religious text appears in this release.
 4. Switch the language to English and back to Arabic; the layout should flip direction.
 5. Close and reopen the app: every choice should be kept.
 
-[Unreleased]: https://github.com/helalrules7/tibyan/compare/v2.0.2...HEAD
+[Unreleased]: https://github.com/helalrules7/tibyan/compare/v2.0.4...HEAD
+[2.0.4]: https://github.com/helalrules7/tibyan/compare/v2.0.3...v2.0.4
+[2.0.3]: https://github.com/helalrules7/tibyan/compare/v2.0.2...v2.0.3
 [2.0.2]: https://github.com/helalrules7/tibyan/compare/v2.0.0...v2.0.2
 [2.0.0]: https://github.com/helalrules7/tibyan/compare/v1.0.7...v2.0.0
 [1.0.7]: https://github.com/helalrules7/tibyan/compare/v1.0.6...v1.0.7

@@ -50,8 +50,9 @@ final prayerAlarmsProvider = Provider<PrayerAlarms>((ref) {
     extraNatives: () async {
       final adhan = ref.read(adhanDownloadsProvider);
       final s = ref.read(adhkarSettingsProvider);
-      final audio = s.salawatOn && adhan.isInstalled(salawatSlug)
-          ? (await adhan.fileOf(salawatSlug, 'salawat_minshawi.m4a')).path
+      final reciter = ref.read(prayerSettingsProvider).salawatReciter;
+      final audio = s.salawatOn && adhan.isInstalled(reciter)
+          ? (await adhan.fileOf(reciter, salawatFileName(reciter))).path
           : null;
       return salawatNatives(
         s,
@@ -189,7 +190,13 @@ class PrayerRuntime {
         );
         await _c
             .read(prayedAsksProvider)
-            .sync(askPlan, _c.read(iqamaProvider), _l, now: now);
+            .sync(
+              askPlan,
+              _c.read(iqamaProvider),
+              _l,
+              now: now,
+              place: _c.read(prayerSettingsProvider).place,
+            );
       } catch (e) {
         debugPrint('prayer alerts: $e');
       }
@@ -225,7 +232,11 @@ class PrayerRuntime {
       try {
         await _c
             .read(adhkarRemindersProvider)
-            .sync(_c.read(adhkarSettingsProvider), _l);
+            .sync(
+              _c.read(adhkarSettingsProvider),
+              _l,
+              reciter: _c.read(prayerSettingsProvider).salawatReciter,
+            );
       } catch (e) {
         debugPrint('adhkar reminders: $e');
       }
@@ -252,7 +263,7 @@ class PrayerRuntime {
     final s = _c.read(prayerSettingsProvider);
     final length = s.salawatAdhan == SalawatPlacement.off
         ? null
-        : await _c.read(prayerAlarmsProvider).salawatLength();
+        : await _c.read(prayerAlarmsProvider).salawatLength(s.salawatReciter);
     for (final timer in _cueTimers.values) {
       timer.cancel();
     }
@@ -335,7 +346,9 @@ class PrayerRuntime {
     }
     // Late: it would run into the adhan, which always starts on time.
     if (DateTime.now().difference(c.start) > salawatStartGrace) return;
-    final path = await _c.read(prayerAlarmsProvider).salawatFile();
+    final path = await _c
+        .read(prayerAlarmsProvider)
+        .salawatFile(_c.read(prayerSettingsProvider).salawatReciter);
     if (path == null ||
         DateTime.now().difference(c.start) > salawatStartGrace) {
       return;
@@ -382,14 +395,15 @@ class PrayerRuntime {
     final s = _c.read(adhkarSettingsProvider);
     if (!s.salawatOn) return;
     final adhan = _c.read(adhanDownloadsProvider);
-    if (!adhan.isInstalled(salawatSlug)) return;
+    final reciter = _c.read(prayerSettingsProvider).salawatReciter;
+    if (!adhan.isInstalled(reciter)) return;
     final due = planSalawat(s, since, limit: 4).where(
       (t) => !t.isAfter(now) && now.difference(t) <= const Duration(minutes: 2),
     );
     if (due.isEmpty) return;
     final native = _c.read(prayerNativeProvider);
     if (native.playing.value) return;
-    final file = await adhan.fileOf(salawatSlug, 'salawat_minshawi.m4a');
+    final file = await adhan.fileOf(reciter, salawatFileName(reciter));
     if (!await file.exists()) return;
     final l = _l;
     await native.play(
@@ -437,7 +451,13 @@ class PrayerRuntime {
         .read(prayerNativeProvider)
         .play(
           files,
-          title: l.prayerAdhanNow(prayerName(l, prayer)),
+          title: l.prayerAdhanNow(
+            adhanPrayerName(
+              l,
+              prayer,
+              friday: isFridayAt(DateTime.now(), s.place),
+            ),
+          ),
           body: l.adhanByMuezzin(muezzinOf(slug).name(l.localeName == 'ar')),
           volume: s.forPrayer(prayer).adhanVolume,
           parts: parts,

@@ -50,6 +50,8 @@
     <!-- «مواقيت الصلاة»: the adhan service's notification. -->
     <string name="adhan_channel_name">الأذان</string>
     <string name="adhan_stop">إيقاف</string>
+    <!-- الدعاء والصلاة على النبي: «إيقاف» فقط (the queue stops). -->
+    <string name="adhan_stop_short">إيقاف</string>
     <string name="adhan_play">تشغيل الأذان</string>
     <string name="adhan_notice_channel_name">وقت الأذان (إشعار)</string>
     <string name="adhan_silent_channel_name">وقت الأذان (صامت)</string>

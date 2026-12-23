@@ -13,6 +13,7 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.media.VolumeProvider
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.net.Uri
@@ -25,8 +26,9 @@ import org.json.JSONObject
 /**
  * Plays the adhan (then the dua, when chosen) as a media-playback
  * foreground service: an ongoing notification with «إيقاف», and a
- * MediaSession so the volume keys change the adhan's volume and nothing
- * else. Locking the screen leaves the audio queue playing.
+ * remote-volume MediaSession so a volume key toggles mute (also over the
+ * lock screen) instead of changing the level. Locking the screen leaves
+ * the audio queue playing.
  */
 class AdhanService : Service() {
     private var player: MediaPlayer? = null
@@ -37,9 +39,15 @@ class AdhanService : Service() {
     private var quiet = false
     private var salawatCueFor = 0L
     private val isBeforeCue get() = quiet && salawatCueFor > 0L
+    private val mute = AdhanMute()
 
     /** The foreground notice of what plays now (kept when a cue is dropped). */
     private var shown: Notification? = null
+    /** The notice's stop text, and the text it was built with. */
+    private var shownLabel = ""
+    private var noticeTitle = ""
+    private var noticeBody = ""
+    private var noticePayload = ""
     private var stopLabel = ""
     private var volume = AlarmVolume.DEFAULT
     private val alarmVolume by lazy {
@@ -131,6 +139,9 @@ class AdhanService : Service() {
         stopLabel = intent?.getStringExtra("stopLabel")
             ?: alert?.optString("stopLabel")?.ifEmpty { null }
             ?: inAppLanguage().getString(R.string.adhan_stop)
+        noticeTitle = title
+        noticeBody = body
+        noticePayload = payload
         val notification = notification(title, body, payload)
         shown = notification
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -174,6 +185,9 @@ class AdhanService : Service() {
         return START_NOT_STICKY
     }
 
+    private fun usage(): Int =
+        if (quiet) AudioAttributes.USAGE_MEDIA else AudioAttributes.USAGE_ALARM
+
     private fun title0(intent: Intent?, alert: JSONObject?): String =
         intent?.getStringExtra("title") ?: alert?.optString("title") ?: ""
 
@@ -183,7 +197,7 @@ class AdhanService : Service() {
             val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 .setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setUsage(usage())
                         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                         .build(),
                 )
@@ -281,11 +295,41 @@ class AdhanService : Service() {
             .addAction(
                 Notification.Action.Builder(
                     null,
-                    stopLabel,
+                    stopText().also { shownLabel = it },
                     stop,
                 ).build(),
             )
             .build()
+    }
+
+    /**
+     * «إيقاف» alone for the dua and the salawat (the whole queue still
+     * stops); «إيقاف الأذان» for the adhan.
+     */
+    private fun stopText(): String =
+        // A quiet start is always a salawat (its reminder or the cue
+        // before the adhan): «إيقاف» from the first notice, before any
+        // file has started.
+        if (quiet || currentSource?.let { AdhanParts.isPrayerPart(it) } == true) {
+            inAppLanguage().getString(R.string.adhan_stop_short)
+        } else {
+            stopLabel
+        }
+
+    /** Re-posts the notice when the part changes its stop text. */
+    private fun refreshNotice() {
+        if (stopText() == shownLabel) return
+        val n = notification(noticeTitle, noticeBody, noticePayload)
+        shown = n
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
+            .notify(NOTIFICATION_ID, n)
+    }
+
+    /** A volume key: toggles mute while the queue plays. */
+    private fun toggleMute() {
+        if (!playing) return
+        val v = AdhanMute.playerVolume(mute.toggle())
+        player?.setVolume(v, v)
     }
 
     private fun fullScreenAllowed(nm: NotificationManager): Boolean = fullScreenAllowed(this, nm)
@@ -293,14 +337,15 @@ class AdhanService : Service() {
     private fun startSession(title: String) {
         session?.release()
         session = MediaSession(this, "TibyanAdhan").apply {
-            // Local playback on the alarm stream: the volume keys change
-            // the adhan's level even with the screen locked or another
-            // app in front.
-            setPlaybackToLocal(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build(),
+            // Remote volume: the volume keys come here (with the screen
+            // locked or another app in front) and toggle mute; the level
+            // itself is no longer changed by them.
+            setPlaybackToRemote(
+                object : VolumeProvider(VolumeProvider.VOLUME_CONTROL_RELATIVE, 100, 50) {
+                    override fun onAdjustVolume(direction: Int) {
+                        if (direction != 0) toggleMute()
+                    }
+                },
             )
             setPlaybackState(
                 PlaybackState.Builder()
@@ -351,15 +396,21 @@ class AdhanService : Service() {
         if (!isTone) {
             currentSource = src
             onPart?.invoke(src)
+        } else {
+            currentSource = null
         }
+        refreshNotice()
         try {
             val p = MediaPlayer()
             player = p
             p.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK)
             p.setAudioAttributes(
                 AudioAttributes.Builder()
-                    // The alarm stream: heard with the ringer or media muted.
-                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    // The adhan: the alarm stream, heard with the ringer or
+                    // media muted. The salawat (quiet): media, so the volume
+                    // keys reach its session with the screen off too (the
+                    // system sends them only while media plays).
+                    .setUsage(usage())
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build(),
             )
@@ -388,7 +439,10 @@ class AdhanService : Service() {
             p.setOnPreparedListener {
                 if (player !== it) return@setOnPreparedListener
                 try {
-                    alarmVolume.apply(volume)
+                    // The salawat plays at the media level the reader set.
+                    if (!quiet) alarmVolume.apply(volume)
+                    val v = AdhanMute.playerVolume(mute.muted)
+                    it.setVolume(v, v)
                     it.start()
                 } catch (e: IllegalStateException) {
                     Log.e(TAG, "adhan source could not start: $src", e)
@@ -437,6 +491,7 @@ class AdhanService : Service() {
         // not turn the app's fresh «playing» back off.
         val was = playing
         playing = false
+        mute.reset()
         if (was && !isBeforeCue) onPlaying?.invoke(false)
         onFinished?.invoke()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -448,8 +503,15 @@ class AdhanService : Service() {
         stopSelf()
     }
 
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+    }
+
     override fun onDestroy() {
+        if (instance === this) instance = null
         playing = false
+        mute.reset()
         releasePlayer()
         abandonFocus()
         alarmVolume.restore()
@@ -488,6 +550,21 @@ class AdhanService : Service() {
         /** Whether the adhan sounds now (the activity's volume keys). */
         @Volatile
         var playing = false
+
+        @Volatile
+        private var instance: AdhanService? = null
+
+        /**
+         * A volume key pressed in the app while the adhan plays: toggles
+         * mute. Returns false when nothing plays (the key is then the
+         * app's own).
+         */
+        fun toggleMuteFromKey(): Boolean {
+            val s = instance ?: return false
+            if (!playing) return false
+            s.toggleMute()
+            return true
+        }
 
         /** Told when the adhan starts and stops (the app's screen). */
         var onPlaying: ((Boolean) -> Unit)? = null

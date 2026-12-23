@@ -21,6 +21,8 @@ import '../../features/audio/audio_downloads_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/prayer/domain/prayer_settings.dart' show PrayerKind;
 import '../../features/prayer/presentation/adhan_library_screen.dart';
+import '../../features/prayer/presentation/salawat_reciter_tile.dart'
+    show AdhkarLibraryScreen;
 import '../../features/prayer/presentation/adhan_screen.dart';
 import '../../features/prayer/presentation/hijri_calendar_screen.dart';
 import '../../features/prayer/presentation/prayer_settings_screen.dart';
@@ -97,6 +99,12 @@ final launchTargetProvider = Provider<ValueNotifier<bool>>((ref) {
   ref.onDispose(v.dispose);
   return v;
 });
+
+/// Whether the adhan scene is already the top screen: a test adhan is
+/// opened both by its native full-screen alert and by the app itself, and
+/// must not stack twice.
+bool adhanSceneOnTop(GoRouter router) =>
+    router.routerDelegate.currentConfiguration.uri.path == '/prayer/adhan';
 
 /// Opens [location] from outside the app's own navigation (a
 /// notification, the full-screen adhan, a widget tap, a link or a
@@ -498,6 +506,11 @@ final appRouterProvider = Provider<GoRouter>(
             path: 'library',
             builder: (context, state) =>
                 const LookTheme(child: AdhanLibraryScreen()),
+          ),
+          GoRoute(
+            path: 'adhkar-library',
+            builder: (context, state) =>
+                const LookTheme(child: AdhkarLibraryScreen()),
           ),
           GoRoute(
             path: 'adhan',

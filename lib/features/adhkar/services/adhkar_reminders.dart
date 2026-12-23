@@ -68,7 +68,7 @@ List<NativeAdhan> salawatNatives(
         payload: salawatPayload,
         volume: prayer.adhanVolume,
         stopLabel: l.adhanStop,
-        playLabel: l.adhanPlay,
+        playLabel: l.salawatPlay,
         inUse: prayer.inUse.name,
         quiet: true,
       ),
@@ -100,7 +100,12 @@ class AdhkarReminders {
     );
   }
 
-  Future<void> sync(AdhkarSettings s, AppLocalizations l) async {
+  /// [reciter]: the salawat's reciter (the prayer settings choose it).
+  Future<void> sync(
+    AdhkarSettings s,
+    AppLocalizations l, {
+    String reciter = salawatSlug,
+  }) async {
     // Linux: the running app shows them itself, every day.
     final inApp = !kIsWeb && Platform.isLinux ? InAppNotices.instance : null;
     if (inApp != null) {
@@ -176,8 +181,8 @@ class AdhkarReminders {
         AdhkarTime.evening,
       );
     }
-    if (!_apple || !s.salawatOn || !adhan.isInstalled(salawatSlug)) return;
-    final sound = await _appleSound();
+    if (!_apple || !s.salawatOn || !adhan.isInstalled(reciter)) return;
+    final sound = await _appleSound(reciter);
     if (sound == null) return;
     final times = planSalawat(s, DateTime.now(), limit: salawatAppleMax);
     for (var i = 0; i < times.length; i++) {
@@ -196,19 +201,16 @@ class AdhkarReminders {
   }
 
   /// Copies the salawat's PCM cut where an Apple notification can play it.
-  Future<String?> _appleSound() async {
+  Future<String?> _appleSound(String reciter) async {
     try {
       const name = 'tibyan_salawat.caf';
       final lib = await getLibraryDirectory();
       final dir = Directory(p.join(lib.path, 'Sounds'));
       await dir.create(recursive: true);
       final target = File(p.join(dir.path, name));
-      if (!await target.exists()) {
-        await (await adhan.fileOf(
-          salawatSlug,
-          'salawat_minshawi.caf',
-        )).copy(target.path);
-      }
+      // The chosen reciter's cut replaces an older one.
+      final source = await adhan.fileOf(reciter, salawatAppleFileName(reciter));
+      if (await source.exists()) await source.copy(target.path);
       return name;
     } catch (_) {
       return null;

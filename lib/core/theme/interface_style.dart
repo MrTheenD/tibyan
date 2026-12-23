@@ -6,17 +6,17 @@ import 'contrast.dart';
 /// settings) and of its dialogs, sheets, menus and notices. Separate from
 /// the mushaf page styles (theme_tokens.dart), which dress the page.
 enum InterfaceStyle {
-  /// «مخطوطة»: an illuminated manuscript, dark frames and gold.
+  /// «مخطوطة»: an illuminated manuscript, dark frames and gold (the default).
   makhtuta,
 
-  /// «هندسي»: geometric star patterns, teal and copper (the default).
+  /// «هندسي»: geometric star patterns, teal and copper.
   handasi,
 
   /// «ليلي ذهبي»: night blue, gold and pointed arches.
   layli,
 }
 
-const defaultInterfaceStyle = InterfaceStyle.handasi;
+const defaultInterfaceStyle = InterfaceStyle.makhtuta;
 
 /// The colours, faces and shapes of one interface style in one brightness.
 /// Screens and overlays read these instead of hard-coding colours.
@@ -667,9 +667,8 @@ class UiLook extends ThemeExtension<UiLook> {
         secondaryLabelStyle: f(TextStyle(color: onControl)),
       ),
       tabBarTheme: TabBarThemeData(
-        labelColor: isMakhtuta
-            ? onFrame
-            : (isLayli && !night ? onFrame : control),
+        // On the page itself, so not the light colour meant for the frame.
+        labelColor: isMakhtuta || (isLayli && !night) ? goldText : control,
         unselectedLabelColor: sub,
         indicatorColor: control,
         dividerColor: isHandasi ? line : Colors.transparent,

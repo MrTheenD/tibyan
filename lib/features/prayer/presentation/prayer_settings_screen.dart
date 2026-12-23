@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/router/app_router.dart' show adhanSceneOnTop;
+
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/app_toast.dart';
 import '../../../core/ui/look_kit.dart';
@@ -28,6 +30,7 @@ import 'adhan_preview_button.dart';
 import 'prayer_alert_sheet.dart' show PrayerAdhanRow;
 import 'prayer_enable.dart';
 import 'prayer_widgets.dart';
+import 'salawat_reciter_tile.dart';
 
 /// «إعدادات المواقيت»: the place, the calculation, the adhan, the extra
 /// alerts, Ramadan, and on the desktops the tray and login item.
@@ -357,8 +360,12 @@ class PrayerSettingsScreen extends ConsumerWidget {
             key: const ValueKey('prayer-salawat'),
             secondary: AdhanPreviewButton(
               key: const ValueKey('prayer-salawat-play'),
-              slug: salawatSlug,
-              name: l.salawatAudioName,
+              slug: s.salawatReciter,
+              name: salawatReciterName(
+                l,
+                s.salawatReciter,
+                l.localeName == 'ar',
+              ),
             ),
             title: Text(l.salawatAdhanTitle),
             subtitle: Text(l.salawatAdhanNote),
@@ -371,13 +378,22 @@ class PrayerSettingsScreen extends ConsumerWidget {
                       : SalawatPlacement.off,
                 ),
               );
-              if (v && !adhan.isInstalled(salawatSlug)) {
+              if (v && !adhan.isInstalled(s.salawatReciter)) {
                 unawaited(
-                  adhan.download(salawatSlug, label: l.salawatAudioName),
+                  adhan.download(
+                    s.salawatReciter,
+                    label: salawatReciterName(
+                      l,
+                      s.salawatReciter,
+                      l.localeName == 'ar',
+                    ),
+                  ),
                 );
               }
             },
           ),
+          if (s.salawatAdhan != SalawatPlacement.off)
+            const SalawatReciterTile(),
           if (s.salawatAdhan != SalawatPlacement.off)
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 8),
@@ -458,15 +474,41 @@ class PrayerSettingsScreen extends ConsumerWidget {
                       onPressed: () async {
                         final messenger = ScaffoldMessenger.maybeOf(context);
                         final router = GoRouter.of(context);
+                        // The salawat chosen but not on the device: the
+                        // test runs without it, so say so and fetch it.
+                        final missing =
+                            s.salawatAdhan != SalawatPlacement.off &&
+                            !adhan.isInstalled(s.salawatReciter);
+                        if (missing) {
+                          unawaited(
+                            adhan.download(
+                              s.salawatReciter,
+                              label: salawatReciterName(
+                                l,
+                                s.salawatReciter,
+                                l.localeName == 'ar',
+                              ),
+                            ),
+                          );
+                        }
                         await ref
                             .read(prayerAlarmsProvider)
                             .testAdhan(
                               s.copyWith(custom: const {}),
                               l,
-                              showScene: (loc) => unawaited(router.push(loc)),
+                              showScene: (loc) {
+                                if (adhanSceneOnTop(router)) return;
+                                unawaited(router.push(loc));
+                              },
                             );
                         messenger?.showSnackBar(
-                          appToast(content: Text(l.adhanTestScheduled)),
+                          appToast(
+                            content: Text(
+                              missing
+                                  ? '${l.adhanTestScheduled}\n${l.salawatTestMissing}'
+                                  : l.adhanTestScheduled,
+                            ),
+                          ),
                         );
                       },
                     ),

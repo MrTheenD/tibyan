@@ -9365,6 +9365,12 @@ abstract class AppLocalizations {
   /// **'الظهر'**
   String get prayerDhuhr;
 
+  /// No description provided for @prayerJumuah.
+  ///
+  /// In ar, this message translates to:
+  /// **'الجمعة'**
+  String get prayerJumuah;
+
   /// No description provided for @prayerAsr.
   ///
   /// In ar, this message translates to:
@@ -9854,7 +9860,7 @@ abstract class AppLocalizations {
   /// No description provided for @salawatAdhanNote.
   ///
   /// In ar, this message translates to:
-  /// **'تسجيل الشيخ محمد صديق المنشاوي، ولا يتأخر الأذان عن وقته أبدًا'**
+  /// **'التسجيل الذي تختاره من المكتبة، ولا يتأخر الأذان عن وقته أبدًا'**
   String get salawatAdhanNote;
 
   /// No description provided for @salawatBeforeAdhan.
@@ -10072,6 +10078,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'اختر المؤذن، واستمع للمعاينة قبل التحميل. يُحمَّل كل أذان مرة واحدة ويعمل بعدها دون اتصال.'**
   String get adhanLibraryIntro;
+
+  /// No description provided for @adhkarLibraryIntro.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر الشيخ الذي تسمع منه الصلاة على النبي مع الأذان وفي التذكير، واستمع للمعاينة قبل التحميل.'**
+  String get adhkarLibraryIntro;
+
+  /// No description provided for @salawatTestMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تُحمَّل الصلاة على النبي بعد، ويجري تحميلها الآن؛ يعمل هذا الاختبار بدونها.'**
+  String get salawatTestMissing;
 
   /// No description provided for @adhanLicense.
   ///
@@ -10909,13 +10927,13 @@ abstract class AppLocalizations {
   /// No description provided for @salawatTitle.
   ///
   /// In ar, this message translates to:
-  /// **'تذكير «الصلاة على النبي»'**
+  /// **'تكرار «الصلاة على النبي»'**
   String get salawatTitle;
 
   /// No description provided for @salawatNote.
   ///
   /// In ar, this message translates to:
-  /// **'يشغّل تسجيل الشيخ محمد صديق المنشاوي على فترات تختارها'**
+  /// **'يشغّل الصلاة على النبي بالمقرئ الذي تختاره، على الفترات التي تحددها'**
   String get salawatNote;
 
   /// No description provided for @salawatAudioName.
@@ -10924,11 +10942,35 @@ abstract class AppLocalizations {
   /// **'الصلاة على النبي — محمد صديق المنشاوي'**
   String get salawatAudioName;
 
+  /// No description provided for @salawatPlay.
+  ///
+  /// In ar, this message translates to:
+  /// **'تشغيل الصلاة على النبي'**
+  String get salawatPlay;
+
   /// No description provided for @salawatNoticeTitle.
   ///
   /// In ar, this message translates to:
   /// **'الصلاة على النبي'**
   String get salawatNoticeTitle;
+
+  /// No description provided for @salawatReciterTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مقرئ الصلاة على النبي'**
+  String get salawatReciterTitle;
+
+  /// No description provided for @salawatReciterNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'يُستخدم مع الأذان وتذكير الصلاة على النبي'**
+  String get salawatReciterNote;
+
+  /// No description provided for @adhkarLibrarySection.
+  ///
+  /// In ar, this message translates to:
+  /// **'أذكار وإبتهالات'**
+  String get adhkarLibrarySection;
 
   /// No description provided for @salawatEvery.
   ///

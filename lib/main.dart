@@ -487,6 +487,10 @@ void _startKhatma(ProviderContainer container) {
         );
         return;
       }
+      if (uri.path == '/adhan' &&
+          adhanSceneOnTop(container.read(appRouterProvider))) {
+        return;
+      }
       unawaited(
         openOverHome(container.read(appRouterProvider), switch (uri.path) {
           '/adhan' => '$prayerTimesLocation/adhan?${uri.query}',

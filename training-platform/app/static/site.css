@@ -335,3 +335,20 @@ a[data-screenshot]:focus-visible .screenshot-zoom-icon { color: var(--leaf); bac
   a[data-screenshot]:focus-visible .screenshot-zoom-icon { transform: scale(1.07); }
   @keyframes screenshot-in { from { opacity: .35; } to { opacity: 1; } }
 }
+
+/* ---------- back to top ----------
+   At the line's end: right in English, left in Arabic. Above the recitation
+   player when it is open. */
+.x-totop {
+  position: fixed; z-index: 30; inset-inline-end: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+}
+.x button.x-totop { background: var(--teal-deep); color: var(--leaf); }
+.x button.x-totop:hover { background: var(--ink); }
+.x .x-totop:focus-visible { border-radius: 50%; }
+.x-totop > svg { grid-area: 1 / 1; }
+.x .x-totop-ring { width: 48px; height: 48px; stroke-width: 3; transform: rotate(-90deg); }
+.x-totop-ring circle { stroke: rgb(246 241 232 / 22%); }
+.x-totop-ring [data-totop-fill] { stroke: var(--gold); stroke-linecap: butt; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.has-dock .x-totop { bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+@media print { .x-totop { display: none; } }
