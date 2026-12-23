@@ -566,7 +566,8 @@ class TasmeeSessionController extends ChangeNotifier {
       if (_farJumpEpisode && idx > engine.cursor) {
         return;
       }
-      if (engine.cursor < words.length &&
+      if (mistake.category == RecitationErrorCategory.memorization &&
+          engine.cursor < words.length &&
           engine.statusOf(engine.cursor).isError &&
           idx > engine.cursor) {
         return;

@@ -114,7 +114,8 @@ class TilawaMushafState {
           // If the cursor word is already flagged with an unresolved error,
           // do not let cascading omission/mistake events unpeek the words
           // ahead of it.
-          if (_cursor < words.length &&
+          if (mistake.category == RecitationErrorCategory.memorization &&
+              _cursor < words.length &&
               statusOf(_cursor).isError &&
               idx > _cursor) {
             return false;
