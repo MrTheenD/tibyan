@@ -201,80 +201,77 @@ class TasmeeSettingsScreen extends ConsumerWidget {
                     ),
                   ),
                   title(l.tasmeeModelTitle),
-                    Card(
-                      child: Column(
-                        children: [
-                          ListTile(
-                            leading: Icon(Icons.memory, color: t.goldText),
-                            title: Text(switch (model) {
-                              AsyncData(value: (final m?, _)) =>
-                                l.tasmeeModelInstalled(m.manifest.version),
-                              AsyncData() => l.tasmeeModelMissing,
-                              _ => '…',
-                            }),
-                            subtitle: Text(switch (model) {
-                              AsyncData(value: (_, final bytes)) =>
-                                l.tasmeeModelSpace(
-                                  context.digits(
-                                    (bytes / (1024 * 1024)).round(),
-                                  ),
-                                ),
-                              _ => '',
-                            }, style: TextStyle(color: t.muted)),
+                  Card(
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: Icon(Icons.memory, color: t.goldText),
+                          title: Text(switch (model) {
+                            AsyncData(value: (final m?, _)) =>
+                              l.tasmeeModelInstalled(m.manifest.version),
+                            AsyncData() => l.tasmeeModelMissing,
+                            _ => '…',
+                          }),
+                          subtitle: Text(switch (model) {
+                            AsyncData(value: (_, final bytes)) =>
+                              l.tasmeeModelSpace(
+                                context.digits((bytes / (1024 * 1024)).round()),
+                              ),
+                            _ => '',
+                          }, style: TextStyle(color: t.muted)),
+                        ),
+                        SwitchListTile(
+                          key: const ValueKey('tasmee-model-auto-update'),
+                          secondary: const Icon(Icons.wifi),
+                          title: Text(l.tasmeeAutoUpdateModel),
+                          subtitle: Text(
+                            l.tasmeeAutoUpdateModelHint,
+                            style: TextStyle(color: t.muted),
                           ),
-                          SwitchListTile(
-                            key: const ValueKey('tasmee-model-auto-update'),
-                            secondary: const Icon(Icons.wifi),
-                            title: Text(l.tasmeeAutoUpdateModel),
-                            subtitle: Text(
-                              l.tasmeeAutoUpdateModelHint,
-                              style: TextStyle(color: t.muted),
-                            ),
-                            value: s.autoUpdateModel,
-                            onChanged: c.setAutoUpdateModel,
-                          ),
-                          if (update != null)
-                            ListTile(
-                              key: const ValueKey('tasmee-model-update'),
-                              leading: Icon(
-                                Icons.system_update_alt,
-                                color: t.goldText,
-                              ),
-                              title: Text(
-                                l.tasmeeModelUpdateAvailable(
-                                  context.digits(
-                                    (update.totalBytes / (1024 * 1024)).round(),
-                                  ),
-                                ),
-                              ),
-                              trailing: Text(
-                                l.tasmeeModelUpdate,
-                                style: TextStyle(
-                                  color: t.goldText,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              onTap: () =>
-                                  openModelUpdate(context, ref, update),
-                            ),
+                          value: s.autoUpdateModel,
+                          onChanged: c.setAutoUpdateModel,
+                        ),
+                        if (update != null)
                           ListTile(
-                            leading: const Icon(Icons.download),
+                            key: const ValueKey('tasmee-model-update'),
+                            leading: Icon(
+                              Icons.system_update_alt,
+                              color: t.goldText,
+                            ),
                             title: Text(
-                              model.value?.$1 == null
-                                  ? l.tasmeeDownloadModel
-                                  : l.tasmeeRedownload,
+                              l.tasmeeModelUpdateAvailable(
+                                context.digits(
+                                  (update.totalBytes / (1024 * 1024)).round(),
+                                ),
+                              ),
                             ),
-                            onTap: () => _download(context, ref),
+                            trailing: Text(
+                              l.tasmeeModelUpdate,
+                              style: TextStyle(
+                                color: t.goldText,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            onTap: () => openModelUpdate(context, ref, update),
                           ),
-                          ListTile(
-                            leading: const Icon(Icons.delete_outline),
-                            title: Text(l.tasmeeDeleteModel),
-                            enabled: (model.value?.$2 ?? 0) > 0,
-                            onTap: () => _delete(context, ref),
+                        ListTile(
+                          leading: const Icon(Icons.download),
+                          title: Text(
+                            model.value?.$1 == null
+                                ? l.tasmeeDownloadModel
+                                : l.tasmeeRedownload,
                           ),
-                        ],
-                      ),
+                          onTap: () => _download(context, ref),
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.delete_outline),
+                          title: Text(l.tasmeeDeleteModel),
+                          enabled: (model.value?.$2 ?? 0) > 0,
+                          onTap: () => _delete(context, ref),
+                        ),
+                      ],
                     ),
+                  ),
                   title(l.tasmeeHistory),
                   Card(
                     child: ListTile(
@@ -529,7 +526,7 @@ class _TilawaModelManagerCard extends ConsumerWidget {
                   subtitle: Text(
                     Localizations.localeOf(context).languageCode == 'ar'
                         ? 'نموذج تبيان الأساسي — يمكنك تنزيله وإدارته من قسم نموذج التسميع أدناه.'
-                        : 'Tibyan's stock Sherpa-ONNX model — download and manage below.',
+                        : 'Tibyan\'s stock Sherpa-ONNX model — download and manage below.',
                   ),
                 ),
               ],

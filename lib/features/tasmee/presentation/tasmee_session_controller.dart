@@ -601,11 +601,7 @@ class TasmeeSessionController extends ChangeNotifier {
     } else if (mistake.due &&
         mistake.state == RecitationMistakeState.suspected) {
       dueOmissions.add(idx);
-      engine.applyExternalStatus(
-        idx,
-        WordStatus.skipped,
-        advanceCursor: false,
-      );
+      engine.applyExternalStatus(idx, WordStatus.skipped, advanceCursor: false);
       if (isListening && _alertedWordMistakeIds.add(mistake.id)) {
         unawaited(_feedback.onWordMistake(vibrate: vibration));
       }

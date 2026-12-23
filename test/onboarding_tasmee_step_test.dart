@@ -106,7 +106,10 @@ void main() {
       expect(find.text('نزّل النموذج'), findsOneWidget);
       expect(next(tester).onPressed, isNotNull);
       expect(find.textContaining('١٢٠'), findsOneWidget);
-      expect(find.byKey(const ValueKey('onboarding-skip-step')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('onboarding-skip-step')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const ValueKey('onboarding-model-sources')),
         findsOneWidget,
@@ -135,7 +138,10 @@ void main() {
       // The download button is shown but greyed out, never silently a no-op.
       expect(find.text('نزّل النموذج'), findsOneWidget);
       expect(next(tester).onPressed, isNull);
-      expect(find.byKey(const ValueKey('onboarding-skip-step')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('onboarding-skip-step')),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const ValueKey('onboarding-tasmee-retry')));
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 50));

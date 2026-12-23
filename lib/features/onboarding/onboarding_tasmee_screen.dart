@@ -128,9 +128,7 @@ class _OnboardingTasmeeScreenState
 
     final selectedSize = isSherpa
         ? sherpaSize
-        : l.tasmeeModelSize(
-            digits(selectedTier == TilawaTier.full ? 79 : 36),
-          );
+        : l.tasmeeModelSize(digits(selectedTier == TilawaTier.full ? 79 : 36));
 
     final downloadingPct = isSherpa
         ? ((sherpaDownload?.fraction ?? 0) * 100).round()

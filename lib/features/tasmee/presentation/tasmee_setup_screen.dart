@@ -32,9 +32,8 @@ import '../../../core/ui/meta_separator.dart';
 
 final _verseIndexProvider = FutureProvider<List<VerseIndexEntry>>((ref) {
   final edition = tasmeeEditionOf(ref.watch(editionProvider));
-  return TasmeeWordsRepository(
-    ref.watch(contentDatabaseProvider),
-  ).verseIndex(edition: edition);
+  return TasmeeWordsRepository(ref.watch(contentDatabaseProvider))
+      .verseIndex(edition: edition);
 });
 
 /// The words of a range (null for a range that is not valid).
@@ -46,9 +45,8 @@ final _rangeWordsProvider = FutureProvider.autoDispose
         return null;
       }
       final edition = tasmeeEditionOf(ref.watch(editionProvider));
-      return TasmeeWordsRepository(
-        ref.watch(contentDatabaseProvider),
-      ).expectedWords(range, edition: edition);
+      return TasmeeWordsRepository(ref.watch(contentDatabaseProvider))
+          .expectedWords(range, edition: edition);
     });
 
 /// Opens the setup sheet over [context]; a chosen range opens the session.

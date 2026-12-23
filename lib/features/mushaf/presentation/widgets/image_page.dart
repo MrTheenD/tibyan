@@ -1274,10 +1274,7 @@ class _ImagePagePainter extends CustomPainter {
       !setEquals(old.emphasis, emphasis);
 }
 
-bool _wordTintsEqual(
-  Map<Color, List<Rect>> a,
-  Map<Color, List<Rect>> b,
-) {
+bool _wordTintsEqual(Map<Color, List<Rect>> a, Map<Color, List<Rect>> b) {
   if (identical(a, b)) return true;
   if (a.length != b.length) return false;
   for (final e in a.entries) {
