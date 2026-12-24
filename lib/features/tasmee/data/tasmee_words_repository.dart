@@ -91,7 +91,21 @@ class TasmeeWordsRepository {
     }
     return buildExpectedWords(range, [
       for (final v in verses)
-        VerseSource(v, text[v.id]!, pages[v.id] ?? const []),
+        VerseSource(v, text[v.id]!, _wordPagesFor(v, text[v.id]!, pages[v.id])),
     ]);
+  }
+
+  /// Per-word page numbers for [v]: uses the edition's word-box rows when
+  /// present and aligned 1:1 with [displayWords], otherwise falls back to the
+  /// verse's page (pre-1441 has no word-box table, and a handful of Shamarly
+  /// verses have no word boxes).
+  List<int> _wordPagesFor(
+    VerseIndexEntry v,
+    String displayText,
+    List<int>? wordPages,
+  ) {
+    final count = displayWords(displayText).length;
+    if (wordPages != null && wordPages.length == count) return wordPages;
+    return List<int>.filled(count, v.page);
   }
 }

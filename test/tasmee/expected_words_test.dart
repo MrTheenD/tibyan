@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/core/db/content_database.dart';
+import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/features/tasmee/data/tasmee_words_repository.dart';
 import 'package:tibyan/features/tasmee/domain/expected_words.dart';
 import 'package:tibyan/features/tasmee/domain/recitation_range.dart';
@@ -255,5 +256,35 @@ void main() {
       expect(w, hasLength(77430));
       expect(w.every((x) => x.matching.isNotEmpty), isTrue);
     });
+
+    test(
+      'every verse of the Quran resolves on 1405 and Shamarly editions too',
+      () async {
+        const all = VerseRange(
+          fromSurah: 1,
+          fromAyah: 1,
+          toSurah: 114,
+          toAyah: 6,
+        );
+        for (final edition in [
+          MushafEdition.madina1405,
+          MushafEdition.shamarly,
+        ]) {
+          final w = await repo.expectedWords(all, edition: edition);
+          expect(w, hasLength(77430));
+          expect(w.every((x) => x.page > 0), isTrue);
+        }
+        final nur1405 = await repo.expectedWords(
+          const SurahRange(24),
+          edition: MushafEdition.madina1405,
+        );
+        expect(nur1405, isNotEmpty);
+        final nurShamarly = await repo.expectedWords(
+          const SurahRange(24),
+          edition: MushafEdition.shamarly,
+        );
+        expect(nurShamarly, isNotEmpty);
+      },
+    );
   });
 }
