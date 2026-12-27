@@ -14,15 +14,16 @@ const _eps = 1e-9;
 /// verse.
 ///
 /// Page ends are the open edition's ([pages]): a portion is shown and cut
-/// in the pages being read. The riwaya editions have no hizb quarters in
-/// their sources (decision 2): their portions end on a page, then a verse.
+/// in the pages being read. A riwaya edition's juz, hizb and quarter ends
+/// are its own ([EditionPageMap.divisions]), never Hafs's; without them its
+/// portions end on a page, then a verse.
 class Snapper {
   Snapper(this.index, this.pages, {required this.quarters});
 
   final QuranIndex index;
   final EditionPageMap pages;
 
-  /// Whether hizb, quarter and juz ends may be used (Hafs editions).
+  /// Whether Hafs's hizb, quarter and juz ends may be used (Hafs editions).
   final bool quarters;
 
   /// ±20% of the day's amount.
@@ -30,17 +31,21 @@ class Snapper {
 
   /// The boundary lists to try, best first.
   List<List<int>> levels(WirdUnit unit) {
-    if (!quarters) return [pages.pageEnds];
+    final d =
+        pages.divisions ??
+        (quarters
+            ? (
+                juzEnds: index.juzEnds,
+                hizbEnds: index.hizbEnds,
+                quarterEnds: index.quarterEnds,
+              )
+            : null);
+    if (d == null) return [pages.pageEnds];
     return switch (unit) {
       WirdUnit.page => [pages.pageEnds],
-      WirdUnit.rub => [index.quarterEnds, pages.pageEnds],
-      WirdUnit.hizb => [index.hizbEnds, index.quarterEnds, pages.pageEnds],
-      WirdUnit.juz => [
-        index.juzEnds,
-        index.hizbEnds,
-        index.quarterEnds,
-        pages.pageEnds,
-      ],
+      WirdUnit.rub => [d.quarterEnds, pages.pageEnds],
+      WirdUnit.hizb => [d.hizbEnds, d.quarterEnds, pages.pageEnds],
+      WirdUnit.juz => [d.juzEnds, d.hizbEnds, d.quarterEnds, pages.pageEnds],
     };
   }
 

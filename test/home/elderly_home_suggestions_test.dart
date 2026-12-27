@@ -15,6 +15,8 @@ import 'package:tibyan/core/theme/theme_registry.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
 import 'package:tibyan/features/hifz/hifz_providers.dart';
 import 'package:tibyan/features/home/home_screen.dart';
+import 'package:tibyan/features/home/whats_new.dart';
+import 'package:tibyan/features/home/whats_new_host.dart';
 import 'package:tibyan/features/khatma/khatma_providers.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/suggestions/suggestion_providers.dart';
@@ -69,10 +71,11 @@ void main() {
     required InterfaceStyle style,
     required bool elderly,
     required bool english,
+    String seen = whatsNewId,
   }) async {
     SharedPreferences.setMockInitialValues({
       'settings.onboardingDone': true,
-      'app.whatsNewSeen': 'all',
+      whatsNewSeenKey: seen,
       'settings.interfaceStyle': style.name,
       'settings.elderlyMode': elderly,
     });
@@ -156,4 +159,34 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
+
+  for (final elderly in [true, false]) {
+    testWidgets('after an update «ما الجديد» opens over the '
+        '${elderly ? 'elderly' : 'usual'} home', (tester) async {
+      await pump(
+        tester,
+        size: const Size(390, 844),
+        scale: elderly ? 1.25 : 1,
+        style: InterfaceStyle.values.first,
+        elderly: elderly,
+        english: false,
+        seen: 'build-42b',
+      );
+      await tester.pump(whatsNewDelay);
+      // The home may keep moving (the countdown): no settling.
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final done = find.byKey(const Key('whatsNewDone'));
+      expect(done.hitTestable(), findsOneWidget);
+      expect(
+        tester.getSize(done).height,
+        greaterThanOrEqualTo(elderly ? 56 : 48),
+      );
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(whatsNewSeenKey), whatsNewId);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }

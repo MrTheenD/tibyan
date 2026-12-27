@@ -164,6 +164,8 @@ Future<List<ShareArtPage>?> _svgPages(
   ShareRange range,
   MushafEdition edition,
 ) async {
+  final store = ref.read(pageStoreProvider);
+  final app = ref.container;
   final Map<(int, int, int), MushafPlace>? places;
   if (edition.isRiwaya) {
     final data = await ref.read(riwayaDataProvider.future);
@@ -184,11 +186,10 @@ Future<List<ShareArtPage>?> _svgPages(
     for (final e in ours.keys)
       if (e.$2 == 1 && e.$3 == 1) ours[e]!.page: e.$1,
   };
-  final store = ref.read(pageStoreProvider);
   final out = <ShareArtPage>[];
   for (final p in pagesOfPlaces(ours)) {
     final svg = await store.svg(p.page);
-    final geometry = await ref.read(svgPageGeometryProvider(p.page).future);
+    final geometry = await app.read(svgPageGeometryProvider(p.page).future);
     final box = _viewBoxOf(svg);
     final bands = bandsOfCuts(box, geometry.cuts);
     // A surah opening on this page: its printed title (and basmala, but
@@ -258,6 +259,8 @@ Future<List<ShareArtPage>?> _imagePages(
   last = last < edition.pageCount ? last + 1 : last;
   final out = <ShareArtPage>[];
   for (var page = first; page <= last; page++) {
+    // The preview was closed: nobody waits for the pictures.
+    if (!ref.context.mounted) return null;
     final ImagePageData data;
     try {
       data = await load(ref, page);

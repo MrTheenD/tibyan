@@ -61,6 +61,23 @@ const riwayaSajdahs = <String, List<(int, int)>>{
     (84, 21),
     (96, 20),
   ],
+  'sousi': [
+    (7, 206),
+    (13, 16),
+    (16, 50),
+    (17, 108),
+    (19, 57),
+    (22, 18),
+    (22, 75),
+    (25, 60),
+    (27, 26),
+    (32, 15),
+    (38, 23),
+    (41, 37),
+    (53, 61),
+    (84, 21),
+    (96, 20),
+  ],
   'shubah': [
     (7, 206),
     (13, 15),
@@ -168,6 +185,7 @@ void main() {
     'warsh': ('UthmanicWarsh_v2-1.zip', 'warshData_v2-1.json'),
     'qalun': ('UthmanicQaloun_v2-1.zip', 'QalounData_v2-1.json'),
     'douri': ('UthmanicDouri_v2-0.zip', 'DouriData_v2-0.json'),
+    'sousi': ('UthmanicSousi_v2-0.zip', 'SousiData_v2-0.json'),
     'shubah': ('UthmanicShuba_v2-0.zip', 'shubaData_v2-0.json'),
   };
   for (final MapEntry(key: id, value: (zip, member)) in files.entries) {

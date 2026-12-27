@@ -62,7 +62,6 @@ class TasmeePage extends ConsumerWidget {
     final s = state;
 
     final hidden = <VerseKey>{};
-    final hiddenWords = <VerseKey, List<Rect>>{};
     final revealedWords = <VerseKey, List<Rect>>{};
     final tints = <Color, List<Rect>>{};
     final marks = <(_Mark, Rect)>[];
@@ -78,14 +77,14 @@ class TasmeePage extends ConsumerWidget {
       }
       for (final MapEntry(key: v, value: ws) in byVerse.entries) {
         inRange.add(v);
-        final covered = <Rect>[];
+        var covered = false;
         final shown = <Rect>[];
         for (final w in ws) {
           final rects = boxes[(w.surah, w.ayah, w.word)] ?? const <Rect>[];
           final status = s.statusOf(w.index);
           final hint = s.hinted.contains(w.index);
           if (status == WordStatus.hidden && !hint && !s.revealAll) {
-            covered.addAll(rects);
+            covered = true;
             if (w.index == s.cursor && rects.isNotEmpty) {
               marks.add((_Mark.caret, _union(rects)));
             }
@@ -118,9 +117,8 @@ class TasmeePage extends ConsumerWidget {
               tint(t.muted.withValues(alpha: 0.55), rects);
           }
         }
-        if (covered.isNotEmpty) {
+        if (covered) {
           hidden.add(v);
-          hiddenWords[v] = covered;
           if (shown.isNotEmpty) revealedWords[v] = shown;
         }
       }
@@ -141,7 +139,6 @@ class TasmeePage extends ConsumerWidget {
       onMarkerTap: (_) {},
       onHandleDrag: (_, _) {},
       hidden: hidden,
-      hiddenWords: hiddenWords,
       revealedWords: revealedWords,
       wordTints: tints,
       fill: PageFill.lines,
@@ -159,13 +156,10 @@ class TasmeePage extends ConsumerWidget {
         color: t.paper,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          child: PageGround(
-            color: t.paper,
-            child: MushafPage(
-              key: ValueKey('tasmee/$page'),
-              page: page,
-              interaction: interaction,
-            ),
+          child: MushafPage(
+            key: ValueKey('tasmee/$page'),
+            page: page,
+            interaction: interaction,
           ),
         ),
       ),

@@ -147,6 +147,24 @@ void main() {
     expect((await installer.install().last).phase, PackPhase.installed);
   });
 
+  test('every pack comes from the storage, then the old host', () {
+    final packs = [
+      ...PagePackSpec.all,
+      for (final b in BookPackSpec.all) b.pack,
+      for (final t in TafsirTextPackSpec.english) t.pack,
+      for (final t in tafsirLibraryPacks) t.pack,
+    ];
+    expect(packs.length, greaterThan(40));
+    for (final s in packs) {
+      final path = Uri.parse(s.url).path;
+      expect(s.sources.take(2), [
+        'https://files.altibyan.app$path',
+        'https://tibyan.ahmedhelal.dev$path',
+      ], reason: s.id);
+      expect(s.sources.skip(2), s.fallbacks, reason: s.id);
+    }
+  });
+
   test('page packs come from the mirror first', () {
     for (final spec in [PagePackSpec.madina1441, PagePackSpec.madina1405]) {
       expect(spec.url, startsWith('https://altibyan.app/mirror/'));
@@ -225,7 +243,7 @@ void main() {
   // The four riwaya packs were missing from PagePackSpec.all, so their
   // downloads showed no progress and were never installed.
   test('every edition\'s pack is known to the background downloader', () {
-    for (final e in MushafEdition.values) {
+    for (final e in MushafEdition.values.where((e) => !e.fromServer)) {
       final spec = PagePackSpec.of(e);
       expect(downloadablePackSpec(spec.id), same(spec), reason: e.name);
     }
@@ -241,7 +259,7 @@ void main() {
     }
   });
 
-  test('a riwaya pack v2 removes the v1 it replaces', () {
+  test('a riwaya pack v4 removes the versions it replaces', () {
     final root = Directory.systemTemp.createTempSync('replaced');
     addTearDown(() => root.deleteSync(recursive: true));
     final old = Directory('${root.path}/pages-warsh-v1')..createSync();
@@ -249,12 +267,146 @@ void main() {
     final part = File('${root.path}/pages-warsh-v1.zip.part')
       ..writeAsStringSync('x');
     final spec = PagePackSpec.warsh;
-    expect(spec.id, 'pages-warsh-v2');
-    expect(spec.replaces, ['pages-warsh-v1']);
+    expect(spec.id, 'pages-warsh-v4');
+    expect(spec.replaces, [
+      'pages-warsh-v1',
+      'pages-warsh-v2',
+      'pages-warsh-v3',
+    ]);
     final installer = PagePackInstaller(root: root, spec: spec);
+    // v1 has no word boxes: it is downloaded again, not updated.
     expect(installer.isInstalled, isFalse);
+    expect(installer.needsUpdate, isFalse);
+    // Nor v3, which only test builds had.
+    final v3 = Directory('${root.path}/pages-warsh-v3')..createSync();
+    File('${v3.path}/.installed').writeAsStringSync('x');
+    expect(installer.isInstalled, isFalse);
+    expect(installer.needsUpdate, isFalse);
     installer.removeReplaced();
+    expect(v3.existsSync(), isFalse);
     expect(old.existsSync(), isFalse);
     expect(part.existsSync(), isFalse);
+  });
+
+  group('the update of an installed pack', () {
+    late Directory root;
+    late Directory old;
+    final page = utf8.encode('page');
+    final font = utf8.encode('font');
+    final before = utf8.encode('v2 lines');
+    final after = utf8.encode('v3 lines');
+
+    String manifest(List<int> lines) => jsonEncode({
+      'files': [
+        for (final (name, bytes) in [
+          ('001.svg.xz', page),
+          ('riwaya.json.xz', lines),
+          ('font.ttf', font),
+        ])
+          {'file': name, 'xz_sha256': sha256.convert(bytes).toString()},
+      ],
+    });
+
+    PagePackSpec specOf(List<int> zip) => PagePackSpec(
+      id: 'pages-x-v3',
+      url: '',
+      sha256: '',
+      bytes: 0,
+      format: PackFormat.svgXz,
+      replaces: const ['pages-x-v2'],
+      update: PagePackSpec(
+        id: 'pages-x-v2-to-v3',
+        url: '',
+        sha256: sha256.convert(zip).toString(),
+        bytes: zip.length,
+        format: PackFormat.update,
+        updatesFrom: 'pages-x-v2',
+        updatesTo: 'pages-x-v3',
+      ),
+    );
+
+    List<int> updateZip() => ZipEncoder().encode(
+      Archive()
+        ..addFile(ArchiveFile.bytes('riwaya.json.xz', after))
+        ..addFile(ArchiveFile.string('manifest.json', manifest(after))),
+    );
+
+    setUp(() {
+      root = Directory.systemTemp.createTempSync('update');
+      old = Directory('${root.path}/pages-x-v2')..createSync();
+      File('${old.path}/001.svg.xz').writeAsBytesSync(page);
+      File('${old.path}/riwaya.json.xz').writeAsBytesSync(before);
+      File('${old.path}/font.ttf').writeAsBytesSync(font);
+      File('${old.path}/manifest.json').writeAsStringSync(manifest(before));
+      File('${old.path}/.installed').writeAsStringSync('x');
+    });
+    tearDown(() => root.deleteSync(recursive: true));
+
+    test('the old version is read until it lands, then the new one', () async {
+      final zip = updateZip();
+      final spec = specOf(zip);
+      final pack = PagePackInstaller(root: root, spec: spec);
+      expect(pack.isInstalled, isTrue);
+      expect(pack.needsUpdate, isTrue);
+      expect(pack.deletable, isTrue);
+      expect(pack.dir.path, old.path);
+
+      final update = PagePackInstaller(root: root, spec: spec.update!);
+      expect(update.isInstalled, isFalse);
+      final file = File('${root.path}/update.zip')..writeAsBytesSync(zip);
+      await update.installFrom(file);
+
+      expect(update.isInstalled, isTrue);
+      expect(pack.isInstalled, isTrue);
+      expect(pack.needsUpdate, isFalse);
+      expect(pack.dir.path, '${root.path}/pages-x-v3');
+      expect(old.existsSync(), isFalse);
+      expect(file.existsSync(), isFalse);
+      File at(String name) => File('${pack.dir.path}/$name');
+      expect(at('riwaya.json.xz').readAsBytesSync(), after);
+      expect(at('001.svg.xz').readAsBytesSync(), page);
+      expect(at('font.ttf').readAsBytesSync(), font);
+      expect(at('manifest.json').readAsStringSync(), manifest(after));
+    });
+
+    test('a damaged page leaves the old version as it was', () async {
+      File('${old.path}/001.svg.xz').writeAsBytesSync([1, 2, 3]);
+      final zip = updateZip();
+      final spec = specOf(zip);
+      final file = File('${root.path}/update.zip')..writeAsBytesSync(zip);
+      await expectLater(
+        PagePackInstaller(root: root, spec: spec.update!).installFrom(file),
+        throwsFormatException,
+      );
+      final pack = PagePackInstaller(root: root, spec: spec);
+      expect(pack.isInstalled, isTrue);
+      expect(pack.dir.path, old.path);
+      expect(File('${old.path}/riwaya.json.xz').readAsBytesSync(), before);
+    });
+
+    test('deleting the pack deletes the version on the device', () {
+      final pack = PagePackInstaller(root: root, spec: specOf(updateZip()));
+      pack.uninstall();
+      expect(pack.isInstalled, isFalse);
+      expect(old.existsSync(), isFalse);
+    });
+
+    test('every riwaya has one, known to the background downloader', () {
+      // Al-Susi was first published as version 3: no older pack to update.
+      expect(PagePackSpec.sousi.update, isNull);
+      for (final e in MushafEdition.values.where(
+        (e) => e.isRiwaya && !e.fromServer && e != MushafEdition.sousi,
+      )) {
+        final spec = PagePackSpec.of(e);
+        final update = spec.update!;
+        expect(update.updatesFrom, 'pages-${e.riwaya.name}-v2');
+        expect(update.updatesTo, spec.id);
+        expect(update.sha256, hasLength(64));
+        expect(update.bytes, lessThan(spec.bytes ~/ 10));
+        expect(update.url, contains('/mirror/packs/${update.id}.zip'));
+        expect(downloadablePackSpec(update.id), same(update));
+        expect(spec.isNamed(update.updatesFrom!), isTrue);
+      }
+    });
   });
 }

@@ -192,7 +192,7 @@ class OpeningPage extends ConsumerWidget {
   /// The surah's name was tapped (opens the index, as on other pages).
   final VoidCallback? onSurahTap;
 
-  /// A long press on the surah's name (shares the surah as pictures).
+  /// A long press on the surah's name (sharing and printing it).
   final VoidCallback? onSurahLongPress;
 
   @override

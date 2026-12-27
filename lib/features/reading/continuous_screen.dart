@@ -36,6 +36,7 @@ class ContinuousScreen extends ConsumerWidget {
     this.ayah = 1,
     this.entry = EntryPoint.other,
     this.jump = false,
+    this.visitId,
     this.glow = false,
     this.returned = false,
   });
@@ -43,6 +44,7 @@ class ContinuousScreen extends ConsumerWidget {
   /// A visit carried over from the page view: the saved position stays
   /// where it is ([ReadingPlaces]).
   final bool jump;
+  final int? visitId;
 
   /// The verse was looked for: it glows on arrival ([VerseGlow]).
   final bool glow;
@@ -93,6 +95,7 @@ class ContinuousScreen extends ConsumerWidget {
                     surah: surah,
                     ayah: ayah,
                     visit: ref.read(readingPlacesProvider).visitingOnTop,
+                    visitId: ref.read(readingPlacesProvider).visitOnTop,
                   ),
                 ),
               ],
@@ -113,6 +116,7 @@ class ContinuousScreen extends ConsumerWidget {
                       surahCount: surahs?.length ?? 114,
                       entry: entry,
                       jump: jump,
+                      visitId: visitId,
                       glow: glow,
                       returned: returned,
                     ),
@@ -134,11 +138,13 @@ class _VerseList extends ConsumerStatefulWidget {
     required this.surahCount,
     required this.entry,
     required this.jump,
+    required this.visitId,
     required this.glow,
     required this.returned,
   });
 
   final bool jump;
+  final int? visitId;
   final bool glow;
   final bool returned;
 
@@ -222,6 +228,7 @@ class _VerseListState extends ConsumerState<_VerseList> {
     _place = ReadingPlace(
       ref.read(readingPlacesProvider),
       visiting: widget.jump,
+      visitId: widget.visitId,
     );
     if (widget.jump) unawaited(_judgeVisit());
     if (widget.returned) _place.moved();
@@ -311,14 +318,17 @@ class _VerseListState extends ConsumerState<_VerseList> {
     final row = ayahs.where((a) => a.id == id).firstOrNull;
     if (row == null || !_place.maySave) return;
     _place.moved();
+    // Saved even if the screen is closed at once.
+    final app = _container;
+    final edition = app.read(editionProvider).name;
     try {
-      final page = await ref.read(
+      final page = await app.read(
         versePageProvider((row.surah, row.number)).future,
       );
-      await ref
+      await app
           .read(userDatabaseProvider)
           .savePosition(
-            edition: ref.read(editionProvider).name,
+            edition: edition,
             view: 'continuous',
             surah: row.surah,
             ayah: row.number,
@@ -339,7 +349,7 @@ class _VerseListState extends ConsumerState<_VerseList> {
           .secondsPerPage,
     );
 
-    final visit = _place.visiting ? '&jump=1' : '';
+    final visit = _place.visitQuery;
 
     // The list from its top: the header, the verses, the way on.
     final items = <Widget>[
@@ -425,9 +435,18 @@ class _VerseListState extends ConsumerState<_VerseList> {
           ),
         ),
         if (_place.visiting && _visitKnown)
-          SafeArea(
-            top: false,
-            child: VisitBar(onReturn: _goToSaved, onContinue: _continueHere),
+          ListenableBuilder(
+            listenable: _place.changes,
+            builder: (_, _) => _place.barClosed
+                ? const SizedBox.shrink()
+                : SafeArea(
+                    top: false,
+                    child: VisitBar(
+                      onReturn: _goToSaved,
+                      onContinue: _continueHere,
+                      onClose: _place.closeBar,
+                    ),
+                  ),
           ),
       ],
     );

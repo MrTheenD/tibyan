@@ -165,7 +165,17 @@ class UserDatabase extends _$UserDatabase {
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       if (from < 2) {
-        await m.addColumn(bookmarkSets, bookmarkSets.kind);
+        // Guarded like the later steps: an upgrade cut short before its
+        // version was written runs again from here.
+        final have = {
+          for (final r in await customSelect(
+            'PRAGMA table_info("bookmark_sets")',
+          ).get())
+            r.read<String>('name'),
+        };
+        if (!have.contains('kind')) {
+          await m.addColumn(bookmarkSets, bookmarkSets.kind);
+        }
       }
       if (from < 3) {
         // Khatma, reading reports, tadabbur journal and the sync outbox.

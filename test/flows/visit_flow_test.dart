@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -524,9 +525,22 @@ void main() {
     await visit(tester, c, 112, 2);
     final glow = tester.state<VerseGlowState>(find.byType(VerseGlow));
     expect(glow.glowing, isFalse);
-    // The page may still be drawing its picture in the background.
+  });
+
+  // The test framework fails a test that ends with a timer pending.
+  testWidgets('a page closed while it waits to be drawn leaves no timer', (
+    tester,
+  ) async {
+    MushafPage.clearBaked();
+    addTearDown(() => MushafPage.turning.value = false);
+    final c = await start(tester);
+    MushafPage.turning.value = true;
+    await visit(tester, c, 112, 2);
+    expect(find.byType(MushafPage), findsWidgets);
     await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
+    // The turn ends after the page has gone.
+    MushafPage.turning.value = false;
+    await tester.pump();
   });
 
   testWidgets('a recitation elsewhere neither moves the page nor the place', (
@@ -595,6 +609,223 @@ void main() {
     await settle(tester);
     at = (await position(tester))!;
     expect((at.surah, at.ayah), (18, 10));
+  });
+
+  group('«أغلق»', () {
+    final close = find.descendant(
+      of: bar,
+      matching: find.widgetWithText(FilledButton, 'أغلق'),
+    );
+    Future<(int, int, int)> place(WidgetTester tester) async {
+      final at = (await position(tester))!;
+      return (at.surah, at.ayah, at.page);
+    }
+
+    for (final (edition, surah, ayah, lands) in [
+      (MushafEdition.madina1441, 18, 10, 294),
+      (MushafEdition.madina1405, 113, 3, 604),
+      (MushafEdition.shamarly, 2, 16, 4),
+      (MushafEdition.warsh, 11, 83, 231),
+    ]) {
+      testWidgets('${edition.name}: only the bar goes; still a visit', (
+        tester,
+      ) async {
+        final saved = lands < 10
+            ? (surah: 18, ayah: 1, page: 250)
+            : (surah: 2, ayah: 3, page: 2);
+        final kept = (saved.surah, saved.ayah, saved.page);
+        final c = await start(tester, edition: edition, saved: saved);
+        await visit(tester, c, surah, ayah);
+        final page = shown(tester).keys.single;
+        final before = shown(tester)[page]!;
+        await tester.tap(close);
+        await settle(tester);
+        expect(bar, findsNothing);
+        // The page stays, and has the bar's room again.
+        expect(showing(page), isTrue);
+        expect(shown(tester)[page]!.bottom, greaterThan(before.bottom + 40));
+        expect(await place(tester), kept);
+
+        final last = page == edition.pageCount;
+        await turn(tester, back: last);
+        await turn(tester, back: last);
+        expect(showing(last ? page - 2 : page + 2), isTrue);
+        expect(bar, findsNothing);
+        expect(await place(tester), kept);
+
+        // Rebuilt, turned on its side, in the dark, left and come back to.
+        await tester.runAsync(
+          () => c.read(settingsProvider.notifier).setMode(ModeSetting.night),
+        );
+        await settle(tester);
+        tester.view.physicalSize = const Size(1000, 600);
+        await settle(tester);
+        for (final s in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(s);
+        }
+        await settle(tester);
+        expect(bar, findsNothing);
+        expect(await place(tester), kept);
+      });
+    }
+
+    testWidgets('a new jump shows it again', (tester) async {
+      final c = await start(tester);
+      routerOf(c).go(mushafLocation(300, visit: true));
+      await settle(tester);
+      await tester.tap(close);
+      await settle(tester);
+      expect(bar, findsNothing);
+      // In the same screen (the index, a bookmark) …
+      routerOf(c).go(mushafLocation(400, visit: true));
+      await settle(tester);
+      expect(bar, findsOneWidget);
+      expect((await position(tester))!.page, 6);
+      await tester.tap(close);
+      await settle(tester);
+      // … and over it (the search).
+      await visit(tester, c, 112, 2);
+      expect(bar, findsOneWidget);
+      expect((await position(tester))!.page, 6);
+    });
+
+    testWidgets('«آية آية» and back: it stays closed', (tester) async {
+      final c = await start(tester);
+      routerOf(c).go('/search');
+      await settle(tester);
+      await visit(tester, c, 18, 10);
+      await tester.tap(close);
+      await settle(tester);
+      await tester.tapAt(const Offset(300, 4));
+      await settle(tester);
+      await tester.tap(find.byIcon(Icons.screen_rotation_outlined).first);
+      tester.view.physicalSize = const Size(900, 700);
+      await settle(tester);
+      expect(find.byType(OneVerseScreen), findsOneWidget);
+      expect(bar, findsNothing);
+      await turn(tester);
+      expect((await position(tester))!.page, 6);
+      await tester.tap(find.byIcon(Icons.close));
+      await settle(tester);
+      expect(find.byType(MushafScreen), findsOneWidget);
+      expect(bar, findsNothing);
+      await turn(tester);
+      expect((await position(tester))!.page, 6);
+    });
+
+    testWidgets('closed in «آية آية» itself', (tester) async {
+      final c = await start(tester, size: const Size(900, 700));
+      routerOf(c).go('/verse?s=18&a=10&jump=1');
+      await settle(tester);
+      await tester.tap(close);
+      await settle(tester);
+      expect(bar, findsNothing);
+      await turn(tester);
+      expect(bar, findsNothing);
+      expect(await place(tester), (2, 30, 6));
+    });
+
+    testWidgets('closed in the continuous view: in the page under it too', (
+      tester,
+    ) async {
+      final c = await start(tester);
+      await visit(tester, c, 18, 10);
+      await tester.tapAt(const Offset(300, 4));
+      await settle(tester);
+      await tester.tap(find.byIcon(Icons.view_agenda_outlined).first);
+      await settle(tester);
+      expect(find.byType(ContinuousScreen), findsOneWidget);
+      await tester.tap(close.last);
+      await settle(tester);
+      expect(bar, findsNothing);
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, -900),
+      );
+      await settle(tester);
+      expect(bar, findsNothing);
+      expect(await place(tester), (2, 30, 6));
+      routerOf(c).pop();
+      await settle(tester);
+      expect(find.byType(MushafScreen), findsOneWidget);
+      expect(bar, findsNothing);
+      await turn(tester);
+      expect(await place(tester), (2, 30, 6));
+    });
+
+    for (final language in ['ar', 'en']) {
+      for (final (scale, elderly) in [
+        (1.0, false),
+        (1.3, false),
+        (2.0, false),
+        (1.0, true),
+        (2.0, true),
+      ]) {
+        testWidgets('360 wide, $language, text ×$scale, elderly $elderly: '
+            'three whole buttons', (tester) async {
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          final c = await start(
+            tester,
+            size: const Size(360, 780),
+            prefs: {
+              'settings.language': language,
+              'settings.elderlyMode': elderly,
+            },
+          );
+          final handle = tester.ensureSemantics();
+          await visit(tester, c, 18, 10);
+          expect(tester.takeException(), isNull);
+          expect(bar, findsOneWidget);
+          final labels = language == 'ar'
+              ? ['ارجع لموضعي', 'تابع من هنا', 'أغلق']
+              : ['Back to my place', 'Continue from here', 'Close'];
+          final taken = <Rect>[];
+          for (final label in labels) {
+            final text = find.descendant(of: bar, matching: find.text(label));
+            final button = find.ancestor(
+              of: text,
+              matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+            );
+            final node = tester.getSemantics(button);
+            final said = node.getSemanticsData();
+            expect((said.label, said.hint.isEmpty), (label, false));
+            expect(node.rect.width, greaterThanOrEqualTo(48));
+            expect(node.rect.height, greaterThanOrEqualTo(48));
+            final rect = tester.getRect(button);
+            expect(rect.left, greaterThanOrEqualTo(0));
+            expect(rect.right, lessThanOrEqualTo(360));
+            for (final other in taken) {
+              expect(rect.overlaps(other), isFalse);
+            }
+            taken.add(rect);
+            // At its full size (not scaled down to fit), and not cut.
+            final p = tester.renderObject<RenderParagraph>(
+              find.descendant(of: text, matching: find.byType(RichText)),
+            );
+            expect(p.didExceedMaxLines, isFalse);
+            expect(p.size.width, tester.getSize(text).width);
+            expect(
+              tester.getRect(text).width,
+              closeTo(p.size.width, .1),
+              reason: 'scaled',
+            );
+            expect(
+              rect.inflate(.5).contains(tester.getRect(text).topLeft),
+              isTrue,
+            );
+          }
+          handle.dispose();
+        });
+      }
+    }
   });
 
   testWidgets('the continuous view carries the visit', (tester) async {

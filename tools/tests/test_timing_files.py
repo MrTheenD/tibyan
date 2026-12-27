@@ -226,3 +226,32 @@ class GuideTest(unittest.TestCase):
         self.assertEqual(page.count('id="step-'), 13)
         for src in __import__('re').findall(r'src="([^"]+)"', page):
             self.assertTrue((tf.EDITOR / src).exists(), src)
+
+
+class PlayedCopyTest(unittest.TestCase):
+    """What differs between a recitation's source and what is played or said."""
+
+    def test_times_after_the_cut_move_back_by_its_length(self):
+        try:
+            import build_published_timing as p
+        except ImportError as e:
+            self.skipTest(str(e))
+        at, length = p.cuts('naina')[12]
+        rows = [[49, 1000, at + length + 300, [[1, 1100, at - 1000]]],
+                [50, at + length + 300, at + length + 9000, [[1, at + length + 400, at + length + 900]]]]
+        self.assertEqual(p.without(rows, at, length), [
+            [49, 1000, at + 300, [[1, 1100, at - 1000]]],
+            [50, at + 300, at + 9000, [[1, at + 400, at + 900]]]])
+        with self.assertRaises(AssertionError):
+            p.without([[1, 0, at + 9000, [[1, at - 10, at + 200]]]], at, length)
+
+    def test_times_after_a_replaced_span_move_on_and_its_verse_has_its_own(self):
+        try:
+            import build_published_timing as p
+        except ImportError as e:
+            self.skipTest(str(e))
+        new = {'at': 5000, 'later': 300, 'words': {'2': [[1, 4100, 5200]]}}
+        self.assertEqual(p.replaced([[1, 0, 4000, [[1, 10, 3900]]], [2, 4000, 5100, [[1, 4100, 4900]]],
+                                     [3, 5100, 9000, [[1, 5200, 8000]]]], new), [
+            [1, 0, 4000, [[1, 10, 3900]]], [2, 4000, 5400, [[1, 4100, 5200]]],
+            [3, 5400, 9300, [[1, 5500, 8300]]]])

@@ -36,12 +36,7 @@ import '../../../core/settings/settings_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/reveal.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../books/books_providers.dart';
-import '../../books/presentation/asbab_section.dart';
-import '../../books/presentation/book_section.dart';
-import '../../content_extras/verse_audio_index.dart';
 import '../../audio/floating_player.dart';
-import '../../audio/ayah_repeat_sheet.dart';
 import '../../audio/player_bar.dart';
 import '../../audio/recitation.dart';
 import '../../hifz/data/hifz_repository.dart';
@@ -72,12 +67,17 @@ import '../../khatma/khatma_providers.dart';
 import '../../khatma/presentation/journal_screen.dart';
 import '../../khatma/data/activity_repository.dart' show reflectionVerses;
 import '../../khatma/presentation/reader_khatma.dart';
+import '../../../core/ui/size_reporter.dart';
 import '../data/mushaf_repository.dart';
 import '../data/tajweed.dart';
 import '../data/riwaya_data.dart';
-import '../data/verse_share.dart';
+import '../data/writing_lines.dart';
 import '../../share_image/share_preview_screen.dart';
 import '../../share_video/share_video_screen.dart';
+import '../../print/print_page.dart';
+import '../../print/print_scope.dart';
+import '../../print/print_screen.dart';
+import '../../print/scope_sheet.dart';
 import '../../reading/under_verse.dart';
 import '../../sajdah/sajdah_card.dart';
 import '../../sajdah/sajdah_positions.dart';
@@ -89,6 +89,7 @@ import 'reading_place.dart';
 import 'widgets/page_turn_effect.dart';
 import 'widgets/page_zoom.dart';
 import 'mushaf_zoom_memory.dart';
+import 'navigation.dart' show MushafVerseAction;
 import 'widgets/art_frame.dart';
 import 'widgets/fasil_bookmarks.dart';
 import 'widgets/fasil_sheet.dart';
@@ -98,12 +99,12 @@ import 'widgets/mushaf_page.dart';
 import 'widgets/ornate_pages.dart';
 import 'widgets/old_mushaf_page.dart';
 import 'study_preview.dart';
+import 'verse_services_actions.dart';
 import 'mushaf_page_recitation.dart';
 import 'widgets/page_interaction.dart';
 import 'widgets/reading_bar.dart';
 import 'widgets/shamarly_page.dart';
 import 'widgets/tajweed_legend.dart';
-import 'widgets/verse_services.dart';
 
 part 'mushaf_screen_controls.dart';
 part 'mushaf_screen_focus.dart';
@@ -140,6 +141,7 @@ class MushafScreen extends ConsumerStatefulWidget {
     this.verseSurah,
     this.verseAyah,
     this.jump = false,
+    this.visitId,
     this.hifzUnit,
     this.hifzFrom,
     this.hifzTo,
@@ -148,11 +150,14 @@ class MushafScreen extends ConsumerStatefulWidget {
     this.entry = EntryPoint.other,
     this.visit,
     this.study = false,
+    this.verseAction,
   });
 
   /// Open the reflection space on the selected verse (a suggestion's
   /// link, `study=1`): the study sheet in the preview, else the note.
   final bool study;
+
+  final MushafVerseAction? verseAction;
 
   /// The address's visit counter (`v=`): a new one asks the open page view
   /// to go to [initialPage] again, even the same page.
@@ -181,6 +186,10 @@ class MushafScreen extends ConsumerStatefulWidget {
   /// Opened by a jump from elsewhere (`jump=1`): a visit, which leaves the
   /// saved reading position alone ([ReadingPlaces]).
   final bool jump;
+
+  /// The visit carried over from another view ([ReadingPlace.visitId]);
+  /// null: a new one.
+  final int? visitId;
 
   /// A hifz test: the unit kind (`page`, `quarter`, `surah`) and its first
   /// and last verse (`surah:ayah`). The page opens with its verses
@@ -325,6 +334,9 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   Duration _lastTick = Duration.zero;
   double _pageExtent = 1;
 
+  /// How much faster the pages move than in a phone held upright, being taller.
+  double _scrollPace = 1;
+
   /// The fawasil as last built, and each page's share of them, kept while
   /// they do not change: a page's list is then the same list, so its
   /// [FasilPageLayer] reuses the bookmarks it built.
@@ -358,6 +370,10 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   /// from it: [VisitBar] shows.
   bool _visitKnown = false;
   int _visitAsk = 0;
+
+  /// «أغلق», here or in a view opened over this one: the page takes the
+  /// bar's room.
+  void _barClosed() => setState(() {});
 
   /// Going back to the saved position: that page's turn does not save it
   /// again (it may be a verse in the middle of the page).
@@ -416,7 +432,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   /// move): the saved position stays where it is, unless nothing is saved
   /// yet (then the new page is saved, as any page turned to) or the jump
   /// lands on the saved page itself.
-  Future<void> _startVisit(int landing) async {
+  Future<void> _startVisit(int landing, {int? visitId}) async {
     final ask = ++_visitAsk;
     _detached = ref.read(recitationProvider).active;
     // Read here without a page turned (the khatma's «متابعة»): this page is
@@ -425,10 +441,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
         ? null
         : _hereHafs;
     final fromPage = _page;
-    if (!_place.visiting) {
-      _place.visiting = true;
-      _visitKnown = false;
-    }
+    if (!_place.visiting) _visitKnown = false;
+    _place.startVisit(visitId);
     final edition = ref.read(editionProvider);
     final saved = await savedPlace(_container);
     if (!mounted || ask != _visitAsk) return;
@@ -542,6 +556,11 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   /// How far the page is lifted so the verse services do not cover the
   /// verse they are open on.
   final _lift = ValueNotifier<double>(0);
+
+  /// The height of the khatma's lines at the foot (the portion's end, the
+  /// «ask» line), as laid out; 0 without one. The page and its tools are
+  /// kept above it: it never lies over the Quran's text.
+  final _foot = ValueNotifier<double>(0);
   final _pagesKey = GlobalKey();
   final _selectionMark = GlobalKey();
   final _servicesKey = GlobalKey();
@@ -596,7 +615,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     _place = ReadingPlace(
       ref.read(readingPlacesProvider),
       visiting: widget.jump,
-    );
+      visitId: widget.visitId,
+    )..changes.addListener(_barClosed);
     if (_testing) _muteSajdah(true);
     _container; // read now: ref is not usable in dispose
     final service = ref.read(khatmaServiceProvider);
@@ -691,7 +711,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
         : editionKeyOf(_riwaya, named.surah, named.ayah);
     if (_glow != null) _showWhole(start);
     if (widget.jump) {
-      unawaited(_startVisit(start));
+      unawaited(_startVisit(start, visitId: widget.visitId));
     } else {
       // Read on from there, by the reader's plan.
       _visitAsk++;
@@ -909,6 +929,19 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                       l.autoScroll,
                       then(_startAutoScroll),
                     ),
+                    (
+                      Icons.print_outlined,
+                      l.printPdf,
+                      then(
+                        () => unawaited(
+                          showPrintScreen(
+                            screen,
+                            page: page,
+                            scope: PrintScope(PrintScopeKind.page, page),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                   bar: info == null
                       ? null
@@ -995,6 +1028,17 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     setState(() {
       _page = start;
       _selA = _selB = null;
+      if (!again && inEdition != null) {
+        switch (widget.verseAction) {
+          case MushafVerseAction.wordStudy:
+            _pickWord = !edition.isRiwaya || riwaya?.hasWordBoxes == true;
+          case MushafVerseAction.multiSelect:
+            _selA = _selB = inEdition;
+            _multi = true;
+          case null:
+            break;
+        }
+      }
       _landed = target != null && (!again || keepsLanding)
           ? (hafs: target, page: start)
           : null;
@@ -1015,6 +1059,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     unawaited(_noteHere());
     if (_placeholder != null) unawaited(_revealPage(start));
     if (again) return;
+    if (_pickWord || _multi) _setChrome(false);
     if (widget.study) unawaited(_openStudyFromLink());
     if (widget.listen) {
       // After the page's verses are loaded.
@@ -1260,8 +1305,10 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       WakelockPlus.disable();
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
+    _place.changes.removeListener(_barClosed);
     _place.dispose();
     _lift.dispose();
+    _foot.dispose();
     _ticker?.dispose();
     _vertical?.dispose();
     _controller?.dispose();
@@ -1321,6 +1368,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     return MushafPageZoom(
       resetToken: (_zoomMemory, _whole[page]),
       controls: ref.read(settingsProvider).zoomControls,
+      layout: (edition, ref.read(settingsProvider).focusMode, page <= 2),
       isCurrent: () => index == _pagerIndex,
       spread: spread,
       fitWidthHeight: fitWidthHeight,
@@ -1531,6 +1579,20 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     final pageCount = edition.pageCount;
     // Page numbers differ between editions: reopen at the same verse.
     ref.listen(editionProvider, (_, _) => _open(again: true));
+    ref.listen(noRecitationProvider, (_, _) {
+      final l = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          appToast(
+            content: Text(
+              l.riwayaNoRecitation(
+                riwayaName(l, ref.read(editionProvider).riwaya),
+              ),
+            ),
+          ),
+        );
+    });
     // Focus mode turned on or off (here, or in the settings), or the
     // reader asking the system's own bar to stay: the bars follow.
     ref.listen(
@@ -1855,11 +1917,6 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
             : memoWhole != null && memoWhole.isNotEmpty
             ? memoWhole
             : null,
-        hiddenWords: _testing
-            ? testCovers?.pieces ?? const {}
-            : _recite
-            ? _wordsOf(_hiddenOn(pg), pg)
-            : const {},
         revealedWords: _testing
             ? _test.shownPieces(_pageKeys(pg), testUnits)
             : const {},
@@ -1899,7 +1956,13 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
             : memo != null
             ? (point, verse) => _memoTap(pg, point, verse)
             : null,
-        wordMasks: memo?.masksOn(memoBoxes) ?? const [],
+        coveredWords: memo?.hiddenOn(memoBoxes) ?? const {},
+        cueWords: memo?.cuesOn(memoBoxes) ?? const {},
+        hiddenPlace: _recite
+            ? ref.watch(memorizePrefsProvider.select((p) => p.reciteLines))
+                  ? HiddenPlace.lines
+                  : HiddenPlace.blank
+            : ref.watch(memorizePrefsProvider.select((p) => p.place)),
         onPickDrag: memo == null || _pickWord
             ? null
             : (a, b) => _memoDrag(pg, a, b),
@@ -1980,7 +2043,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
         return Padding(
           padding: _focusPagePadding,
           // No frame and no paper: the page lies on the screen's background.
-          child: PageGround(color: context.tokens.colors.bg, child: pageWidget),
+          child: pageWidget,
         );
       }
 
@@ -1992,7 +2055,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
             surah: openingSurah,
             onPageTap: _goToPage,
             onSurahTap: () => openIndex('surahs'),
-            onSurahLongPress: () => _shareSurahImage(pg),
+            onSurahLongPress: () => _surahSheet(pg),
             child: pageWidget,
           ),
         );
@@ -2005,8 +2068,18 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
           onJuzTap: () => openIndex('juz'),
           onHizbTap: () => openIndex('hizb'),
           onSurahTap: () => openIndex('surahs'),
-          onSurahLongPress: () => _shareSurahImage(pg),
-          onBannerLongPress: _shareSurah,
+          onSurahLongPress: () => _surahSheet(pg),
+          onJuzLongPress: info == null
+              ? null
+              : () => _scopeSheet(PrintScope(PrintScopeKind.juz, info.juz), pg),
+          onHizbLongPress: info?.hizb == null
+              ? null
+              : () => _scopeSheet(
+                  PrintScope(PrintScopeKind.hizb, info!.hizb!),
+                  pg,
+                ),
+          onBannerLongPress: (surah) =>
+              _scopeSheet(PrintScope(PrintScopeKind.surah, surah), pg),
           onPageTap: _goToPage,
           linePadding: edition == MushafEdition.shamarly
               ? shamarlyLinePadding
@@ -2072,12 +2145,13 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
 
     // A visit: the way back, and «تابع من هنا», under the page. Not during
     // a hifz test, memorizing or auto-scroll, which have bars of their own.
-    final visitBar =
+    final onVisit =
         _place.visiting &&
         _visitKnown &&
         !_testing &&
         _memo == null &&
         !_autoScroll;
+    final visitBar = onVisit && !_place.barClosed;
     final scrubbing = _scrubPage ?? _page;
     final range = _range();
     final shownPages = _pagesAt(_barHold ?? _indexOf(_page));
@@ -2088,6 +2162,15 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
             key: const ValueKey('focus-bar'),
             onIndex: () => context.push('/mushaf/index'),
             onGoTo: _goToPage,
+            onLongPress: (kind, info) => kind == PrintScopeKind.surah
+                ? _surahSheet(info.page)
+                : _scopeSheet(
+                    PrintScope(
+                      kind,
+                      kind == PrintScopeKind.juz ? info.juz : info.hizb!,
+                    ),
+                    info.page,
+                  ),
             wird: const WirdIndicator(dense: true),
             infos: [
               for (final pg in shownPages)
@@ -2141,19 +2224,32 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                             onLongPress: menu
                                 ? () => unawaited(_openFocusMenu(_page, null))
                                 : null,
-                            child: SafeArea(
-                              // Focus mode's bar stands in the room above the page.
-                              top: !focus,
-                              // While listening, the page sits above the player bar so the
-                              // catchword and the reading tools stay visible. The
-                              // floating players stay over the page instead.
-                              minimum: EdgeInsets.only(
-                                bottom:
+                            child: ValueListenableBuilder<double>(
+                              valueListenable: _foot,
+                              builder: (context, foot, page) => SafeArea(
+                                // Focus mode's bar stands in the room above the page.
+                                top: !focus,
+                                // While listening, the page sits above the player bar so the
+                                // catchword and the reading tools stay visible. The
+                                // floating players stay over the page instead.
+                                minimum: EdgeInsets.only(
+                                  bottom: math.max(
                                     reciting.active &&
-                                        !_autoScroll &&
-                                        playerStyle == PlayerStyle.normal
-                                    ? MediaQuery.paddingOf(context).bottom + 80
-                                    : 0,
+                                            !_autoScroll &&
+                                            playerStyle == PlayerStyle.normal
+                                        ? MediaQuery.paddingOf(context).bottom +
+                                              12 +
+                                              PlayerBar.roomFor(
+                                                context,
+                                                MediaQuery.sizeOf(context)
+                                                        .width -
+                                                    24,
+                                              )
+                                        : 0,
+                                    foot == 0 ? 0 : 12 + foot + 8,
+                                  ),
+                                ),
+                                child: page!,
                               ),
                               child: _lifted(
                                 Column(
@@ -2163,15 +2259,22 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                                       child: _autoScroll
                                           ? LayoutBuilder(
                                               builder: (context, box) {
-                                                _pageExtent = box.maxHeight;
-                                                _vertical ??= ScrollController(
-                                                  initialScrollOffset:
-                                                      (_page - _first) *
-                                                      box.maxHeight,
+                                                // Sideways a page is as wide as the screen,
+                                                // as it is when the pages are turned.
+                                                final fit = fitWidthHeight(
+                                                  box.biggest,
+                                                  largeDevice:
+                                                      context.isLargeDevice,
+                                                  fit: settings.landscapeFit,
+                                                );
+                                                final scroll = _scrollFor(
+                                                  box.biggest,
+                                                  fit ?? box.maxHeight,
                                                 );
                                                 return ListView.builder(
-                                                  controller: _vertical,
-                                                  itemExtent: box.maxHeight,
+                                                  key: ObjectKey(scroll),
+                                                  controller: scroll,
+                                                  itemExtent: _pageExtent,
                                                   itemCount:
                                                       pageCount + 2 - _first,
                                                   itemBuilder: (context, i) =>
@@ -2396,6 +2499,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                                       VisitBar(
                                         onReturn: _goToSaved,
                                         onContinue: _continueHere,
+                                        onClose: _place.closeBar,
                                       ),
                                   ],
                                 ),
@@ -2680,38 +2784,52 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                       left: 12,
                       right: 12,
                       bottom: 12,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          WirdCompletionBanner(
-                            shownPages: shownPages,
-                            allowed:
-                                !_chrome &&
-                                !_testing &&
-                                !_hiding &&
-                                !_autoScroll &&
-                                !_multi &&
-                                range == null &&
-                                !visitBar &&
-                                !reciting.active &&
-                                !(focus && _focusTools) &&
-                                ref.watch(sajdahCardProvider) == null,
+                      // Seen once its room has been made (the next frame).
+                      child: ValueListenableBuilder<double>(
+                        valueListenable: _foot,
+                        builder: (_, foot, child) => Opacity(
+                          key: const ValueKey('khatma-foot'),
+                          opacity: foot == 0 ? 0 : 1,
+                          child: child,
+                        ),
+                        child: SizeReporter(
+                          onSize: (size) {
+                            if (mounted) _foot.value = size.height;
+                          },
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              WirdCompletionBanner(
+                                shownPages: shownPages,
+                                allowed:
+                                    !_chrome &&
+                                    !_testing &&
+                                    !_hiding &&
+                                    !_autoScroll &&
+                                    !_multi &&
+                                    range == null &&
+                                    !onVisit &&
+                                    !reciting.active &&
+                                    !(focus && _focusTools) &&
+                                    ref.watch(sajdahCardProvider) == null,
+                              ),
+                              AskCreditLine(
+                                currentSession: () => _tracker.session,
+                                allowed:
+                                    !_chrome &&
+                                    !_testing &&
+                                    !_hiding &&
+                                    !_autoScroll &&
+                                    !_multi &&
+                                    range == null &&
+                                    !onVisit &&
+                                    !reciting.active &&
+                                    !(focus && _focusTools) &&
+                                    ref.watch(sajdahCardProvider) == null,
+                              ),
+                            ],
                           ),
-                          AskCreditLine(
-                            currentSession: () => _tracker.session,
-                            allowed:
-                                !_chrome &&
-                                !_testing &&
-                                !_hiding &&
-                                !_autoScroll &&
-                                !_multi &&
-                                range == null &&
-                                !visitBar &&
-                                !reciting.active &&
-                                !(focus && _focusTools) &&
-                                ref.watch(sajdahCardProvider) == null,
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                     const SajdahCardLayer(),
@@ -2735,275 +2853,38 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     required VoidCallback onClose,
     VoidCallback? before,
     bool embedded = false,
-  }) {
-    final underVerse = r.watch(settingsProvider.select((s) => s.underVerse));
-    final surahs = r.watch(surahsProvider).value;
-    final edition = r.watch(editionProvider);
-    VoidCallback act(VoidCallback f) => () {
-      before?.call();
-      f();
-    };
-    VoidCallback? maybe(VoidCallback? f) => f == null ? null : act(f);
-    Future<void> openReflection() async {
-      final data = _riwaya;
-      final verses = <VerseKey>{
-        for (final verse in range)
-          if (data == null) verse else ...data.toHafs(verse.surah, verse.ayah),
-      };
-      if (verses.isEmpty) return;
-      await showReflectionSheet(
-        context,
-        surah: verses.first.surah,
-        ayah: verses.first.ayah,
-        additionalVerses: [for (final v in verses.skip(1)) (v.surah, v.ayah)],
-      );
-    }
-
-    final preview = studyPreviewEnabled && range.length == 1;
-    String reference() {
-      final verse = range.first;
-      final surah = surahs?.where((s) => s.id == verse.surah).firstOrNull;
-      final name = surah == null
-          ? studyText(context, 'السورة', 'Surah')
-          : surahName(context, surah);
-      final n = NumberFormatter(Localizations.localeOf(context))(verse.ayah);
-      return '$name · ${studyText(context, 'الآية', 'Verse')} $n';
-    }
-
-    void openTafsir({bool compare = false}) {
-      final verse = range.first;
-      final hafs = hafsKeyOf(_riwaya, verse);
-      final riwaya = edition.riwaya;
-      showTafsirSheet(
-        context,
-        surah: hafs.surah,
-        ayah: hafs.ayah,
-        riwaya: riwaya == Riwaya.hafs ? null : riwaya,
-        riwayaAyah: riwaya == Riwaya.hafs ? null : verse.ayah,
-        startComparing: compare,
-      );
-    }
-
-    return LookTheme(
-      child: VerseServicesPanel(
-        verses: range,
-        surahs: surahs,
-        embedded: embedded,
-        onMark: (kind) {
-          before?.call();
-          _setMark(kind, range.first, _rangeFirstPage(range));
-        },
-        onSaveToFasil: act(
-          () => showSaveToFasil(
-            context,
-            ref,
-            verse: hafsKeyOf(_riwaya, range.first),
-            page: _rangeFirstPage(range),
+  }) => buildVerseServices(
+    context,
+    r,
+    range,
+    riwayaData: _riwaya,
+    page: () => _rangeFirstPage(range),
+    onClose: onClose,
+    before: before,
+    embedded: embedded,
+    verseText: () => _verseText(range),
+    clearSelection: () => setState(() => _selA = _selB = null),
+    onMultiSelect: () {
+      _setChrome(false);
+      setState(() {
+        _selA = range.first;
+        _selB = range.last;
+        _multi = true;
+      });
+    },
+    onWordStudy: () {
+      _setChrome(false);
+      setState(() {
+        _selA = _selB = null;
+        _pickWord = true;
+      });
+    },
+    onMemorize: _testing
+        ? null
+        : () => _startMemorize(
+            scope: MemorizeScope.verses(range.first, range.last),
           ),
-        ),
-        onClose: act(onClose),
-        onMultiSelect: act(() {
-          _setChrome(false);
-          setState(() {
-            _selA = range.first;
-            _selB = range.last;
-            _multi = true;
-          });
-        }),
-        onListen: act(() {
-          final one = range.length == 1;
-          setState(() => _selA = _selB = null);
-          r
-              .read(recitationProvider.notifier)
-              .play(
-                range.first.surah,
-                from: range.first.ayah,
-                // Several verses: that stretch, repeated as set.
-                to: one ? null : range.last.ayah,
-              );
-        }),
-        // One surah's verses (edition numbers, as the recitation of the
-        // edition's riwaya counts them): the repeat sheet for hifz.
-        onRepeat: act(() {
-          final first = range.first;
-          final last = range.last;
-          setState(() => _selA = _selB = null);
-          showAyahRepeatSheet(
-            context,
-            surah: first.surah,
-            from: first.ayah,
-            to: last.surah == first.surah ? last.ayah : null,
-          );
-        }),
-        // Tafsir and translation are keyed by Hafs numbers; from a
-        // riwaya the screen also names the verse as read there.
-        onTafsir: act(openTafsir),
-        onStudyPreview: !preview
-            ? null
-            : act(() async {
-                final action = await openStudyPreview(
-                  context,
-                  closeServices: embedded ? () {} : onClose,
-                  reference: reference(),
-                );
-                if (!mounted || action == null) return;
-                final h = hafsKeyOf(_riwaya, range.first);
-                switch (action) {
-                  case StudyAction.tafsir:
-                    openTafsir(compare: true);
-                  case StudyAction.words:
-                    await showVerseMeanings(context, verses: [h]);
-                  case StudyAction.note:
-                    await openReflection();
-                }
-              }),
-        onQiraatPreview: !preview || edition.isRiwaya
-            ? null
-            : act(() {
-                final h = range.first;
-                final label = reference();
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => LookTheme(
-                      child: QiraatStudyPreview(
-                        surah: h.surah,
-                        ayah: h.ayah,
-                        reference: label,
-                      ),
-                    ),
-                  ),
-                );
-              }),
-        onVoicePreview:
-            !preview || defaultTargetPlatform != TargetPlatform.android
-            ? null
-            : act(() async {
-                final open = await showVoiceStudyPreview(context);
-                if (mounted && open == true) openTafsir();
-              }),
-        // Word study reads the Hafs text's words: on a riwaya's
-        // pages it needs the pack's word boxes, and opens only
-        // for a word that is exactly a Hafs word (_pickAt).
-        onWordStudy: edition.isRiwaya && !(_riwaya?.hasWordBoxes ?? false)
-            ? null
-            : act(() {
-                _setChrome(false);
-                setState(() {
-                  _selA = _selB = null;
-                  _pickWord = true;
-                });
-              }),
-        // Meanings and reflections are kept by Hafs verse: a riwaya
-        // verse opens those of the Hafs verses it covers.
-        onWordMeanings: act(
-          () => showVerseMeanings(
-            context,
-            verses: [
-              for (final v in range) ...?_riwaya?.toHafs(v.surah, v.ayah),
-              if (_riwaya == null)
-                for (final v in range) (surah: v.surah, ayah: v.ayah),
-            ],
-          ),
-        ),
-        similarCount: range.length == 1
-            ? r
-                      .watch(
-                        similarCountProvider((
-                          hafsKeyOf(_riwaya, range.first).surah,
-                          hafsKeyOf(_riwaya, range.first).ayah,
-                        )),
-                      )
-                      .value ??
-                  0
-            : 0,
-        onSimilar: act(() {
-          final h = hafsKeyOf(_riwaya, range.first);
-          showSimilarSheet(context, surah: h.surah, ayah: h.ayah);
-        }),
-        onMemorize: _testing
-            ? null
-            : act(
-                () => _startMemorize(
-                  scope: MemorizeScope.verses(range.first, range.last),
-                ),
-              ),
-        // Occasions of revelation are kept by Hafs verse.
-        asbabCount: range.length == 1
-            ? r
-                  .watch(
-                    asbabProvider((
-                      surah: hafsKeyOf(_riwaya, range.first).surah,
-                      ayah: hafsKeyOf(_riwaya, range.first).ayah,
-                    )),
-                  )
-                  .length
-            : 0,
-        onAsbab: act(() {
-          final h = hafsKeyOf(_riwaya, range.first);
-          showAsbabSheet(context, surah: h.surah, ayah: h.ayah);
-        }),
-        // A tafsir read aloud, by Hafs verse (flag tafsir_audio).
-        onTafsirAudio: range.length != 1
-            ? null
-            : switch (r
-                  .watch(
-                    tafsirAudioForVerseProvider((
-                      surah: hafsKeyOf(_riwaya, range.first).surah,
-                      ayah: hafsKeyOf(_riwaya, range.first).ayah,
-                    )),
-                  )
-                  .value
-                  ?.firstOrNull) {
-                (final index, _) => act(() {
-                  final h = hafsKeyOf(_riwaya, range.first);
-                  setState(() => _selA = _selB = null);
-                  r
-                      .read(recitationProvider.notifier)
-                      .playTafsir(index, h.surah, h.ayah);
-                }),
-                null => null,
-              },
-        munasabatCount: range.length == 1
-            ? r
-                  .watch(
-                    munasabatProvider((
-                      surah: hafsKeyOf(_riwaya, range.first).surah,
-                      ayah: hafsKeyOf(_riwaya, range.first).ayah,
-                    )),
-                  )
-                  .length
-            : 0,
-        onMunasabat: act(() {
-          final h = hafsKeyOf(_riwaya, range.first);
-          showBookSheet(
-            context,
-            spec: BookSectionSpec.munasabat,
-            surah: h.surah,
-            ayah: h.ayah,
-          );
-        }),
-        onReflect: act(() {
-          if (!embedded) onClose();
-          unawaited(openReflection());
-        }),
-        // The text is Tanzil's, which is the Hafs text: a riwaya
-        // edition shares only the picture of its page.
-        onCopy: edition.isRiwaya ? null : act(() => _copyVerses(range)),
-        onShareText: maybe(
-          edition.isRiwaya ? null : () => _shareVerseText(range),
-        ),
-        onShareImage: act(() => _shareVerseImage(range)),
-        // A riwaya edition's screen says it is not offered there yet.
-        onShareVideo: act(() => showShareVideo(context, range)),
-        preview: underVerse.isEmpty
-            ? null
-            : UnderVerseTexts(
-                surah: hafsKeyOf(_riwaya, range.first).surah,
-                ayah: hafsKeyOf(_riwaya, range.first).ayah,
-              ),
-      ),
-    );
-  }
+  );
 
   /// Keys for a keyboard (desktop, or a tablet's): the arrows and page
   /// keys turn the page (the mushaf opens from the right, so left is
@@ -3137,10 +3018,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   void _pickAt(int page, Offset point, VerseKey? verse) {
     final boxes = ref.read(pageWordBoxesProvider(page)).value ?? const {};
     final edition = ref.read(editionProvider);
-    final slop = _wordSlop;
-    final hit =
-        wordUnder(boxes, point, verse: verse, slop: slop) ??
-        wordUnder(boxes, point, slop: slop);
+    final hit = wordTapped(boxes, point, verse: verse, slop: _wordSlop);
     final riwaya = _riwaya;
     if (edition.isRiwaya && riwaya != null) {
       if (hit != null) unawaited(_pickRiwayaWord(riwaya, hit));
@@ -3247,6 +3125,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       } on Object {
         // No word boxes: from the verse's start.
       }
+      if (!mounted) return;
     }
     final result = await ref
         .read(recitationProvider.notifier)
@@ -3268,17 +3147,6 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       case VerseJump.ignored:
         break;
     }
-  }
-
-  /// Word boxes of [verses] on [page], by verse (edition units).
-  Map<VerseKey, List<Rect>> _wordsOf(Set<VerseKey> verses, int page) {
-    final boxes = ref.watch(pageWordBoxesProvider(page)).value ?? const {};
-    final out = <VerseKey, List<Rect>>{};
-    for (final MapEntry(key: (s, a, _), value: pieces) in boxes.entries) {
-      final k = (surah: s, ayah: a);
-      if (verses.contains(k)) (out[k] ??= []).addAll(pieces);
-    }
-    return out;
   }
 
   /// Starts listening from the first verse on the current page.
@@ -3351,53 +3219,19 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     VerseKey v,
     int page, {
     bool auto = false,
-  }) async {
-    final l = AppLocalizations.of(context);
-    final name = switch (kind) {
-      MarkKind.reading => l.markReading,
-      MarkKind.review => l.markReview,
-      MarkKind.hifz => l.markHifz,
-      MarkKind.tadabbur => l.markTadabbur,
-    };
-    // Marks are kept in Hafs numbers; the message names the verse as read.
-    // Every fasil follows the reader's look; the first one asks it.
-    final hafs = hafsKeyOf(_riwaya, v);
-    final placed = await placeFixedFasil(
-      context,
-      ProviderScope.containerOf(context, listen: false),
-      kind,
-      name: name,
-      surah: hafs.surah,
-      ayah: hafs.ayah,
-      page: page,
-    );
-    if (!placed) return;
-    unawaited(HapticFeedback.lightImpact());
-    if (!mounted) return;
-    final surahs = ref.read(surahsProvider).value;
-    final sName = surahs == null ? '' : surahName(context, surahs[v.surah - 1]);
-    final digits = NumberFormatter(Localizations.localeOf(context));
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        appToast(
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(milliseconds: 1600),
-          content: Text(
-            auto
-                ? l.autoFasil(sName, digits(v.ayah))
-                : l.markMoved(name, sName, digits(v.ayah)),
-          ),
-        ),
-      );
-  }
+  }) => placeVerseServiceMark(
+    context,
+    _container,
+    kind,
+    v,
+    hafsKeyOf(_riwaya, v),
+    page,
+    auto: auto,
+  );
 
   /// The verses of [page]; watched, so the page rebuilds when they arrive.
-  List<VerseKey> _pageKeys(int page) => [
-    for (final a
-        in ref.watch(pageAyahsProvider(page)).value ?? const <AyahRow>[])
-      (surah: a.surah, ayah: a.number),
-  ];
+  List<VerseKey> _pageKeys(int page) =>
+      ref.watch(pageVersesProvider(page)).value ?? const [];
 
   Set<VerseKey> _hiddenOn(int page) => {
     for (final k in _pageKeys(page))
@@ -3885,6 +3719,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     if (voice == null || !(_memo?.scope.wholePage ?? false)) return;
     _voice = null;
     await voice.close();
+    if (!mounted) return;
     // The new page's verses must be known first.
     await ref.read(pageAyahsProvider(_page).future);
     if (mounted && _memo != null) await _startVoice();
@@ -3901,6 +3736,17 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
         child: _MemorizeStylesSheet(
           voice: voice,
           onStyle: (s) => setState(() => _memo?.style = s),
+          onPrint: () => unawaited(
+            showPrintScreen(
+              context,
+              page: _page,
+              scope: PrintScope(PrintScopeKind.page, _page),
+              content:
+                  ref.read(memorizePrefsProvider).place == HiddenPlace.faint
+                  ? PrintContent.faint
+                  : PrintContent.lines,
+            ),
+          ),
         ),
       ),
     );
@@ -3986,6 +3832,15 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       _selA = _selB = null;
       _multi = false;
     });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        appToast(
+          behavior: SnackBarBehavior.floating,
+          duration: kToastActionDuration,
+          content: const _ReciteLinesSwitch(),
+        ),
+      );
   }
 
   void _startAutoScroll() {
@@ -4004,17 +3859,36 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     _ticker!.start();
   }
 
+  /// The auto-scroll's controller for pages [extent] tall in a box of [size].
+  /// Turning the phone changes both: the place in the page is kept.
+  ScrollController _scrollFor(Size size, double extent) {
+    final old = _vertical;
+    // The same time for a page, whichever way the phone is held.
+    _scrollPace = math.max(1, extent / size.longestSide);
+    if (old != null && extent == _pageExtent) return old;
+    final at = old != null && old.hasClients
+        ? old.offset / _pageExtent
+        : (_page - _first).toDouble();
+    if (old != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
+    _pageExtent = extent;
+    return _vertical = ScrollController(initialScrollOffset: at * extent);
+  }
+
   void _tick(Duration elapsed) {
     final dt = (elapsed - _lastTick).inMicroseconds / 1e6;
     _lastTick = elapsed;
     final c = _vertical;
     if (_paused || c == null || !c.hasClients) return;
-    final next = (c.offset + dt * 7.0 * _speed).clamp(
+    final next = (c.offset + dt * 7.0 * _speed * _scrollPace).clamp(
       0.0,
       c.position.maxScrollExtent,
     );
     c.jumpTo(next);
-    final page = (next / _pageExtent + 0.5).floor() + _first;
+    // The page in the middle of the screen.
+    final middle = next + c.position.viewportDimension / 2;
+    final page = (middle / _pageExtent).floor() + _first;
     if (page != _page) _showPage(page);
   }
 
@@ -4090,64 +3964,88 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
 
   /// The selected verses as Tanzil's rows (Hafs editions).
   String _verseText(List<VerseKey> range) {
-    final l = AppLocalizations.of(context);
-    final surahs = ref.read(surahsProvider).value;
     final ayahs = [
       for (var p = _firstSelPage; p <= _lastSelPage; p++)
         ...?ref.read(pageAyahsProvider(p)).value,
     ];
-    return composeVerseText(
-      verses: [
-        for (final k in range)
-          ...ayahs.where((a) => a.surah == k.surah && a.number == k.ayah),
-      ],
-      surahLabel: (s) =>
-          l.surahWord(surahs == null ? '' : surahName(context, surahs[s - 1])),
-      digits: NumberFormatter(Localizations.localeOf(context)).call,
-      range: (s, a, b) => l.verseRange(s, a, b),
-    );
+    return _composed([
+      for (final k in range)
+        ...ayahs.where((a) => a.surah == k.surah && a.number == k.ayah),
+    ]);
   }
 
-  Future<void> _copyVerses(List<VerseKey> range) async {
-    final text = _verseText(range);
-    final l = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    await Clipboard.setData(ClipboardData(text: text));
-    messenger.showSnackBar(appToast(content: Text(l.copied)));
-  }
+  String _composed(List<AyahRow> verses) =>
+      formatServiceVerseText(context, verses, ref.read(surahsProvider).value);
 
   Rect? _shareOrigin() {
     final box = context.findRenderObject();
     return box is RenderBox ? box.localToGlobal(Offset.zero) & box.size : null;
   }
 
-  Future<void> _shareVerseText(List<VerseKey> range) async {
-    final origin = _shareOrigin();
-    await SharePlus.instance.share(
-      ShareParams(text: _verseText(range), sharePositionOrigin: origin),
+  /// A long press on the surah's name: sharing and printing the surah.
+  Future<void> _surahSheet(int page) async {
+    final a = ref.read(pageAyahsProvider(page)).value?.firstOrNull;
+    if (a == null) return;
+    await _scopeSheet(PrintScope(PrintScopeKind.surah, a.surah), page);
+  }
+
+  /// A long press on the name of a surah, a juz or a hizb: sharing it (as
+  /// pictures, text or a reel) and printing it.
+  Future<void> _scopeSheet(PrintScope scope, int page) async {
+    unawaited(HapticFeedback.selectionClick());
+    final l = AppLocalizations.of(context);
+    final digits = NumberFormatter(Localizations.localeOf(context));
+    final (all, surahs) = await (
+      ref.read(mushafDivisionsProvider.future),
+      ref.read(surahsProvider.future),
+    ).wait;
+    if (!mounted) return;
+    final range = all.versesOf(scope);
+    if (range.isEmpty) return;
+    void print(PrintContent content, {required bool start}) => unawaited(
+      showPrintScreen(
+        context,
+        page: page,
+        scope: scope,
+        content: content,
+        start: start,
+      ),
+    );
+    await showScopeSheet(
+      context,
+      title: switch (scope.kind) {
+        PrintScopeKind.juz => l.juzLabel(digits(scope.number)),
+        PrintScopeKind.hizb => l.hizbLabel(digits(scope.number)),
+        _ => l.surahWord(surahName(context, surahs[scope.number - 1])),
+      },
+      onImage: () => unawaited(showSharePreview(context, range)),
+      onText: _riwaya == null ? () => unawaited(_shareScopeText(range)) : null,
+      // A reel is of one surah: the part of the first one.
+      onVideo: () => unawaited(
+        showShareVideo(context, [
+          for (final v in range)
+            if (v.surah == range.first.surah) v,
+        ]),
+      ),
+      onPrint: (content) => print(content, start: true),
+      onPrintOptions: () => print(PrintContent.asIs, start: false),
     );
   }
 
-  /// The selected verses drawn on Tibyan's picture template, from the
-  /// text (the selection marks never show), in the preview.
-  Future<void> _shareVerseImage(List<VerseKey> range) =>
-      showSharePreview(context, range);
-
-  /// A long press on the surah's name in the frame: the whole surah as
-  /// pictures.
-  Future<void> _shareSurahImage(int page) async {
-    final a = ref.read(pageAyahsProvider(page)).value?.firstOrNull;
-    if (a == null) return;
-    await _shareSurah(a.surah);
-  }
-
-  /// A whole surah as pictures (a long press on its banner in the page).
-  Future<void> _shareSurah(int surah) async {
-    final count = await ref.read(surahAyahCountProvider(surah).future);
+  Future<void> _shareScopeText(List<VerseKey> range) async {
+    final origin = _shareOrigin();
+    final wanted = range.toSet();
+    final rows = await ref.read(mushafRepositoryProvider).searchRows();
     if (!mounted) return;
-    await showSharePreview(context, [
-      for (var i = 1; i <= count; i++) (surah: surah, ayah: i),
-    ]);
+    await SharePlus.instance.share(
+      ShareParams(
+        text: _composed([
+          for (final a in rows)
+            if (wanted.contains((surah: a.surah, ayah: a.number))) a,
+        ]),
+        sharePositionOrigin: origin,
+      ),
+    );
   }
 
   /// Where another view opens: the verse a jump landed on, while its page
@@ -4155,7 +4053,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   /// visit stays one there.
   String? _otherViewQuery() {
     final landed = _landed;
-    final visit = _place.visiting ? '&jump=1' : '';
+    final visit = _place.visitQuery;
     if (landed != null && _onScreen(landed.page)) {
       final (:surah, :ayah) = landed.hafs;
       return 's=$surah&a=$ayah$visit${_glowsOnArrival ? '&glow=1' : ''}';
@@ -4237,4 +4135,28 @@ bool recitationTurnsPage(
   final verse =
       before?.$1 != now.$1 || before?.$2 != now.$2 || before?.$4 == true;
   return verse || edition == MushafEdition.shamarly;
+}
+
+/// The small message as recitation mode begins: lines in place of the hidden
+/// words, or none. The same choice is in the settings.
+class _ReciteLinesSwitch extends ConsumerWidget {
+  const _ReciteLinesSwitch();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(memorizePrefsProvider.select((p) => p.reciteLines));
+    void set(bool on) =>
+        ref.read(memorizePrefsProvider.notifier).setReciteLines(on);
+    return MergeSemantics(
+      child: InkWell(
+        onTap: () => set(!on),
+        child: Row(
+          children: [
+            Expanded(child: Text(AppLocalizations.of(context).reciteLines)),
+            Switch(value: on, onChanged: set),
+          ],
+        ),
+      ),
+    );
+  }
 }

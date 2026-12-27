@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/theme_tokens.dart' show ModeTokens;
 import '../../../core/ui/look_kit.dart';
 import '../../../core/ui/responsive.dart';
 import '../../../l10n/app_localizations.dart';
@@ -17,6 +18,8 @@ import '../data/adhan_downloads.dart';
 import '../prayer_providers.dart';
 import '../services/prayer_native.dart';
 import '../services/prayer_runtime.dart';
+import 'adhan_preview_button.dart';
+import '../../../core/ui/meta_separator.dart';
 
 /// The muezzin's photo, always: the downloaded file when his recordings
 /// are on the device, otherwise fetched from the server and cached. The
@@ -98,6 +101,15 @@ class _AdhanLibraryScreenState extends ConsumerState<AdhanLibraryScreen> {
     super.initState();
     _native.playing.addListener(_onPlaying);
     _adhan.changes.addListener(_onAdhanChange);
+    adhanPreviewing.addListener(_onFajrPreview);
+  }
+
+  /// A Fajr recording started from its own button: the usual adhan's row
+  /// no longer shows «stop».
+  void _onFajrPreview() {
+    if (adhanPreviewing.value != null && _previewing != null && mounted) {
+      setState(() => _previewing = null);
+    }
   }
 
   late final AdhanDownloads _adhan = ref.read(adhanDownloadsProvider);
@@ -138,6 +150,10 @@ class _AdhanLibraryScreenState extends ConsumerState<AdhanLibraryScreen> {
     if (mounted) setState(() {});
   }
 
+  bool get _fajrPreviewing => muezzins.any(
+    (m) => adhanPreviewing.value == AdhanDownloads.fajrKey(m.slug),
+  );
+
   bool _isPreviewing(String slug) =>
       _previewing == slug && _native.playing.value;
 
@@ -145,7 +161,10 @@ class _AdhanLibraryScreenState extends ConsumerState<AdhanLibraryScreen> {
   void dispose() {
     _native.playing.removeListener(_onPlaying);
     _adhan.changes.removeListener(_onAdhanChange);
-    if (_previewing != null) unawaited(_native.stop());
+    adhanPreviewing.removeListener(_onFajrPreview);
+    if (_previewing != null || _native.playing.value && _fajrPreviewing) {
+      unawaited(_native.stop());
+    }
     super.dispose();
   }
 
@@ -188,6 +207,7 @@ class _AdhanLibraryScreenState extends ConsumerState<AdhanLibraryScreen> {
     final l = AppLocalizations.of(context);
     if (_previewing != null) await native.stop();
     if (!mounted) return;
+    adhanPreviewing.value = null;
     setState(() => _previewing = m.slug);
     // In the app only: a preview posts no notification.
     await native.play(
@@ -209,7 +229,7 @@ class _AdhanLibraryScreenState extends ConsumerState<AdhanLibraryScreen> {
         bottom: false,
         child: Column(
           children: [
-            LookTopBar(title: l.adhanLibraryTitle),
+            LookTopBar(title: l.adhanLibraryTitle, wrapTitle: true),
             Expanded(
               child: ListenableBuilder(
                 listenable: Listenable.merge([adhan.changes, native.playing]),
@@ -343,105 +363,162 @@ class AdhanLibraryRow extends ConsumerWidget {
         icon: const Icon(Icons.download),
       ),
     };
+    final stackControls =
+        MediaQuery.sizeOf(context).width <= 440 &&
+        MediaQuery.textScalerOf(context).scale(15) > 20;
+    final selection = selected
+        ? Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Chip(
+              label: Text(l.adhanSelected),
+              visualDensity: VisualDensity.compact,
+            ),
+          )
+        : TextButton(
+            key: ValueKey('adhan-select-$id'),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () async {
+              if (onSelect != null) {
+                await onSelect!();
+              } else {
+                await ref
+                    .read(prayerSettingsProvider.notifier)
+                    .update((s) => s.copyWith(muezzin: muezzin.slug));
+              }
+              if (!adhan.isInstalled(id)) await download();
+            },
+            child: Text(l.adhanSelect),
+          );
     return Card(
       color: selected ? t.goldText.withValues(alpha: .08) : null,
       margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 4, 8),
-        child: Row(
-          children: [
-            ?playButton,
-            if (playButton == null)
-              IconButton(
-                key: ValueKey('adhan-play-${muezzin.slug}'),
-                tooltip: waiting
-                    ? l.downloadCancelItem(name)
-                    : l.adhanPreview(name),
-                onPressed: onPreview,
-                icon: waiting
-                    ? Stack(
-                        alignment: Alignment.center,
+        child: _withFajr(
+          l,
+          t,
+          adhan,
+          id,
+          name,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  ?playButton,
+                  if (playButton == null)
+                    IconButton(
+                      key: ValueKey('adhan-play-${muezzin.slug}'),
+                      tooltip: waiting
+                          ? l.downloadCancelItem(name)
+                          : l.adhanPreview(name),
+                      onPressed: onPreview,
+                      icon: waiting
+                          ? Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                SizedBox.square(
+                                  dimension: 28,
+                                  child: CircularProgressIndicator(
+                                    value:
+                                        state.phase == AdhanPhase.downloading &&
+                                            state.progress > 0
+                                        ? state.progress
+                                        : null,
+                                    strokeWidth: 2.5,
+                                  ),
+                                ),
+                                const Icon(Icons.close, size: 16),
+                              ],
+                            )
+                          : Icon(previewing ? Icons.stop : Icons.play_arrow),
+                    ),
+                  MuezzinAvatar(muezzin: muezzin),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          SizedBox.square(
-                            dimension: 28,
-                            child: CircularProgressIndicator(
-                              value:
-                                  state.phase == AdhanPhase.downloading &&
-                                      state.progress > 0
-                                  ? state.progress
-                                  : null,
-                              strokeWidth: 2.5,
+                          Text(
+                            label,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                              color: selected ? t.goldText : null,
                             ),
                           ),
-                          const Icon(Icons.close, size: 16),
+                          MetaText(
+                            status,
+                            style: TextStyle(color: t.muted, fontSize: 12),
+                          ),
+                          Text(
+                            l.adhanLicense(adhanLicense),
+                            style: TextStyle(color: t.muted, fontSize: 11),
+                          ),
+                          if (state.phase == AdhanPhase.downloading ||
+                              state.phase == AdhanPhase.paused) ...[
+                            const SizedBox(height: 4),
+                            LinearProgressIndicator(
+                              value: state.progress,
+                              minHeight: 4,
+                            ),
+                          ],
                         ],
-                      )
-                    : Icon(previewing ? Icons.stop : Icons.play_arrow),
-              ),
-            MuezzinAvatar(muezzin: muezzin),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Semantics(
-                liveRegion: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                        color: selected ? t.goldText : null,
                       ),
                     ),
-                    Text(
-                      status,
-                      style: TextStyle(color: t.muted, fontSize: 12),
-                    ),
-                    Text(
-                      l.adhanLicense(adhanLicense),
-                      style: TextStyle(color: t.muted, fontSize: 11),
-                    ),
-                    if (state.phase == AdhanPhase.downloading ||
-                        state.phase == AdhanPhase.paused) ...[
-                      const SizedBox(height: 4),
-                      LinearProgressIndicator(
-                        value: state.progress,
-                        minHeight: 4,
-                      ),
-                    ],
-                  ],
-                ),
+                  ),
+                  if (!stackControls) ...[selection, action],
+                ],
               ),
-            ),
-            if (selected)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Chip(
-                  label: Text(l.adhanSelected),
-                  visualDensity: VisualDensity.compact,
+              if (stackControls)
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [selection, action],
                 ),
-              )
-            else
-              TextButton(
-                key: ValueKey('adhan-select-$id'),
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                onPressed: () async {
-                  if (onSelect != null) {
-                    await onSelect!();
-                  } else {
-                    await ref
-                        .read(prayerSettingsProvider.notifier)
-                        .update((s) => s.copyWith(muezzin: muezzin.slug));
-                  }
-                  if (!adhan.isInstalled(id)) await download();
-                },
-                child: Text(l.adhanSelect),
-              ),
-            action,
-          ],
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// [row], and under it for a muezzin with a Fajr recording: the mark
+  /// «له أذان فجر» and that recording's own preview.
+  Widget _withFajr(
+    AppLocalizations l,
+    ModeTokens t,
+    AdhanDownloads adhan,
+    String id,
+    String name,
+    Widget row,
+  ) {
+    if (!adhan.hasFajr(id)) return row;
+    return Column(
+      children: [
+        row,
+        Row(
+          key: ValueKey('adhan-fajr-$id'),
+          children: [
+            AdhanPreviewButton(
+              key: ValueKey('adhan-fajr-play-$id'),
+              slug: id,
+              name: name,
+              fajr: true,
+            ),
+            Icon(Icons.wb_twilight, size: 18, color: t.goldText),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                l.adhanHasFajr,
+                style: TextStyle(color: t.goldText, fontSize: 13),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

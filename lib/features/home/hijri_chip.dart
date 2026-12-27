@@ -105,7 +105,7 @@ class HijriChip extends ConsumerWidget {
                       children: [
                         icon,
                         const SizedBox(width: 6),
-                        Text(
+                        MetaText(
                           '$date · $left',
                           style: TextStyle(color: ink, fontSize: 12),
                         ),

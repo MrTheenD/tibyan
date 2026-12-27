@@ -431,14 +431,12 @@ void main() {
         k,
         now: DateTime(2026, 10, 15),
         today: day1.add(15),
-        newUuid: () => 'r2',
       );
       expect(first.next!.targetDate, day1.add(29));
       final second = engine.complete(
         first.next!,
         now: DateTime(2026, 10, 30),
         today: day1.add(30),
-        newUuid: () => 'r3',
       );
       expect(second.next, isNull);
     });

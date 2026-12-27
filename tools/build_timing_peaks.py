@@ -36,6 +36,12 @@ RATE = 8000
 HOP = 80  # samples per peak: 10 ms
 
 
+# Played from our mirror only, whose copy is cut (cutSurahs and splicedSurahs in
+# recitation.dart): the source is another file.
+MIRROR_ONLY = ('/ahmad-naina/r1/012.mp3', '/mahmoud-abdulhakam/r1/005.mp3',
+               '/mahmoud-abdulhakam/r1/026.mp3')
+
+
 def surah_urls(folder_url, surah):
     """The mirror, then the source: `surahUrls` in recitation.dart."""
     if '{surah}' in folder_url:
@@ -43,6 +49,8 @@ def surah_urls(folder_url, surah):
     else:
         source = '%s%03d.mp3' % (folder_url, surah)
     path = '/' + source.split('://', 1)[1].split('/', 1)[1]
+    if source.endswith(MIRROR_ONLY):
+        return [MIRROR + path]
     return [MIRROR + path, source]
 
 

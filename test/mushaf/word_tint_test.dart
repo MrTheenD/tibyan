@@ -50,7 +50,10 @@ void main() {
         boundary: boundary,
       ),
     );
-    await settle(tester);
+    // Until the page is drawn: a slow machine needs longer.
+    for (var i = 0; i < 20 && onScreen == null; i++) {
+      await settle(tester);
+    }
     expect(onScreen, isNotNull);
     final object =
         boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;

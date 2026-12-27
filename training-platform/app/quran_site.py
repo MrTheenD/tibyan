@@ -10,6 +10,7 @@ import re
 import sqlite3
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .config import settings
 
@@ -113,9 +114,21 @@ def words(reciter: int, surah_no: int) -> list[list[int]]:
     return json.loads(row["data"]) if row else []
 
 
+MIRROR = "https://altibyan.app/mirror/sources/recitations"
+# (reciter, surah) whose source file runs on after the recitation: 54 minutes
+# of silence after Mahmoud Abdulhakam's al-Ma'idah. The mirror's copy ends
+# where the recitation does (the app: cutSurahs in recitation.dart). And
+# Ahmad Naina's Yusuf, whose source has «صدق الله العظيم» between verses 49 and
+# 50: the timings fit the mirror's copy without it (splicedSurahs).
+CUT_ON_MIRROR = {(19, 5), (18, 12), (19, 26)}
+
+
 def audio_url(reciter: dict, surah_no: int) -> str:
     folder = reciter["folder_url"]
-    return folder.replace("{surah}", str(surah_no)) if "{surah}" in folder else f"{folder}{surah_no:03d}.mp3"
+    url = folder.replace("{surah}", str(surah_no)) if "{surah}" in folder else f"{folder}{surah_no:03d}.mp3"
+    if (reciter.get("id"), surah_no) in CUT_ON_MIRROR:
+        return MIRROR + urlsplit(url).path
+    return url
 
 
 def normalize(query: str) -> str:

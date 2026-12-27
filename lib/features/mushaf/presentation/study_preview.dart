@@ -11,6 +11,7 @@ import '../../audio/recitation.dart';
 import '../data/page_pack.dart';
 import '../data/riwaya_data.dart';
 import '../mushaf_providers.dart';
+import '../../../core/ui/meta_separator.dart';
 
 const studyPreviewEnabled = bool.fromEnvironment('TIBYAN_STUDY_PREVIEW');
 
@@ -45,7 +46,7 @@ Future<StudyAction?> showStudyPreview(
             studyText(context, 'مساحة التدبّر', 'Reflection space'),
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          Text(reference),
+          MetaText(reference),
           const SizedBox(height: 16),
           for (final (action, icon, ar, en) in [
             (
@@ -332,7 +333,10 @@ class _QiraatStudyPreviewState extends ConsumerState<QiraatStudyPreview> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text(widget.reference, style: Theme.of(context).textTheme.titleLarge),
+          MetaText(
+            widget.reference,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: 16),
           FutureBuilder(
             future: _hafs,

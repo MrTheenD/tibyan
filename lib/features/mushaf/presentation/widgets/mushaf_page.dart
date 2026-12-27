@@ -14,10 +14,14 @@ import '../../../../core/db/content_database.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../hifz/domain/memorize_session.dart' show MemoWord;
 import '../../data/compiled_svg.dart';
+import '../../data/page_ink.dart';
 import '../../data/tajweed.dart';
+import '../../data/writing_lines.dart';
 import '../../mushaf_providers.dart';
 import '../fit_width_scroll.dart';
+import 'hidden_words.dart';
 import 'image_page.dart';
 import 'page_interaction.dart';
 
@@ -202,7 +206,7 @@ List<Rect> lineRects(List<Rect> rects, PageGeometry g) => [
 /// 15 lines are spread evenly over the full height, without stretching the
 /// calligraphy. Pages 1 and 2, and screens wider than the page, are scaled
 /// as a whole instead.
-class _PageLayout {
+class _PageLayout implements LinePlaces {
   _PageLayout(
     this.size,
     this.viewBox, {
@@ -307,6 +311,7 @@ class _PageLayout {
   }
 
   /// Page units to screen pixels.
+  @override
   Offset toScreen(Offset p, {int? line}) {
     if (!strips) {
       return Offset(p.dx * scaleX + offset.dx, p.dy * scale + offset.dy);
@@ -317,6 +322,17 @@ class _PageLayout {
       _slotCentre(j) + (p.dy - _centre(j)) * scale,
     );
   }
+
+  @override
+  double get pixels => math.min(scale, scaleX);
+
+  @override
+  Rect bandOf(int j) =>
+      Rect.fromLTRB(viewBox.left, _bandTop(j), viewBox.right, _bandBottom(j));
+
+  @override
+  void atLine(Canvas canvas, int j, void Function(Canvas) draw) =>
+      atBand(canvas, j, false, draw);
 
   /// Runs [draw] in the page units of line [j]'s band, without clipping:
   /// what [paintBands] does for one band, for one element of that band.
@@ -429,47 +445,6 @@ class MushafPage extends ConsumerStatefulWidget {
   /// screen to go quiet; one with no turn about (a page opened) does not.
   static DateTime? _lastTurn;
 
-  /// Completes once no page is being turned and the screen has stopped
-  /// drawing (the turn's last frames and what animates after it), or after
-  /// two seconds of waiting, so a page never stays unbaked.
-  static Future<void> settled() async {
-    bool recent() {
-      final t = _lastTurn;
-      return t != null &&
-          DateTime.now().difference(t) < const Duration(seconds: 1);
-    }
-
-    if (!turning.value && !recent()) return;
-    final until = DateTime.now().add(const Duration(seconds: 2));
-    while (DateTime.now().isBefore(until)) {
-      await _notTurning();
-      if (!SchedulerBinding.instance.hasScheduledFrame &&
-          SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
-        // One quiet beat more: a frame scheduled right after this one.
-        await Future<void>.delayed(const Duration(milliseconds: 60));
-        if (!turning.value &&
-            (!SchedulerBinding.instance.hasScheduledFrame || !recent())) {
-          return;
-        }
-      } else {
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      }
-    }
-  }
-
-  static Future<void> _notTurning() {
-    if (!turning.value) return Future.value();
-    final done = Completer<void>();
-    void check() {
-      if (turning.value) return;
-      turning.removeListener(check);
-      done.complete();
-    }
-
-    turning.addListener(check);
-    return done.future;
-  }
-
   /// Empties the shared pages (tests, a memory warning).
   static void clearBaked() {
     for (final (art, marker) in _baked.values) {
@@ -485,7 +460,86 @@ class MushafPage extends ConsumerStatefulWidget {
   ConsumerState<MushafPage> createState() => _MushafPageState();
 }
 
+/// A page's wait for a quiet moment to be baked in. It belongs to the page:
+/// [cancel], when the page goes or is to be drawn otherwise, leaves no timer
+/// and no listener behind.
+class _QuietWait {
+  Timer? _timer;
+  Completer<void>? _pending;
+  bool _cancelled = false;
+
+  /// Completes once no page is being turned and the screen has stopped
+  /// drawing (the turn's last frames and what animates after it), or after
+  /// two seconds of waiting, so a page never stays unbaked; and at once when
+  /// cancelled.
+  Future<void> done() async {
+    bool recent() {
+      final t = MushafPage._lastTurn;
+      return t != null &&
+          DateTime.now().difference(t) < const Duration(seconds: 1);
+    }
+
+    final turning = MushafPage.turning;
+    if (_cancelled || (!turning.value && !recent())) return;
+    final until = DateTime.now().add(const Duration(seconds: 2));
+    while (!_cancelled && DateTime.now().isBefore(until)) {
+      if (turning.value) await _notTurning();
+      if (_cancelled) return;
+      if (!SchedulerBinding.instance.hasScheduledFrame &&
+          SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+        // One quiet beat more: a frame scheduled right after this one.
+        await _delay(const Duration(milliseconds: 60));
+        if (!turning.value &&
+            (!SchedulerBinding.instance.hasScheduledFrame || !recent())) {
+          return;
+        }
+      } else {
+        await _delay(const Duration(milliseconds: 50));
+      }
+    }
+  }
+
+  void cancel() {
+    _cancelled = true;
+    _timer?.cancel();
+    MushafPage.turning.removeListener(_turned);
+    _complete();
+  }
+
+  Future<void> _delay(Duration time) {
+    final pending = _pending = Completer<void>();
+    _timer = Timer(time, _complete);
+    return pending.future;
+  }
+
+  Future<void> _notTurning() {
+    final pending = _pending = Completer<void>();
+    MushafPage.turning.addListener(_turned);
+    return pending.future;
+  }
+
+  void _turned() {
+    if (MushafPage.turning.value) return;
+    MushafPage.turning.removeListener(_turned);
+    _complete();
+  }
+
+  void _complete() {
+    final pending = _pending;
+    _pending = null;
+    pending?.complete();
+  }
+}
+
+/// The page left the screen before it was ready: nothing waits for it.
+class _PageGone implements Exception {
+  const _PageGone();
+}
+
 class _MushafPageState extends ConsumerState<MushafPage> {
+  /// The wait of the bake asked for last.
+  _QuietWait? _wait;
+
   late Future<_PageData> _load;
   PictureInfo? _picture;
   PictureInfo? _markerPicture;
@@ -520,6 +574,8 @@ class _MushafPageState extends ConsumerState<MushafPage> {
     // The colouring is still being read: bake once, when it is in.
     if (_tajweedPending || _artKey == key) return;
     _artKey = key;
+    _wait?.cancel();
+    _wait = null;
     MushafPage.debugBakes++;
     final width = (layout.size.width * dpr).ceil();
     final height = (layout.size.height * dpr).ceil();
@@ -542,7 +598,9 @@ class _MushafPageState extends ConsumerState<MushafPage> {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await MushafPage.settled();
+      if (!mounted || _artKey != key) return;
+      final wait = _wait = _QuietWait();
+      await wait.done();
       if (!mounted || _artKey != key) return;
       Future<ui.Image> render(void Function(Canvas, bool, int) draw) async {
         final recorder = ui.PictureRecorder();
@@ -595,6 +653,39 @@ class _MushafPageState extends ConsumerState<MushafPage> {
   void initState() {
     super.initState();
     _load = _fetch();
+  }
+
+  /// The words hidden, erased from the page's ink; see [HiddenWordsMask].
+  final _mask = HiddenWordsMask();
+
+  /// Whose each mark of the page is, for [_inkKey] (the load, the words).
+  PageInk? _ink;
+  (int, Object)? _inkKey;
+  final _writing = WritingLinesMemo();
+
+  /// Reads the page's ink once per page, on a worker isolate, when words
+  /// are first hidden.
+  Future<void> _readInk(
+    Object words,
+    List<InkUnit> units,
+    InkLines lines,
+  ) async {
+    final key = (_loadId, words);
+    if (_inkKey == key) return;
+    _inkKey = key;
+    _ink = null;
+    try {
+      final ink = await readSvgInk(
+        ref.read(pageStoreProvider).svg(widget.page),
+        units,
+        lines,
+        page: '${ref.read(editionProvider).name}/${widget.page}',
+      );
+      if (mounted && _inkKey == key) setState(() => _ink = ink);
+    } catch (e) {
+      // The words' boxes stand for their ink.
+      debugPrint('page ink ${widget.page}: $e');
+    }
   }
 
   /// Tajweed colouring: each coloured piece of the page (page units), for
@@ -674,16 +765,19 @@ class _MushafPageState extends ConsumerState<MushafPage> {
 
   @override
   void dispose() {
+    _wait?.cancel();
     _picture?.picture.dispose();
     _markerPicture?.picture.dispose();
     _art?.dispose();
     _markerArt?.dispose();
+    _mask.dispose();
     super.dispose();
   }
 
   Future<_PageData> _fetch() async {
     _loadId += 1;
     final svg = await ref.read(pageStoreProvider).svg(widget.page);
+    if (!mounted) throw const _PageGone();
     // The tajweed pieces are read on a worker while the page compiles, and
     // the page is shown with them, so it is baked once, coloured.
     final tajweed = _preloadTajweed(svg);
@@ -695,7 +789,7 @@ class _MushafPageState extends ConsumerState<MushafPage> {
         _markersHidden ? withoutMarkers(svg) : svg,
         name: 'page ${widget.page}',
       ),
-      // The printed markers alone, drawn again over the recitation covers.
+      // The printed markers alone, drawn again over the hidden words.
       _markersHidden
           ? Future<PictureInfo?>.value(null)
           : compiledSvgPicture(
@@ -703,6 +797,11 @@ class _MushafPageState extends ConsumerState<MushafPage> {
               name: 'page ${widget.page} markers',
             ),
     ).wait;
+    if (!mounted) {
+      info.picture.dispose();
+      markers?.picture.dispose();
+      throw const _PageGone();
+    }
     // The old pictures are still on screen until the new ones are built:
     // they go after the next frame, not now.
     final old = [_picture, _markerPicture];
@@ -722,7 +821,7 @@ class _MushafPageState extends ConsumerState<MushafPage> {
     for (final (line, path) in geometry.overflow) {
       overflow.putIfAbsent(line, () => []).add(parseOutline(path));
     }
-    final viewBox = _viewBox(svg);
+    final viewBox = svgViewBox(svg);
     await tajweed;
     return (
       info,
@@ -744,7 +843,6 @@ class _MushafPageState extends ConsumerState<MushafPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final ground = PageGround.of(context);
     final x = widget.interaction;
     final l = AppLocalizations.of(context);
     return FutureBuilder(
@@ -1014,6 +1112,49 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                 );
               }
             }
+            // Hidden words: the page's text in words, what hides, and the
+            // ink of each, read once hiding begins.
+            var units = const <InkUnit>[];
+            List<UnitState>? states;
+            InkLines? inkLines;
+            if (x.hidden != null || x.coveredWords.isNotEmpty) {
+              final words =
+                  ref.watch(pageWordBoxesProvider(widget.page)).value ??
+                  const <MemoWord, List<Rect>>{};
+              units = inkUnitsOf(words, pieces);
+              states = unitStates(x, units);
+              inkLines = InkLines(
+                tops: lineGeometry.bandTops,
+                bottoms: lineGeometry.bandBottoms,
+                whole: lineGeometry.whole,
+                overflow: [
+                  for (final MapEntry(key: line, value: marks)
+                      in overflow.entries)
+                    for (final m in marks) (line, m.getBounds()),
+                ],
+              );
+              if (states != null) _readInk(words, units, inkLines);
+            }
+            final pageInk = _inkKey?.$1 == _loadId ? _ink : null;
+            final writing = states == null || x.hiddenPlace != HiddenPlace.lines
+                ? const <WritingLine>[]
+                : _writing(
+                    (_inkKey, pageInk),
+                    states,
+                    () => writingLinesOn(
+                      units: units,
+                      states: states!,
+                      lines: inkLines!,
+                      centres: lineGeometry.centres,
+                      pitch: geometry.pitch,
+                      markers: [
+                        for (final v in verses)
+                          if (v.marker case final m?)
+                            Rect.fromCircle(center: m, radius: markerR),
+                      ],
+                      ink: pageInk,
+                    ),
+                  );
             final look = x.markerLook;
             final ink = tokens.mode.isLight ? null : tokens.colors.ink;
             // The divine names, grouped by the line each falls on, so a
@@ -1168,7 +1309,11 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                           // no clip path is built for it.
                           final underItems = <(int, void Function(Canvas))>[];
                           final overItems = <(int, void Function(Canvas))>[];
-                          final coverItems = <(int, void Function(Canvas))>[];
+                          // The markers' tints: under the ink, but never
+                          // hidden with the words.
+                          final markerItems = states == null
+                              ? underItems
+                              : <(int, void Function(Canvas))>[];
                           Map<int, List<Rect>> byLine(List<Rect> rects) {
                             final out = <int, List<Rect>>{};
                             for (final r in rects) {
@@ -1190,7 +1335,7 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                             final j = layout._lineOf(m.dy);
                             if (look != null) {
                               also(
-                                underItems,
+                                markerItems,
                                 j,
                                 (c) => look.paintUnder(c, m, markerR),
                               );
@@ -1208,7 +1353,7 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                             }
                             final colour = x.marks[v.key];
                             if (colour != null) {
-                              also(underItems, j, (c) {
+                              also(markerItems, j, (c) {
                                 c.drawCircle(
                                   m,
                                   markerR,
@@ -1285,92 +1430,6 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                             );
                           }
 
-                          // Recitation mode: the covered verses' lines,
-                          // band high, from one verse marker to the next, so
-                          // no mark of theirs is left.
-                          final hidden = x.hidden;
-                          if (hidden != null) {
-                            final cover = Paint()..color = ground;
-                            final markersOn = <int, List<double>>{};
-                            for (final v in verses) {
-                              final m = v.marker;
-                              if (m == null) continue;
-                              (markersOn[layout._lineOf(m.dy)] ??= []).add(
-                                m.dx,
-                              );
-                            }
-                            for (final v in verses) {
-                              if (!hidden.contains(v.key)) continue;
-                              final words = x.hiddenWords[v.key];
-                              final shown =
-                                  x.revealedWords[v.key] ?? const <Rect>[];
-                              if (shown.isNotEmpty &&
-                                  words != null &&
-                                  words.isNotEmpty &&
-                                  widget.page <= 2) {
-                                // A test on an opening page (no line grid):
-                                // the words still covered, line by line.
-                                for (final r in openingCovers(v.rects, words)) {
-                                  also(
-                                    coverItems,
-                                    layout._lineOf(r.center.dy),
-                                    (c) => c.drawRect(r, cover),
-                                  );
-                                }
-                                continue;
-                              }
-                              if (words == null ||
-                                  words.isEmpty ||
-                                  widget.page <= 2) {
-                                also(
-                                  coverItems,
-                                  layout._lineOf(v.path.getBounds().center.dy),
-                                  (c) => c.drawPath(v.path, cover),
-                                );
-                                continue;
-                              }
-                              for (final b in lineBoxes(
-                                words,
-                                lineOf: (r) => layout._lineOf(r.center.dy),
-                                centre: layout._centre,
-                                halfHeight: layout.pitch * 0.5,
-                              )) {
-                                final j = layout._lineOf(b.center.dy);
-                                final xs = markersOn[j] ?? const <double>[];
-                                // The markers on either side of the words,
-                                // or the text's edge.
-                                final left = xs
-                                    .where((m) => m < b.left)
-                                    .fold(viewBox.left, math.max);
-                                // In a word-by-word test, the words already
-                                // shown on this line stay: the cover stops
-                                // at them (right to left).
-                                final right =
-                                    [
-                                      for (final r in shown)
-                                        if (layout._lineOf(r.center.dy) == j)
-                                          r.left - 0.5,
-                                    ].fold(
-                                      xs
-                                          .where((m) => m > b.right)
-                                          .fold(viewBox.right, math.min),
-                                      math.min,
-                                    );
-                                final rect = Rect.fromLTRB(
-                                  left,
-                                  layout._bandTop(j),
-                                  right,
-                                  layout._bandBottom(j),
-                                );
-                                also(
-                                  coverItems,
-                                  j,
-                                  (c) => c.drawRect(rect, cover),
-                                );
-                              }
-                            }
-                          }
-
                           void drawEach(
                             List<(int, void Function(Canvas))> items,
                           ) {
@@ -1384,6 +1443,37 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                             }
                           }
 
+                          Rect toScreen(Rect r) {
+                            final line = layout._lineOf(r.center.dy);
+                            return Rect.fromPoints(
+                              layout.toScreen(r.topLeft, line: line),
+                              layout.toScreen(r.bottomRight, line: line),
+                            );
+                          }
+
+                          // Memorization mode: where its hidden words sit,
+                          // under the letters shown.
+                          if (states != null) {
+                            switch (x.hiddenPlace) {
+                              case HiddenPlace.blank:
+                                break;
+                              case HiddenPlace.lines:
+                                paintWritingLines(canvas, [
+                                  for (final (:row, :from, :to) in writing)
+                                    (
+                                      layout.toScreen(from, line: row),
+                                      layout.toScreen(to, line: row),
+                                    ),
+                                ], tokens.colors.muted.withValues(alpha: 0.6));
+                              case HiddenPlace.faint:
+                                // Not all of their ink is erased below.
+                                break;
+                            }
+                          }
+                          // Hidden words are erased from the page's ink (and
+                          // from what lies under it), in a layer of its own:
+                          // nothing is painted over the page.
+                          if (states != null) canvas.saveLayer(null, Paint());
                           drawEach(underItems);
                           if (art != null) {
                             canvas.drawImageRect(
@@ -1412,43 +1502,6 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                               ),
                             );
                           }
-                          drawEach(coverItems);
-                          if (hidden != null) {
-                            // The printed markers again, on top.
-                            if (markerArt != null) {
-                              canvas.drawImageRect(
-                                markerArt,
-                                _imageRect(markerArt),
-                                Offset.zero & layout.size,
-                                Paint(),
-                              );
-                            } else if (markerPicture != null) {
-                              layout.paintBands(
-                                canvas,
-                                emphasis: x.emphasisLines,
-                                (c, bold, line) => _paintMarkers(
-                                  c,
-                                  picture: markerPicture.picture,
-                                  viewBox: viewBox,
-                                  ink: ink,
-                                ),
-                              );
-                            }
-                          }
-                          drawEach(overItems);
-                          if (x.wordTints.isEmpty &&
-                              x.wordOverlay == null &&
-                              x.wordMasks.isEmpty) {
-                            return;
-                          }
-                          Rect toScreen(Rect r) {
-                            final line = layout._lineOf(r.center.dy);
-                            return Rect.fromPoints(
-                              layout.toScreen(r.topLeft, line: line),
-                              layout.toScreen(r.bottomRight, line: line),
-                            );
-                          }
-
                           // A word's own letters in another colour: the
                           // baked ink, recoloured, inside the word's box.
                           if (art != null) {
@@ -1473,13 +1526,123 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                               }
                             }
                           }
-                          // Memorization mode: the hidden words, covered.
-                          paintWordMasks(
-                            canvas,
-                            x.wordMasks.map(toScreen),
-                            ground: ground,
-                            line: tokens.colors.border.withValues(alpha: 0.7),
-                          );
+                          if (states != null) {
+                            _mask.erase(
+                              canvas,
+                              place: (box.biggest, x.fill, _loadId),
+                              places: layout,
+                              lines: inkLines!,
+                              units: units,
+                              states: states,
+                              ink: pageInk,
+                              left: x.hiddenPlace == HiddenPlace.faint
+                                  ? faintInk
+                                  : 0,
+                            );
+                            // The markers only at their places: the band of
+                            // a line can hold a sliver of a marker of the
+                            // one above.
+                            final places = Path();
+                            for (final v in verses) {
+                              final m = v.marker;
+                              if (m == null) continue;
+                              final r = Rect.fromCircle(
+                                center: m,
+                                radius: markerR * 1.8,
+                              );
+                              for (final line in inkLines.linesOfMarker(m)) {
+                                places.addRect(
+                                  Rect.fromPoints(
+                                    layout.toScreen(r.topLeft, line: line),
+                                    layout.toScreen(r.bottomRight, line: line),
+                                  ),
+                                );
+                              }
+                            }
+                            // A verse number drawn with the text, not with
+                            // its marker (Qalun, page 141), stays whole.
+                            var edges = places;
+                            for (final p
+                                in pageInk?.parts ?? const <InkPart>[]) {
+                              if (p.unit != InkPart.fixed ||
+                                  p.contour == null ||
+                                  p.bounds.isEmpty) {
+                                continue;
+                              }
+                              final b = p.bounds;
+                              final on = Rect.fromPoints(
+                                layout.toScreen(b.topLeft, line: p.line),
+                                layout.toScreen(b.bottomRight, line: p.line),
+                              );
+                              if (!places.contains(on.center)) continue;
+                              edges = Path.combine(
+                                PathOperation.difference,
+                                edges,
+                                p.contour!.toPath().transform(
+                                  (Matrix4.translationValues(on.left, on.top, 0)
+                                        ..scaleByDouble(
+                                          on.width / b.width,
+                                          on.height / b.height,
+                                          1,
+                                          1,
+                                        )
+                                        ..translateByDouble(
+                                          -b.left,
+                                          -b.top,
+                                          0,
+                                          1,
+                                        ))
+                                      .storage,
+                                ),
+                              );
+                            }
+                            void drawMarkers(Paint paint, Path places) {
+                              canvas
+                                ..save()
+                                ..clipPath(places);
+                              if (markerArt != null) {
+                                canvas.drawImageRect(
+                                  markerArt,
+                                  _imageRect(markerArt),
+                                  Offset.zero & layout.size,
+                                  paint,
+                                );
+                              } else if (markerPicture != null) {
+                                canvas.saveLayer(null, paint);
+                                layout.paintBands(
+                                  canvas,
+                                  emphasis: x.emphasisLines,
+                                  (c, bold, line) => _paintMarkers(
+                                    c,
+                                    picture: markerPicture.picture,
+                                    viewBox: viewBox,
+                                    ink: ink,
+                                  ),
+                                );
+                                canvas.restore();
+                              }
+                              canvas.restore();
+                            }
+
+                            // What is left of them goes, to their faintest
+                            // edge, so they are drawn once, as they were.
+                            drawMarkers(
+                              Paint()
+                                ..blendMode = BlendMode.dstOut
+                                ..colorFilter = const ColorFilter.matrix([
+                                  ...[1, 0, 0, 0, 0],
+                                  ...[0, 1, 0, 0, 0],
+                                  ...[0, 0, 1, 0, 0],
+                                  ...[0, 0, 0, 40, 0],
+                                ]),
+                              edges,
+                            );
+                            canvas.restore();
+                            // The printed markers again, on their own.
+                            drawEach(markerItems);
+                            drawMarkers(Paint(), places);
+                          }
+                          drawEach(overItems);
                           x.wordOverlay?.call(canvas, toScreen);
                         }),
                       ),
@@ -1538,18 +1701,14 @@ class _MushafPageState extends ConsumerState<MushafPage> {
 
   /// Verse-end marker radius in page units (smaller on pages 1 and 2).
   double get markerR => widget.page <= 2 ? 6.6 : 8.4;
+}
 
-  static Rect _viewBox(String svg) {
-    final m = RegExp(r'viewBox="([\d.\s-]+)"').firstMatch(svg);
-    if (m == null) return const Rect.fromLTWH(0, 0, 345, 550);
-    final v = m
-        .group(1)!
-        .trim()
-        .split(RegExp(r'\s+'))
-        .map(double.parse)
-        .toList();
-    return Rect.fromLTWH(v[0], v[1], v[2], v[3]);
-  }
+/// The page's viewBox in user units.
+Rect svgViewBox(String svg) {
+  final m = RegExp(r'viewBox="([\d.\s-]+)"').firstMatch(svg);
+  if (m == null) return const Rect.fromLTWH(0, 0, 345, 550);
+  final v = m.group(1)!.trim().split(RegExp(r'\s+')).map(double.parse).toList();
+  return Rect.fromLTWH(v[0], v[1], v[2], v[3]);
 }
 
 /// The page without its printed verse-end markers. In these files the
@@ -1624,45 +1783,6 @@ Path parseOutline(String d) {
     }
   }
   return path;
-}
-
-/// Recitation covers on the opening pages (1 and 2), which have no line
-/// grid: [words] (page units) grouped into lines by their centres, each
-/// group covered across its span, as tall as the verse's own line box
-/// ([lineRects]) when one holds it, else as the words plus a margin.
-List<Rect> openingCovers(List<Rect> lineRects, List<Rect> words) {
-  if (words.isEmpty) return const [];
-  final sorted = [...words]..sort((a, b) => a.center.dy.compareTo(b.center.dy));
-  final heights = [for (final w in sorted) w.height]..sort();
-  final gap = heights[heights.length ~/ 2] * 0.5;
-  final groups = <Rect>[];
-  for (final w in sorted) {
-    if (groups.isNotEmpty &&
-        (w.center.dy - groups.last.center.dy).abs() < gap) {
-      groups.last = groups.last.expandToInclude(w);
-    } else {
-      groups.add(w);
-    }
-  }
-  return [
-    for (final g in groups)
-      () {
-        final line = lineRects
-            .where(
-              (r) =>
-                  r.top <= g.center.dy &&
-                  g.center.dy <= r.bottom &&
-                  r.height < g.height * 2.2,
-            )
-            .firstOrNull;
-        return Rect.fromLTRB(
-          g.left - 1.5,
-          line == null ? g.top - 2 : line.top - 1,
-          g.right + 1.5,
-          line == null ? g.bottom + 2 : line.bottom + 1,
-        );
-      }(),
-  ];
 }
 
 /// Bounds of each sub-path of a verse outline, in reading order.
@@ -1809,7 +1929,7 @@ void _paintInk(
   if (tajweed.isNotEmpty) c.restore();
 }
 
-/// The printed verse markers alone, drawn again over the recitation covers.
+/// The printed verse markers alone, drawn again over the hidden words.
 void _paintMarkers(
   Canvas c, {
   required ui.Picture picture,

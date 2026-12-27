@@ -13,6 +13,7 @@ import 'package:tibyan/core/settings/settings_controller.dart';
 import 'package:tibyan/core/theme/app_theme.dart';
 import 'package:tibyan/core/theme/theme_registry.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
+import 'package:tibyan/features/home/whats_new_seen.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/assistant/help_topics.dart';
 import 'package:tibyan/features/settings/settings_catalog.dart';
@@ -56,7 +57,7 @@ void main() {
   }) async {
     SharedPreferences.setMockInitialValues({
       'settings.onboardingDone': true,
-      'app.whatsNewSeen': 'all',
+      whatsNewSeenKey: whatsNewId,
       'settings.elderlyMode': elderly,
     });
     final sp = await SharedPreferences.getInstance();

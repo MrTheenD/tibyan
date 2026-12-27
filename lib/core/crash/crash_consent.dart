@@ -34,31 +34,22 @@ class CrashConsent {
   }
 }
 
-/// Opens the question once, after the first frame of [context]. Skips
-/// a frame where another sheet ([busy]) is opening; it is asked next time.
-void maybeAskCrashConsent(
-  BuildContext context,
-  WidgetRef ref, {
-  bool busy = false,
-}) {
+/// Opens the question once, after the first frame of [context].
+void maybeAskCrashConsent(BuildContext context, WidgetRef ref) {
   final prefs = ref.read(sharedPreferencesProvider);
-  if (busy ||
-      !CrashConsent.shouldAsk(prefs, available: CrashReporting.isAvailable)) {
+  if (!CrashConsent.shouldAsk(prefs, available: CrashReporting.isAvailable)) {
     return;
   }
   // Asked as soon as offered: closing the sheet counts as «no».
   prefs.setBool(CrashConsent.askedKey, true);
   SchedulerBinding.instance.addPostFrameCallback((_) async {
     if (!context.mounted) return;
+    final settings = ref.read(settingsProvider.notifier);
     final agree = await showCrashConsent(
       context,
       suggestAgree: CrashReporting.isPrerelease,
     );
-    await CrashConsent.answer(
-      prefs,
-      ref.read(settingsProvider.notifier),
-      agree: agree ?? false,
-    );
+    await CrashConsent.answer(prefs, settings, agree: agree ?? false);
   });
 }
 

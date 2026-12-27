@@ -41,4 +41,19 @@ class WidgetFitTest {
   fun unknownSizeIsLeftAlone() {
     assertEquals(0f to 0f, WidgetFit.margins(2f, 0f, 0f))
   }
+
+  @Test
+  fun pictureIsDecodedNoSmallerThanTheWidget() {
+    assertEquals(1, WidgetFit.sample(1092, 510, 1092, 510))
+    assertEquals(1, WidgetFit.sample(1092, 510, 600, 200))
+    assertEquals(1, WidgetFit.sample(1092, 510, 400, 300))
+    assertEquals(2, WidgetFit.sample(1092, 510, 546, 255))
+    assertEquals(4, WidgetFit.sample(2184, 1020, 500, 250))
+  }
+
+  @Test
+  fun unknownSizeIsDecodedWhole() {
+    assertEquals(1, WidgetFit.sample(1092, 510, 0, 0))
+    assertEquals(1, WidgetFit.sample(0, 0, 300, 100))
+  }
 }

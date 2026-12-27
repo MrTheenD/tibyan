@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
@@ -6,11 +8,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/ui/responsive.dart';
+import '../../../../core/ui/size_reporter.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../fit_width_scroll.dart';
+import 'page_text_scope.dart';
 
 /// A zoom asked for by the keyboard or the Mac's menu.
 enum PageZoomCommand { zoomIn, zoomOut, reset }
+
+/// Where the buttons stand at the foot of the page, the first that is free
+/// of its text: the end corner, between two facing pages, the start corner.
+enum _PillSpot {
+  end(1),
+  gutter(0),
+  start(-1);
+
+  const _PillSpot(this.x);
+
+  final double x;
+}
 
 /// Zooms the entire page layer, including its paint overlays and hit targets.
 class MushafPageZoom extends StatefulWidget {
@@ -26,6 +42,7 @@ class MushafPageZoom extends StatefulWidget {
     this.initialOffset,
     this.onTransform,
     this.controls = true,
+    this.layout,
     this.isCurrent,
   });
 
@@ -47,6 +64,11 @@ class MushafPageZoom extends StatefulWidget {
 
   /// The buttons over the page, on a computer or a tablet.
   final bool controls;
+
+  /// What the page's layout follows besides its size (the mushaf, focus
+  /// mode): pages alike in it have the buttons in one place, so they do not
+  /// move as the pages turn.
+  final Object? layout;
 
   /// Whether this is the page on screen (the pager builds its neighbours
   /// too): the keyboard zooms that one.
@@ -79,6 +101,125 @@ class _MushafPageZoomState extends State<MushafPageZoom> {
 
   static final _mounted = <_MushafPageZoomState>{};
   Size? _size;
+
+  static const _pillInset = 8.0;
+
+  /// The least room between the buttons and the text.
+  static const _pillGap = 6.0;
+
+  /// The last place found for the buttons: the next page opens with it.
+  static ({Object key, _PillSpot spot, double room})? _lastPlace;
+
+  final _pageKey = GlobalKey();
+  final _texts = <BuildContext, Rect>{};
+  Size? _pill;
+  var _spot = _PillSpot.end;
+
+  /// Room kept under the page for the buttons, where its text leaves none
+  /// anywhere; and the layout it was measured at.
+  double _room = 0;
+  Object? _roomKey;
+  Object? _placeKey;
+  bool _placing = false;
+
+  void _onText(BuildContext from, Rect? rect) {
+    if (rect == null ? _texts.remove(from) == null : _texts[from] == rect) {
+      return;
+    }
+    if (rect != null) _texts[from] = rect;
+    _placeLater();
+  }
+
+  /// Once the frame's pages have all told where their text is.
+  void _placeLater() {
+    if (_placing) return;
+    _placing = true;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => scheduleMicrotask(() {
+        _placing = false;
+        if (mounted) _placePill();
+      }),
+    );
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  Rect _pillRect(_PillSpot spot, Size size, Size pill, TextDirection dir) {
+    final right = spot.x * (dir == TextDirection.rtl ? -1 : 1);
+    final free = size.width - 2 * _pillInset - pill.width;
+    return Rect.fromLTWH(
+      _pillInset + free * (right + 1) / 2,
+      size.height - _pillInset - pill.height,
+      pill.width,
+      pill.height,
+    );
+  }
+
+  /// Finds the buttons a place off the text, at the page's own size.
+  void _placePill() {
+    final size = _size;
+    final pill = _pill;
+    final key = _placeKey;
+    final page = _pageKey.currentContext?.findRenderObject();
+    if (size == null || pill == null || key == null || _zoomed) return;
+    if (page is! RenderBox || !page.hasSize) return;
+    final texts = <Rect>[];
+    for (final MapEntry(key: from, value: rect) in _texts.entries) {
+      final box = from.mounted ? from.findRenderObject() : null;
+      if (box is! RenderBox || !box.attached || !box.hasSize) continue;
+      texts.add(MatrixUtils.transformRect(box.getTransformTo(page), rect));
+    }
+    if (texts.isEmpty) return;
+    final dir = Directionality.of(context);
+    double over(_PillSpot spot, List<Rect> texts) {
+      final box = _pillRect(spot, size, pill, dir).inflate(_pillGap);
+      return [
+        for (final t in texts)
+          if (t.overlaps(box)) t.bottom - box.top,
+      ].fold(0, math.max);
+    }
+
+    final spots = [
+      _spot,
+      for (final s in _PillSpot.values)
+        if (s != _spot && (widget.spread || s != _PillSpot.gutter)) s,
+    ];
+    _PillSpot? free(List<Rect> texts) =>
+        spots.where((s) => over(s, texts) <= 0).firstOrNull;
+
+    var spot = _spot;
+    var room = _room;
+    // The window changed: the text as it would be without the room kept.
+    final whole = room > 0 && _roomKey != key
+        ? free([
+            for (final t in texts)
+              Rect.fromLTRB(
+                t.left - room,
+                t.top,
+                t.right + room,
+                t.bottom + room,
+              ),
+          ])
+        : null;
+    if (whole != null) {
+      spot = whole;
+      room = 0;
+    } else if (free(texts) case final s?) {
+      spot = s;
+    } else {
+      spot = spots.reduce((a, b) => over(b, texts) < over(a, texts) ? b : a);
+      room = math.min(
+        ((room + over(spot, texts)) / 4).ceil() * 4,
+        _pillInset + pill.height + _pillGap,
+      );
+    }
+    _roomKey = key;
+    if (widget.layout != null) _lastPlace = (key: key, spot: spot, room: room);
+    if (spot == _spot && room == _room) return;
+    setState(() {
+      _spot = spot;
+      _room = room;
+    });
+  }
 
   @override
   void initState() {
@@ -222,9 +363,17 @@ class _MushafPageZoomState extends State<MushafPageZoom> {
     _fitScroll.currentState?.panBy(-remainder / _scale);
   }
 
-  Widget _page() {
+  Widget _page({required double room}) {
     final height = widget.fitWidthHeight;
-    if (height == null) return widget.child;
+    if (height == null) {
+      return PageTextScope(
+        report: _onText,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: room),
+          child: widget.child,
+        ),
+      );
+    }
     return KeyedSubtree(
       key: widget.fitWidthStorageKey,
       child: FitWidthScroll(
@@ -250,6 +399,22 @@ class _MushafPageZoomState extends State<MushafPageZoom> {
         final size = constraints.biggest;
         if (_needsRestore) _restore(size);
         _size = size;
+        final buttons = large && widget.controls;
+        if (buttons) {
+          final key = (size, widget.spread, widget.layout);
+          if (key != _placeKey) {
+            _placeKey = key;
+            final last = _lastPlace;
+            if (last != null && widget.layout != null && last.key == key) {
+              _spot = last.spot;
+              _room = last.room;
+              _roomKey = key;
+            } else if (!widget.spread && _spot == _PillSpot.gutter) {
+              _spot = _PillSpot.end;
+            }
+          }
+          _placeLater();
+        }
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -296,7 +461,10 @@ class _MushafPageZoomState extends State<MushafPageZoom> {
                         child: Transform.scale(
                           scale: _scale,
                           alignment: Alignment.topLeft,
-                          child: _page(),
+                          child: SizedBox.expand(
+                            key: _pageKey,
+                            child: _page(room: buttons ? _room : 0),
+                          ),
                         ),
                       ),
                     ),
@@ -305,33 +473,51 @@ class _MushafPageZoomState extends State<MushafPageZoom> {
               ),
             ),
             if (large ? widget.controls : _zoomed)
-              PositionedDirectional(
-                end: 8,
-                bottom: 8,
-                child: _GlassPill(
-                  children: [
-                    if (large) ...[
-                      IconButton(
-                        tooltip: l.mapZoomOut,
-                        onPressed: _zoomed ? () => _step(1 / _factor) : null,
-                        icon: const Icon(Icons.remove),
-                      ),
-                      IconButton(
-                        tooltip: l.mapZoomIn,
-                        onPressed: _scale < _maxScale
-                            ? () => _step(_factor)
-                            : null,
-                        icon: const Icon(Icons.add),
-                      ),
-                    ],
-                    IconButton(
-                      tooltip: l.mushafResetZoom,
-                      onPressed: _zoomed
-                          ? () => _transform(1, Offset.zero, Offset.zero, size)
-                          : null,
-                      icon: const Icon(Icons.fit_screen_outlined),
+              Positioned(
+                left: _pillInset,
+                right: _pillInset,
+                bottom: _pillInset,
+                child: Align(
+                  alignment: AlignmentDirectional(large ? _spot.x : 1, 1),
+                  heightFactor: 1,
+                  child: SizeReporter(
+                    onSize: (s) {
+                      _pill = s;
+                      if (large) _placeLater();
+                    },
+                    child: _GlassPill(
+                      children: [
+                        if (large) ...[
+                          IconButton(
+                            tooltip: l.mapZoomOut,
+                            onPressed: _zoomed
+                                ? () => _step(1 / _factor)
+                                : null,
+                            icon: const Icon(Icons.remove),
+                          ),
+                          IconButton(
+                            tooltip: l.mapZoomIn,
+                            onPressed: _scale < _maxScale
+                                ? () => _step(_factor)
+                                : null,
+                            icon: const Icon(Icons.add),
+                          ),
+                        ],
+                        IconButton(
+                          tooltip: l.mushafResetZoom,
+                          onPressed: _zoomed
+                              ? () => _transform(
+                                  1,
+                                  Offset.zero,
+                                  Offset.zero,
+                                  size,
+                                )
+                              : null,
+                          icon: const Icon(Icons.fit_screen_outlined),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
           ],

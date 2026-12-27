@@ -1,21 +1,8 @@
-import 'dart:convert';
-
-import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 
 import 'habit_tables.dart';
 
-/// A UUID that is the same on every device for the same [key] (SHA-1 name
-/// based, as RFC 4122 version 5 lays it out), so a hifz row made on two
-/// devices for the same unit or verse is one row when synced.
-String stableUuid(String key) {
-  final b = sha1.convert(utf8.encode('tibyan:$key')).bytes.sublist(0, 16);
-  b[6] = (b[6] & 0x0f) | 0x50;
-  b[8] = (b[8] & 0x3f) | 0x80;
-  final h = [for (final x in b) x.toRadixString(16).padLeft(2, '0')].join();
-  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-'
-      '${h.substring(16, 20)}-${h.substring(20)}';
-}
+export '../stable_uuid.dart';
 
 /// A unit in spaced review (lib/features/hifz/domain/fsrs.dart): a page,
 /// a hizb quarter or a surah, kept as its verse range so it is the same in

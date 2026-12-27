@@ -74,6 +74,7 @@ import 'features/khatma/services/kahf_reminder.dart';
 import 'features/khatma/services/weekly_reminder.dart';
 import 'features/mushaf/data/background_packs.dart';
 import 'features/mushaf/data/bundled_pack.dart';
+import 'features/mushaf/data/page_pack.dart';
 import 'features/mushaf/mushaf_providers.dart';
 import 'features/mushaf/presentation/navigation.dart';
 import 'features/mushaf/presentation/widgets/illuminated_frame.dart'
@@ -195,11 +196,26 @@ Future<void> main([List<String> args = const []]) async {
     ..read(backgroundModelDownloadProvider)
     ..read(backgroundRecitationsProvider)
     ..read(adhanDownloadsProvider);
+  // The riwayat of the last good list, before a finished download of one
+  // of them is looked for.
+  final riwayat = container.read(riwayaListServiceProvider);
+  await riwayat.loadCached();
+  // An older riwaya pack is read until its small update lands.
+  Future<void> updatePacks() =>
+      container.read(backgroundPacksProvider).updateInstalled({
+        for (final e in container.read(availableEditionsProvider))
+          PagePackSpec.of(e): editionName(l, e),
+      });
   unawaited(
     container
         .read(backgroundPacksProvider)
         .start()
-        .then((_) => container.read(packInstallsProvider.notifier).changed()),
+        .then((_) async {
+          container.read(packInstallsProvider.notifier).changed();
+          await updatePacks();
+          if (await riwayat.refresh()) await updatePacks();
+        })
+        .catchError((_) {}),
   );
   // Library packs dropped from the library leave no folder behind.
   unawaited(
@@ -225,6 +241,10 @@ Future<void> main([List<String> args = const []]) async {
       }
     },
     fireImmediately: true,
+  );
+  // A Fajr recording added since a muezzin was downloaded.
+  unawaited(
+    container.read(adhanDownloadsProvider).ensureFajr().catchError((_) {}),
   );
 
   // Credit lines updated on our server since this release (at most daily).
@@ -465,6 +485,7 @@ void _startKhatma(ProviderContainer container) {
 
   Future<void> open(Uri? link) async {
     if (link == null) return;
+    container.read(linkArrivedProvider).value = DateTime.now();
     // Google Assistant's «open app feature»: the shortcut's own link.
     final uri = assistantFeatureLink(link) ?? link;
     if (uri.queryParameters.containsKey('homeWidget')) {
@@ -589,6 +610,7 @@ void _startKhatma(ProviderContainer container) {
   // A download's notification opens the Downloads screen, which only
   // shows them: it never queues anything.
   container.read(backgroundDownloadsProvider).onNotificationTap = () async {
+    container.read(linkArrivedProvider).value = DateTime.now();
     container.read(launchTargetProvider).value = true;
     await container.read(appRouterReadyProvider).future;
     unawaited(openOverHome(container.read(appRouterProvider), '/downloads'));

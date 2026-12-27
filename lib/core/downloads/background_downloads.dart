@@ -4,6 +4,7 @@ import 'package:background_downloader/background_downloader.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../net/server.dart';
 import 'download_notices.dart';
 
 /// What one kind of download does with its tasks: the edition packs, the
@@ -169,6 +170,14 @@ class BackgroundDownloads {
       }
     }
     return ok;
+  }
+
+  /// Queues [task] again from the next of our hosts, after the one it used
+  /// failed or gave a wrong file; false when there is none left.
+  Future<bool> enqueueNextMirror(DownloadTask task) async {
+    final url = nextMirrorUrl(task.url);
+    if (url == null) return false;
+    return enqueue(task.copyWith(url: url, retriesRemaining: task.retries));
   }
 
   Future<Task?> taskForId(String id) => dl.taskForId(id);

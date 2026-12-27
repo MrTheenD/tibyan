@@ -10,7 +10,6 @@ import '../../../../l10n/app_localizations.dart';
 import 'art_frame.dart';
 import 'fasil_bookmarks.dart' show FasilKeepClear;
 import 'opening_art.dart';
-import 'page_interaction.dart' show PageGround;
 import 'raster_frame.dart';
 import '../../../../core/ui/meta_separator.dart';
 
@@ -217,13 +216,15 @@ class IlluminatedFrame extends ConsumerWidget {
     this.onHizbTap,
     this.onSurahTap,
     this.onSurahLongPress,
+    this.onJuzLongPress,
+    this.onHizbLongPress,
     this.onBannerLongPress,
     this.onPageTap,
     this.linePadding,
   });
 
   /// A long press on a surah's banner inside the page, with its number
-  /// (shares that surah as pictures).
+  /// (sharing and printing it).
   final void Function(int surah)? onBannerLongPress;
 
   /// Room the page keeps above its first line and below its last, for a
@@ -239,8 +240,12 @@ class IlluminatedFrame extends ConsumerWidget {
   final VoidCallback? onHizbTap;
   final VoidCallback? onSurahTap;
 
-  /// A long press on the surah's name (shares the surah as pictures).
+  /// A long press on the surah's name (sharing and printing it).
   final VoidCallback? onSurahLongPress;
+
+  /// A long press on the juz, and on the hizb: the same for them.
+  final VoidCallback? onJuzLongPress;
+  final VoidCallback? onHizbLongPress;
   final VoidCallback? onPageTap;
 
   @override
@@ -256,6 +261,8 @@ class IlluminatedFrame extends ConsumerWidget {
         onHizbTap: onHizbTap,
         onSurahTap: onSurahTap,
         onSurahLongPress: onSurahLongPress,
+        onJuzLongPress: onJuzLongPress,
+        onHizbLongPress: onHizbLongPress,
         onPageTap: onPageTap,
         child: child,
       );
@@ -269,6 +276,8 @@ class IlluminatedFrame extends ConsumerWidget {
         onHizbTap: onHizbTap,
         onSurahTap: onSurahTap,
         onSurahLongPress: onSurahLongPress,
+        onJuzLongPress: onJuzLongPress,
+        onHizbLongPress: onHizbLongPress,
         onBannerLongPress: onBannerLongPress,
         onPageTap: onPageTap,
         linePadding: linePadding,
@@ -359,6 +368,7 @@ class IlluminatedFrame extends ConsumerWidget {
                           FrameTap(
                             label: l.juzLabel(digits(info!.juz)),
                             onTap: onJuzTap,
+                            onLongPress: onJuzLongPress,
                           ),
                           FrameStar(color: t.marker),
                           if (info!.hizb case final hizb?) ...[
@@ -366,6 +376,7 @@ class IlluminatedFrame extends ConsumerWidget {
                               label: hizbShort(l, digits, hizb, info!.quarter),
                               semanticLabel: hizbSpoken(l, digits, info!),
                               onTap: onHizbTap,
+                              onLongPress: onHizbLongPress,
                             ),
                             FrameStar(color: t.marker),
                           ],
@@ -604,6 +615,13 @@ class ZakhrafaFramePreview extends ConsumerWidget {
     ),
   );
 }
+
+/// The Zakhrafa frame's painter alone, for a printed page.
+CustomPainter zakhrafaFramePainter({
+  required FrameImages images,
+  required Color rule,
+  required Color paper,
+}) => _FramePainter(images: images, rule: rule, paper: paper);
 
 class _FramePainter extends CustomPainter {
   _FramePainter({
@@ -1174,6 +1192,8 @@ class PlainFrame extends StatelessWidget {
     this.onHizbTap,
     this.onSurahTap,
     this.onSurahLongPress,
+    this.onJuzLongPress,
+    this.onHizbLongPress,
     this.onPageTap,
   });
 
@@ -1183,8 +1203,12 @@ class PlainFrame extends StatelessWidget {
   final VoidCallback? onHizbTap;
   final VoidCallback? onSurahTap;
 
-  /// A long press on the surah's name (shares the surah as pictures).
+  /// A long press on the surah's name (sharing and printing it).
   final VoidCallback? onSurahLongPress;
+
+  /// A long press on the juz, and on the hizb: the same for them.
+  final VoidCallback? onJuzLongPress;
+  final VoidCallback? onHizbLongPress;
   final VoidCallback? onPageTap;
 
   /// Room the row of the page number takes.
@@ -1231,6 +1255,7 @@ class PlainFrame extends StatelessWidget {
                       FrameTap(
                         label: l.juzLabel(digits(info.juz)),
                         onTap: onJuzTap,
+                        onLongPress: onJuzLongPress,
                       ),
                       if (info.hizb case final hizb?) ...[
                         FrameStar(color: t.marker),
@@ -1238,6 +1263,7 @@ class PlainFrame extends StatelessWidget {
                           label: hizbShort(l, digits, hizb, info.quarter),
                           semanticLabel: hizbSpoken(l, digits, info),
                           onTap: onHizbTap,
+                          onLongPress: onHizbLongPress,
                         ),
                       ],
                     ],
@@ -1250,7 +1276,7 @@ class PlainFrame extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
             // No paper here: the page lies on the screen's background.
-            child: PageGround(color: t.bg, child: child),
+            child: child,
           ),
         ),
         SizedBox(

@@ -17,4 +17,18 @@ object AdhanParts {
         return file.name.startsWith("salawat_minshawi") ||
             (file.parentFile?.name ?: "").startsWith("dhikr_")
     }
+
+    /**
+     * [queue] with the same muezzin's usual adhan in place of his Fajr
+     * recording at [index] (`fajr_full.m4a` → `full.m4a`), or null when
+     * what is there is not a Fajr recording.
+     */
+    fun withUsualAdhan(queue: List<String>, index: Int): List<String>? {
+        val file = java.io.File(queue.getOrNull(index) ?: return null)
+        if (!file.name.startsWith(FAJR)) return null
+        val usual = java.io.File(file.parentFile, file.name.removePrefix(FAJR)).path
+        return queue.toMutableList().also { it[index] = usual }
+    }
+
+    private const val FAJR = "fajr_"
 }

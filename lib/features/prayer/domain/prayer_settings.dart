@@ -21,7 +21,7 @@ const obligatoryPrayers = [
 enum AlertSound { silent, tone, adhan }
 
 /// Which recording of the adhan plays: the whole adhan, or only the cut
-/// that ends at «حي على الصلاة» (under 30 seconds).
+/// that lasts under 30 seconds.
 enum AdhanLength { full, short }
 
 /// «عندما يكون الهاتف قيد الاستخدام» (Android): how an adhan sounds while
@@ -45,7 +45,7 @@ enum InUseAdhan {
   /// A notification with a light sound and «تشغيل الأذان» (the default).
   notify,
 
-  /// «حي على الصلاة» only: the short cut.
+  /// Play only the short adhan.
   short,
 
   /// The adhan as when the phone is idle.

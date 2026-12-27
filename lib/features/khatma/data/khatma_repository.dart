@@ -40,8 +40,7 @@ class KhatmaRepository {
             ..orderBy([(t) => OrderingTerm.desc(t.completedAt)]))
           .watch();
 
-  /// Starts a khatma. One is read at a time: a khatma still open is set
-  /// aside (deleted) by the screen before, after asking.
+  /// Adds a khatma, leaving the ones open as they are.
   Future<KhatmaRow> create({
     required String title,
     required String edition,

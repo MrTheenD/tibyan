@@ -22,6 +22,7 @@ import '../prayer_providers.dart';
 import '../services/occasion_reminders.dart';
 import 'prayer_times_screen.dart' show prayerTimesLocation;
 import '../../../core/ui/app_toast.dart';
+import '../../../core/ui/meta_separator.dart';
 
 const hijriCalendarLocation = '$prayerTimesLocation/hijri';
 
@@ -69,13 +70,12 @@ class _HijriCalendarScreenState extends ConsumerState<HijriCalendarScreen> {
   );
 
   Future<void> _setReminders(bool on) async {
+    final settings = ref.read(prayerSettingsProvider.notifier);
     if (on) {
       final ok = await ref.read(reminderSchedulerProvider).requestPermission();
       if (!ok) return;
     }
-    await ref
-        .read(prayerSettingsProvider.notifier)
-        .update((s) => s.copyWith(occasionReminders: on));
+    await settings.update((s) => s.copyWith(occasionReminders: on));
   }
 
   @override
@@ -584,7 +584,7 @@ class _OccasionCard extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            Text(date, style: const TextStyle(fontSize: 14, height: 1.6)),
+            MetaText(date, style: const TextStyle(fontSize: 14, height: 1.6)),
             const SizedBox(height: 4),
             Text(
               status,

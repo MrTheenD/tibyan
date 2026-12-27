@@ -436,7 +436,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String servicesVerse(String surah, String number) {
-    return '$surah · Verse $number';
+    return '$surah · Verse $number';
   }
 
   @override
@@ -475,6 +475,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get visitContinueHint =>
       'Make this page the place «Continue reading» opens';
+
+  @override
+  String get visitClose => 'Close';
+
+  @override
+  String get visitCloseHint =>
+      'Hide this bar and stay on this page; your place stays kept';
 
   @override
   String get markReading => 'Reading';
@@ -544,6 +551,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reciteMode => 'Recitation mode';
+
+  @override
+  String get reciteLines => 'Lines in place of the verses in recitation mode';
+
+  @override
+  String get reciteLinesHint =>
+      'When the eye button on the mushaf screen hides the verses';
 
   @override
   String get autoScroll => 'Auto-scroll';
@@ -1076,6 +1090,42 @@ class AppLocalizationsEn extends AppLocalizations {
       'The Quranic Arabic Corpus has no data for this word.';
 
   @override
+  String get wordIrabTitle => 'I\'rab (grammar)';
+
+  @override
+  String get wordSarfTitle => 'Sarf (morphology)';
+
+  @override
+  String get wordNoIrab => 'The source gives no i\'rab for this word.';
+
+  @override
+  String get wordNoSarf => 'The source gives no sarf for this word.';
+
+  @override
+  String get wordHafsOnly =>
+      'The sources give the meaning, root, i\'rab and sarf of the reading of Hafs from Asim. This word is not certain to be the same in the riwaya you are reading, so none of them is shown here.';
+
+  @override
+  String get wordMeaningVerseDiffers =>
+      'The source explains this word within a phrase of the reading of Hafs from Asim. Not every word of the phrase is certain to be the same in the riwaya you are reading, so the explanation is not shown here.';
+
+  @override
+  String get wordVerseInHafs =>
+      'The verse\'s words here follow the reading of Hafs from Asim, not the riwaya you are reading.';
+
+  @override
+  String get rootVersesInHafs =>
+      'The verses below are in the text and verse numbering of the reading of Hafs from Asim.';
+
+  @override
+  String get wordGrammarFromHafs =>
+      'The source follows the reading of Hafs from Asim. This word is the same in the riwaya you are reading.';
+
+  @override
+  String get wordIrabVerseDiffers =>
+      'The source gives the i\'rab of the reading of Hafs from Asim. Not every word of this verse and of those it is connected with is certain to be the same in the riwaya you are reading, and the i\'rab may change with that, so it is not shown here.';
+
+  @override
   String get rootOccurrencesTitle => 'Where the root occurs';
 
   @override
@@ -1086,6 +1136,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get verseNoMeanings =>
       'Al-Muyassar fi Gharib al-Quran has no entries for this verse.';
+
+  @override
+  String get verseMeaningsWithheld =>
+      'Some of the source\'s explanations for this verse follow the reading of Hafs from Asim. Their words are not certain to be the same in the riwaya you are reading, so they are not shown here.';
 
   @override
   String wordStudyVerse(String surah, String ayah) {
@@ -1456,11 +1510,93 @@ class AppLocalizationsEn extends AppLocalizations {
   String get khatmaStart => 'Start the khatma';
 
   @override
-  String get khatmaReplaceTitle => 'A khatma is open';
+  String get khatmaPrimaryHint =>
+      'The home page, the widgets and the reader\'s portion indicator follow your main khatma. Continuing another one makes it the main one; each keeps its own plan and progress.';
 
   @override
-  String get khatmaReplaceBody =>
-      'The current khatma and its log are removed when a new one starts.';
+  String get khatmaSwitch => 'Switch khatma';
+
+  @override
+  String khatmaCardOf(String n, String total) {
+    return 'Khatma $n of $total';
+  }
+
+  @override
+  String get khatmaCardNext => 'Next khatma';
+
+  @override
+  String get khatmaCardPrevious => 'Previous khatma';
+
+  @override
+  String khatmaSwitched(String name) {
+    return '“$name” is now your main khatma';
+  }
+
+  @override
+  String get khatmaMushafLabel => 'Khatma mushaf';
+
+  @override
+  String get khatmaMushafOpen => 'The mushaf open';
+
+  @override
+  String get khatmaMushafHint =>
+      'The khatma\'s pages are shown in this mushaf, and continuing opens it. What you read is kept by verse, so changing the mushaf loses nothing.';
+
+  @override
+  String khatmaDeleteNamed(String name) {
+    return '“$name” and its reading record are deleted. Your other khatmas are not affected.';
+  }
+
+  @override
+  String khatmaNumberedName(String number) {
+    return 'My khatma $number';
+  }
+
+  @override
+  String get repeatPattern => 'Repeat pattern';
+
+  @override
+  String get repeatPatternUsual => 'Usual';
+
+  @override
+  String get repeatPatternCumulative => 'Cumulative';
+
+  @override
+  String get repeatCumulativeHint =>
+      'Verse one, then two alone, then one and two together, then three alone, then one to three, and so on to the end of the range.';
+
+  @override
+  String get repeatToSurah => 'To surah';
+
+  @override
+  String get repeatNewVerse => 'Repeat each new verse alone';
+
+  @override
+  String get repeatGathered => 'Repeat the verses gathered so far';
+
+  @override
+  String get repeatGatheredForeverHint =>
+      '“Until stopped” is for the whole range at the end; the steps before it play once.';
+
+  @override
+  String repeatProgressCumulative(
+    String step,
+    String steps,
+    String done,
+    String total,
+  ) {
+    return 'Cumulative $step of $steps · Repeat $done/$total';
+  }
+
+  @override
+  String repeatProgressCumulativeShort(
+    String step,
+    String steps,
+    String done,
+    String total,
+  ) {
+    return 'Step $step/$steps · Rep $done/$total';
+  }
 
   @override
   String get khatmaToday => 'Today\'s portion';
@@ -2059,7 +2195,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tajweedNoDataRiwaya =>
-      'No tajweed colouring in the riwaya mushafs (Warsh, Qalun, al-Duri, Shu‘bah): there is no reliable rule data for these riwayat yet, and we add no rule without a source. The colouring works in the Hafs mushafs.';
+      'No tajweed colouring in the riwaya mushafs (Warsh, Qalun, al-Duri, al-Susi, Shu‘bah): there is no reliable rule data for these riwayat yet, and we add no rule without a source. The colouring works in the Hafs mushafs.';
 
   @override
   String get tajweedHamzatWasl => 'Hamzat al-Wasl';
@@ -2125,7 +2261,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editionDouri => 'Madina Mushaf: al-Duri from Abu Amr';
 
   @override
+  String get editionSousi => 'Madina Mushaf: al-Susi from Abu Amr';
+
+  @override
   String get editionShubah => 'Madina Mushaf: Shu\'bah from Asim';
+
+  @override
+  String get editionBazzi => 'Madina Mushaf: al-Bazzi from Ibn Kathir';
+
+  @override
+  String get editionQunbul => 'Madina Mushaf: Qunbul from Ibn Kathir';
+
+  @override
+  String get editionKhalaf => 'Mushaf: Khalaf from Hamza';
+
+  @override
+  String get editionHisham => 'Mushaf: Hisham from Ibn Amir';
 
   @override
   String get riwayaWarsh => 'Warsh from Nafi';
@@ -2137,7 +2288,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get riwayaDouri => 'al-Duri from Abu Amr';
 
   @override
+  String get riwayaSousi => 'al-Susi from Abu Amr';
+
+  @override
   String get riwayaShubah => 'Shu\'bah from Asim';
+
+  @override
+  String get riwayaBazzi => 'al-Bazzi from Ibn Kathir';
+
+  @override
+  String get riwayaQunbul => 'Qunbul from Ibn Kathir';
+
+  @override
+  String get riwayaKhalaf => 'Khalaf from Hamza';
+
+  @override
+  String get riwayaHisham => 'Hisham from Ibn Amir';
+
+  @override
+  String get newBadge => 'New';
 
   @override
   String get riwayatTitle => 'Other riwayat';
@@ -2184,6 +2353,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String riwayaVerseText(String riwaya) {
     return 'The verse in $riwaya';
+  }
+
+  @override
+  String riwayaNoRecitation(String riwaya) {
+    return 'The app has no recitation in this riwaya yet: $riwaya.';
   }
 
   @override
@@ -2820,7 +2994,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String askCreditLine(String plan) {
-    return 'Your last reading is part of “$plan”. Count it?';
+    return 'An earlier reading of yours is part of “$plan”. Count it?';
   }
 
   @override
@@ -5272,104 +5446,219 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fasilMoveDown => 'Move later';
 
   @override
-  String whatsNewBuild(String build) {
-    return 'Build $build';
-  }
-
-  @override
   String get whatsNewIntro =>
       'What we added and improved in the latest updates.';
 
   @override
-  String get wn42Fawasil => 'Fawasil your way';
+  String get whatsNewTry => 'Try it';
 
   @override
-  String get wn42FawasilBody =>
-      'Each fasil keeps its own look, cloth and colour, up to eight in all; adding a ninth offers to move or delete one.';
+  String wn210RiwayatTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'New riwayat',
+      one: 'A new riwaya',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get wn42Index => 'Fawasil in the Index';
+  String wn210RiwayatBody(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The mushafs of $names are now available in the app. Download the ones you want and choose them from the mushaf list.',
+      one:
+          'The mushaf of $names is now available in the app. Download it and choose it from the mushaf list.',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get wn42IndexBody =>
-      'Move any fasil to a surah and verse or a page, rename or reorder it, and delete it with undo.';
+  String get wn210RiwayaSusi => 'al-Susi from Abu Amr';
 
   @override
-  String get wn42Ribbons => 'Ribbons in the margin';
+  String get wn210RiwayaBazzi => 'al-Bazzi from Ibn Kathir';
 
   @override
-  String get wn42RibbonsBody =>
-      'Ribbons hang in the page margin beside the text, like a mushaf\'s ribbon, never over a line.';
+  String get wn210RiwayaQunbul => 'Qunbul from Ibn Kathir';
 
   @override
-  String get wn42Speed => 'Smoother page turns';
+  String get wn210RiwayaBazziQunbul => 'al-Bazzi and Qunbul from Ibn Kathir';
 
   @override
-  String get wn42SpeedBody =>
-      'Pages turn lighter and faster, and a page opens at once from the Index or the home screen.';
+  String get wn210RiwayaKhalaf => 'Khalaf from Hamzah';
 
   @override
-  String get wn42Crash => 'Anonymous crash reports';
+  String get wn210RiwayaHisham => 'Hisham from Ibn Amir';
 
   @override
-  String get wn42CrashBody =>
-      'Only if you agree: reports without your name, device or anything you type help us fix errors faster. Change it any time in Settings.';
+  String wn210RecitersTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'New reciters',
+      one: 'A new reciter',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get wn41Hifz => 'Memorization mode';
+  String wn210RecitersBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'New murattal recitations in the riwaya of Hafs from Asim.',
+      one: 'A new murattal recitation in the riwaya of Hafs from Asim.',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get wn41HifzBody =>
-      'The mushaf hides words for you to recite from memory, in five styles; a word shows with a tap or as you recite.';
+  String wn210RecitersSheikh(String name) {
+    return 'Sheikh $name';
+  }
 
   @override
-  String get wn41Group => 'Group khatma';
+  String get wn210RecitersListen => 'Listen now';
 
   @override
-  String get wn41GroupBody =>
-      'Create a khatma and share its link; each person claims a part under their name. No account, no e-mail.';
+  String get wn210Hidden => 'Hidden words leave no trace';
 
   @override
-  String get wn41Report => 'Weekly report';
+  String get wn210HiddenBody =>
+      'When you memorise with hidden words, nothing of a hidden word stays on the page, in every mushaf.';
 
   @override
-  String get wn41ReportBody =>
-      'Your reading and listening minutes, pages and khatma progress for the week, with calm notes that never compare weeks.';
+  String get wn210Writing => 'Writing lines and faint text';
 
   @override
-  String get wn41Sync => 'Sync across your devices';
+  String get wn210WritingBody =>
+      'In the hide modes: lines in place of the hidden words, or very faint text to write over.';
 
   @override
-  String get wn41SyncBody =>
-      'Your fawasil, khatmas, misbaha and settings move between your devices through your own iCloud or Google Drive, with no Tibyan server.';
+  String get wn210Print => 'Print and PDF';
 
   @override
-  String get wn41Watch => 'Watch';
+  String get wn210PrintBody =>
+      'Print a page, surah, juz or hizb, or save it as a PDF file.';
 
   @override
-  String get wn41WatchBody =>
-      'Today\'s portion and the misbaha on Apple Watch and Wear OS, with watch face complications.';
+  String get wn210Hold => 'Share a surah, juz or hizb';
 
   @override
-  String get wn41Video => 'Share as video';
+  String get wn210Tajweed => 'Tajweed rules in verse services';
 
   @override
-  String get wn41VideoBody =>
-      'Share verses in your chosen reciter\'s recitation as a vertical clip made on your device, with no music or sound effects.';
+  String get wn210TajweedBody =>
+      'Select a verse in the Hafs mushafs to see its rules in their colours, then tap them for each rule\'s words.';
 
   @override
-  String get wn41A11y => 'Accessibility';
+  String get verseTajweedCard => 'Tajweed rules in this verse';
 
   @override
-  String get wn41A11yBody =>
-      'Reduce motion, verse numbers read by screen readers, and text up to twice the size without overlaps.';
+  String get verseTajweedTitle => 'Tajweed rules';
 
   @override
-  String get wn40Tasbih => 'Misbaha';
+  String get verseTajweedError => 'This verse\'s rules could not be read.';
 
   @override
-  String get wn40TasbihBody =>
-      'The reset button and long press respond as they should, and every preset dhikr has a short description.';
+  String get wn210SearchServices => 'Verse services from search results';
+
+  @override
+  String get wn210SearchServicesBody =>
+      'Press and hold any result to open verse services without leaving search.';
+
+  @override
+  String get searchOpenVerseServices => 'Open verse services';
+
+  @override
+  String get searchServicesUnavailable =>
+      'The verse could not be located in the current mushaf.';
+
+  @override
+  String get wn210HoldBody =>
+      'Press and hold the name of the surah, juz or hizb to share or print it.';
+
+  @override
+  String get wn210Irab => 'I\'rab and sarf';
+
+  @override
+  String get wn210IrabBody =>
+      'The word screen now shows the word\'s i\'rab (grammar) and sarf (morphology).';
+
+  @override
+  String get wn210Khatmas => 'Several khatmas at once';
+
+  @override
+  String get wn210KhatmasBody =>
+      'Start more than one khatma and follow them all at the same time.';
+
+  @override
+  String get wn210Cumulative => 'Cumulative repeat for memorising';
+
+  @override
+  String get wn210CumulativeBody =>
+      'The repeat adds one verse after another and goes over the earlier ones with it.';
+
+  @override
+  String get wn210AutoScroll => 'Auto-scroll with the phone sideways';
+
+  @override
+  String get wn210AutoScrollBody =>
+      'The page is now as wide as the screen and easy to read, where the text used to shrink. Turn the phone while it scrolls and you keep your place.';
+
+  @override
+  String get wn205Quarter => 'The hizb quarter above the page';
+
+  @override
+  String get wn205QuarterBody =>
+      'The top of the page shows the hizb and the quarter you are reading, in every mushaf.';
+
+  @override
+  String get wn205Place => 'Your reading place is kept';
+
+  @override
+  String get wn205PlaceBody =>
+      'Search, the index and links no longer change it. After any jump, a bar offers “Back to my place” and “Continue from here”.';
+
+  @override
+  String get wn205Services => 'Shorter, clearer verse services';
+
+  @override
+  String get wn205ServicesBody =>
+      'What matters most comes first as buttons, then the fawasil, with the rest under “More” and “Share”.';
+
+  @override
+  String get wn205Glow => 'A gold outline around the verse';
+
+  @override
+  String get wn205GlowBody =>
+      'A verse you reach from search, a link or a fasil gets a gold outline that goes with your first touch.';
+
+  @override
+  String get wn205Zoom => 'Page zoom buttons';
+
+  @override
+  String get wn205ZoomBody =>
+      'They are now translucent, and you can hide them under “Reading” in Settings.';
+
+  @override
+  String get wn205ZoomBodyMac =>
+      'They are now translucent, and you can hide them under “Reading” in Settings. Shortcuts: ⌘ with +, − or 0, and ⌘W to close the window.';
+
+  @override
+  String get wn205ZoomBodyCtrl =>
+      'They are now translucent, and you can hide them under “Reading” in Settings. Shortcuts: Ctrl with +, − or 0.';
+
+  @override
+  String get wn205Fixes => 'Fixes and improvements';
+
+  @override
+  String get wn205FixesBody =>
+      'Downloading all the surahs now finishes after you leave the screen, going to a page is steadier, and Back from a search result returns to the results.';
 
   @override
   String get khatmaPlansLoadFailed =>
@@ -5379,41 +5668,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String fasilColorOption(int n, int count) {
     return 'Colour $n of $count';
   }
-
-  @override
-  String get wn42Night => 'Distinct night and black';
-
-  @override
-  String get wn42NightBody =>
-      'Night and black modes now look clearly different, and black is true black for OLED screens.';
-
-  @override
-  String get wn42Kahf => 'Surah al-Kahf reminder';
-
-  @override
-  String get wn42KahfBody =>
-      'A Friday reminder to read Surah al-Kahf, on by default; turn it off in Settings.';
-
-  @override
-  String get wn42Voice => 'Siri and Google Assistant';
-
-  @override
-  String get wn42VoiceBody =>
-      'Open the mushaf, today\'s portion or the misbaha with your voice.';
-
-  @override
-  String get wn42Live => 'Recitation on the lock screen';
-
-  @override
-  String get wn42LiveBody =>
-      'A Live Activity and Dynamic Island on iPhone show the recitation and the surah\'s progress, with previous and next verse.';
-
-  @override
-  String get wn42Desktop => 'Tibyan on Windows and Linux';
-
-  @override
-  String get wn42DesktopBody =>
-      'Desktop apps, downloaded from the Tibyan website.';
 
   @override
   String get widgetListen => 'Listen';
@@ -5886,7 +6140,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adhanFull => 'The full adhan';
 
   @override
-  String get adhanShort => 'Up to «Hayya ala as-salah»';
+  String get adhanShort => 'Short adhan (under 30 seconds)';
 
   @override
   String get adhanAppleNote =>
@@ -6043,6 +6297,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get adhanHasFajr => 'Has a Fajr adhan';
+
+  @override
+  String adhanFajrPreview(String name) {
+    return 'Preview the Fajr adhan by $name';
+  }
+
+  @override
   String adhanDownload(String name) {
     return 'Download $name';
   }
@@ -6154,7 +6416,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adhanInUseNotify => 'Notification only';
 
   @override
-  String get adhanInUseShort => '«Hayya ala al-salah» only';
+  String get adhanInUseShort => 'Short adhan only';
 
   @override
   String get adhanInUseFull => 'The full adhan';
@@ -8437,4 +8699,140 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get duaAudioName => 'Sheikh al-Shaarawy\'s dua';
+
+  @override
+  String get memorizePlaceTitle => 'In place of the hidden words';
+
+  @override
+  String get placeBlank => 'Blank';
+
+  @override
+  String get placeLines => 'Writing lines';
+
+  @override
+  String get placeFaint => 'Faint text';
+
+  @override
+  String get printPdf => 'Print / PDF';
+
+  @override
+  String get printTitle => 'Print';
+
+  @override
+  String get printWhat => 'What to print';
+
+  @override
+  String get printScopePage => 'Page';
+
+  @override
+  String get printScopeQuarter => 'Quarter';
+
+  @override
+  String get printScopeHizb => 'Hizb';
+
+  @override
+  String get printScopeJuz => 'Juz';
+
+  @override
+  String get printScopeSurah => 'Surah';
+
+  @override
+  String get printScopeRange => 'From – to';
+
+  @override
+  String get printFrom => 'From page';
+
+  @override
+  String get printTo => 'To page';
+
+  @override
+  String get printContent => 'Content';
+
+  @override
+  String get printAsIs => 'As in the mushaf';
+
+  @override
+  String get printOriginal => 'The original page after it, to check against';
+
+  @override
+  String get printPaper => 'Paper';
+
+  @override
+  String get printPaperTwo => 'Two pages on A4';
+
+  @override
+  String get printFrame => 'Frame';
+
+  @override
+  String get printFrameLine => 'Thin line';
+
+  @override
+  String get printFrameTheme => 'Theme frame';
+
+  @override
+  String get printFrameNone => 'No frame';
+
+  @override
+  String get printBlackWhite => 'Black and white';
+
+  @override
+  String printPages(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n pages',
+      one: '1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String printSheets(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n sheets',
+      one: '1 sheet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String printWithOriginal(String sheets) {
+    return '$sheets with the originals';
+  }
+
+  @override
+  String get printSavePdf => 'Save PDF';
+
+  @override
+  String printPreparing(String n, String total) {
+    return 'Preparing page $n of $total';
+  }
+
+  @override
+  String get printFailed => 'The pages could not be prepared';
+
+  @override
+  String get printUnavailable =>
+      'Printing is not available on this device; save the PDF and print from it.';
+
+  @override
+  String get printTooLarge =>
+      'The file is too large for the print dialog; save the PDF and print from it.';
+
+  @override
+  String get printSaved => 'The PDF was saved';
+
+  @override
+  String get printOptions => 'Print options';
+
+  @override
+  String get scopeShareImage => 'Image';
+
+  @override
+  String get scopeShareText => 'Text';
+
+  @override
+  String get scopeShareVideo => 'Video';
 }

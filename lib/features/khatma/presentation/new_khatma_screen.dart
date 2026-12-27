@@ -11,16 +11,19 @@ import '../../../core/db/content_database.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../mushaf/data/riwaya_data.dart';
 import '../../mushaf/mushaf_providers.dart';
 import '../../mushaf/presentation/mushaf_screen.dart' show surahName;
 import '../../mushaf/presentation/widgets/illuminated_frame.dart'
     show NumberFormatter;
+import '../data/quran_index_loader.dart' show riwayaRangeInHafs;
 import '../domain/day.dart';
 import '../domain/khatmah.dart';
 import '../domain/planner.dart';
 import '../domain/quran_index.dart';
 import '../khatma_providers.dart';
 import 'khatma_screen.dart' show formatDay, formatMinutes;
+import 'khatma_switcher.dart' show KhatmaMushafField;
 import '../../../core/ui/responsive.dart';
 
 enum _PlanBy { date, amount }
@@ -50,6 +53,14 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
   int? _reminder = 20 * 60;
   final _restWeekdays = <int>{};
   bool _isPrimary = true;
+
+  /// Its own mushaf: the one open until another is chosen; [_followOpen]
+  /// leaves it to whatever mushaf is open.
+  MushafEdition? _mushaf;
+  bool _followOpen = false;
+
+  /// The verses of [_mushaf] when it is a riwaya's: its own numbers.
+  RiwayaData? _riwaya;
   bool _saving = false;
 
   static const _amounts = {
@@ -70,7 +81,9 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
     final l = AppLocalizations.of(context);
     final colors = context.tokens.colors;
     final digits = NumberFormatter(Localizations.localeOf(context));
-    final edition = ref.watch(editionProvider);
+    final open = ref.watch(editionProvider);
+    final edition = _followOpen ? open : _mushaf ?? open;
+    _riwaya = ref.watch(editionRiwayaDataProvider(edition)).value;
     final today = ref.watch(todayProvider);
     final indexState = ref.watch(quranIndexProvider);
     final surahsState = ref.watch(surahsProvider);
@@ -79,7 +92,8 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
     final steps = [l.khatmaStepPlan, l.khatmaStepSchedule, l.khatmaStepReview];
     final planStep = indexState.when(
       data: (index) => surahsState.when(
-        data: (surahs) => _buildPlanStep(context, l, digits, index, surahs),
+        data: (surahs) =>
+            _buildPlanStep(context, l, digits, index, surahs, edition),
         loading: () => _loading(l),
         error: (error, _) => _loadError(l, error, () {
           ref.invalidate(surahsProvider);
@@ -95,7 +109,7 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
       0 =>
         _kind == KhatmahKind.fullQuran ||
             _kind == KhatmahKind.dailyWird ||
-            _rangeIds(indexState.value) != null,
+            _rangeIds(indexState.value, edition) != null,
       1 => _restWeekdays.length < 7,
       _ =>
         indexState.value != null &&
@@ -299,8 +313,8 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
     NumberFormatter digits,
     QuranIndex index,
     List<SurahRow> surahs,
+    MushafEdition edition,
   ) {
-    final colors = context.tokens.colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -373,29 +387,27 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
           },
         ),
         const SizedBox(height: 14),
-        Text(
-          l.khatmaEditionNote(editionName(l, ref.read(editionProvider))),
-          style: TextStyle(color: colors.muted, fontSize: 13),
+        KhatmaMushafField(
+          value: _followOpen ? null : edition,
+          onChanged: (e) => setState(() {
+            _followOpen = e == null;
+            _mushaf = e;
+            // The verses are numbered by the mushaf's own riwaya.
+            _fromAyah = 1;
+            _toAyah = null;
+          }),
         ),
         if (_kind == KhatmahKind.partial || _kind == KhatmahKind.custom) ...[
           const SizedBox(height: 18),
           Text(
             l.khatmaReviewRange(
+              _verseLabel(context, digits, surahs, _fromSurah, _fromAyah),
               _verseLabel(
                 context,
                 digits,
-                index,
-                surahs,
-                _fromSurah,
-                _fromAyah,
-              ),
-              _verseLabel(
-                context,
-                digits,
-                index,
                 surahs,
                 _toSurah,
-                _toAyah ?? surahs[_toSurah - 1].ayahCount,
+                _toAyah ?? _ayahCount(surahs, _toSurah),
               ),
             ),
             style: Theme.of(context).textTheme.titleSmall,
@@ -419,7 +431,7 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
           _ayahSelector(
             l.khatmaFromAyah,
             _fromAyah,
-            surahs[_fromSurah - 1].ayahCount,
+            _ayahCount(surahs, _fromSurah),
             digits,
             (value) => setState(() => _fromAyah = value),
           ),
@@ -441,12 +453,12 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
           const SizedBox(height: 12),
           _ayahSelector(
             l.khatmaToAyah,
-            _toAyah ?? surahs[_toSurah - 1].ayahCount,
-            surahs[_toSurah - 1].ayahCount,
+            _toAyah ?? _ayahCount(surahs, _toSurah),
+            _ayahCount(surahs, _toSurah),
             digits,
             (value) => setState(() => _toAyah = value),
           ),
-          if (_rangeIds(index) == null) ...[
+          if (_rangeIds(index, edition) == null) ...[
             const SizedBox(height: 8),
             Text(
               l.khatmaRangeError,
@@ -684,11 +696,13 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
               value: CountingMode.wirdConfirm,
               child: Text(l.khatmaCountWirdConfirm),
             ),
-            DropdownMenuItem(
-              value: CountingMode.auto,
-              child: Text(l.khatmaCountAuto),
-            ),
-            if (!_isPrimary)
+            // Only the primary khatma counts reading on its own.
+            if (_isPrimary)
+              DropdownMenuItem(
+                value: CountingMode.auto,
+                child: Text(l.khatmaCountAuto),
+              )
+            else
               DropdownMenuItem(
                 value: CountingMode.ask,
                 child: Text(l.khatmaCountAsk),
@@ -711,6 +725,11 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
             _isPrimary = value;
             if (value && _counting == CountingMode.ask) {
               _counting = CountingMode.wirdConfirm;
+            }
+            // Beside the primary one, reading does not count for both on
+            // its own.
+            if (!value && _counting == CountingMode.auto) {
+              _counting = CountingMode.ask;
             }
           }),
         ),
@@ -750,7 +769,7 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
     Day today,
     int pageCount,
   ) {
-    final bounds = _resolvedRange(index);
+    final bounds = _rangeIds(index, edition) ?? (1, index.ayahCount);
     final rangeWeight = index.weightOf(bounds.$1, bounds.$2);
     final dailyWeight = _by == _PlanBy.amount || _kind == KhatmahKind.dailyWird
         ? _amount * _unitWeight(_unit, index.totalWeight, pageCount)
@@ -764,9 +783,7 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
             (rangeWeight / dailyWeight).ceil(),
             _restWeekdays,
           );
-    final title = _title.text.trim().isEmpty
-        ? l.khatmaDefaultName
-        : _title.text.trim();
+    final title = _name(l, digits);
     final weekdayLabels = MaterialLocalizations.of(context).narrowWeekdays;
     final restDays = [
       for (var weekday = DateTime.monday; weekday <= DateTime.sunday; weekday++)
@@ -778,14 +795,13 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
       if (_preset != null) _presetLabel(l, _preset!, digits),
       if (_kind == KhatmahKind.partial || _kind == KhatmahKind.custom)
         l.khatmaReviewRange(
-          _verseLabel(context, digits, index, surahs, _fromSurah, _fromAyah),
+          _verseLabel(context, digits, surahs, _fromSurah, _fromAyah),
           _verseLabel(
             context,
             digits,
-            index,
             surahs,
             _toSurah,
-            _toAyah ?? surahs[_toSurah - 1].ayahCount,
+            _toAyah ?? _ayahCount(surahs, _toSurah),
           ),
         ),
       if (_by == _PlanBy.amount || _kind == KhatmahKind.dailyWird)
@@ -831,11 +847,11 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
     int? pageCount,
   ) async {
     if (index == null || pageCount == null || _saving) return;
-    final range = _rangeIds(index);
+    final range = _rangeIds(index, edition);
     if (range == null) return;
     setState(() => _saving = true);
     try {
-      final title = _title.text.trim();
+      final title = _name(l, NumberFormatter(Localizations.localeOf(context)));
       final openEnded = _kind == KhatmahKind.dailyWird;
       final target = _by == _PlanBy.date && !openEnded
           ? today.add(_days - 1)
@@ -845,7 +861,7 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
           : null;
       final plan = Khatmah(
         uuid: '',
-        title: title.isEmpty ? l.khatmaDefaultName : title,
+        title: title,
         kind: _kind,
         rangeStart: range.$1,
         rangeEnd: range.$2,
@@ -866,6 +882,7 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
         autoRestart: _preset?.autoRestart ?? openEnded,
         presetId: _preset?.id,
         edition: edition.name,
+        editionOwn: !_followOpen,
         reminderTime: _reminder,
         createdAt: DateTime.now(),
       );
@@ -880,35 +897,61 @@ class _NewKhatmaScreenState extends ConsumerState<NewKhatmaScreen> {
     }
   }
 
-  (int, int)? _rangeIds(QuranIndex? index) {
-    if (index == null) return null;
-    final start = _resolvedRange(index).$1;
-    final end = _resolvedRange(index).$2;
-    return start <= end ? (start, end) : null;
+  /// The name typed, or «ختمتي», numbered when a khatma open has it.
+  String _name(AppLocalizations l, NumberFormatter digits) {
+    final typed = _title.text.trim();
+    if (typed.isNotEmpty) return typed;
+    final taken = {
+      for (final s in ref.read(khatmaStatusesProvider).value ?? const [])
+        s.khatmah.title,
+    };
+    var name = l.khatmaDefaultName;
+    for (var n = 2; taken.contains(name); n++) {
+      name = l.khatmaNumberedName(digits(n));
+    }
+    return name;
   }
 
-  (int, int) _resolvedRange(QuranIndex index) {
+  /// The verses of [surah] as the khatma's mushaf counts them.
+  int _ayahCount(List<SurahRow> surahs, int surah) =>
+      _riwaya?.surahCounts[surah - 1] ?? surahs[surah - 1].ayahCount;
+
+  /// The khatma's verses (`ayah.id`), the ones chosen being numbered by
+  /// the mushaf's own riwaya; null when they are not a range, or while the
+  /// riwaya's verses load.
+  (int, int)? _rangeIds(QuranIndex? index, MushafEdition edition) {
+    if (index == null) return null;
     if (_kind == KhatmahKind.fullQuran || _kind == KhatmahKind.dailyWird) {
       return (1, index.ayahCount);
     }
-    return (
-      index.idOf(_fromSurah, _fromAyah),
-      index.idOf(_toSurah, _toAyah ?? index.ayahCountOf(_toSurah)),
-    );
+    if (_fromSurah > _toSurah ||
+        (_fromSurah == _toSurah && _toAyah != null && _fromAyah > _toAyah!)) {
+      return null;
+    }
+    if (edition.isRiwaya) {
+      final data = _riwaya;
+      if (data == null) return null;
+      final r = riwayaRangeInHafs(
+        data,
+        index,
+        (surah: _fromSurah, ayah: _fromAyah),
+        (surah: _toSurah, ayah: _toAyah ?? data.surahCounts[_toSurah - 1]),
+      );
+      return r == null || r.from > r.to ? null : (r.from, r.to);
+    }
+    final start = index.idOf(_fromSurah, _fromAyah);
+    final end = index.idOf(_toSurah, _toAyah ?? index.ayahCountOf(_toSurah));
+    return start <= end ? (start, end) : null;
   }
 
   String _verseLabel(
     BuildContext context,
     NumberFormatter digits,
-    QuranIndex index,
     List<SurahRow> surahs,
     int surah,
     int ayah,
   ) {
-    final id = index.idOf(surah, ayah);
-    final location = index.keyOf(id);
-    return '${surahName(context, surahs[location.surah - 1])} '
-        '${digits(location.ayah)}';
+    return '${surahName(context, surahs[surah - 1])} ${digits(ayah)}';
   }
 
   String _kindLabel(AppLocalizations l, KhatmahKind kind) => switch (kind) {

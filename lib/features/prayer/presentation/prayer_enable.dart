@@ -22,7 +22,8 @@ import 'city_picker.dart';
 /// zone it takes). Null when refused or unavailable.
 Future<PrayerPlace?> locateMe(WidgetRef ref) async {
   final fix = await ref.read(prayerNativeProvider).locate();
-  if (fix == null) return null;
+  // The city list closed while waiting for the fix: nobody asks any more.
+  if (fix == null || !ref.context.mounted) return null;
   final cities = await ref.read(cityListProvider.future);
   final near = cities.nearest(fix.lat, fix.lon);
   if (near == null) return null;

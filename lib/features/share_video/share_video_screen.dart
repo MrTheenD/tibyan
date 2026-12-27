@@ -121,6 +121,7 @@ class _ShareVideoState extends ConsumerState<ShareVideoScreen> {
   Future<void> _init() async {
     final repo = ref.read(mushafRepositoryProvider);
     var reciter = await ref.read(currentReciterProvider.future);
+    if (!mounted) return;
     if (widget.reciterId case final id?) {
       final all = await ref.read(recitersProvider.future);
       reciter = all.where((r) => r.id == id).firstOrNull ?? reciter;
@@ -200,10 +201,11 @@ class _ShareVideoState extends ConsumerState<ShareVideoScreen> {
     });
     try {
       final encoder = ref.read(reelEncoderProvider);
+      final files = ref.read(audioFilesProvider);
       if (!await encoder.available()) {
         throw _Failure(l.shareVideoUnsupported);
       }
-      final files = ref.read(audioFilesProvider);
+      files.dropUnfit(r.id, widget.surah);
       if (!files.has(r.id, widget.surah)) {
         try {
           await files.download(r, widget.surah);
@@ -211,7 +213,7 @@ class _ShareVideoState extends ConsumerState<ShareVideoScreen> {
           throw _Failure(l.shareVideoOffline);
         }
       }
-      if (_cancel) throw ReelCancelled();
+      if (_cancel || !mounted) throw ReelCancelled();
       final audio = files.file(r.id, widget.surah);
       // Android encodes on the processor: a smaller picture keeps it quick.
       final size = !kIsWeb && Platform.isAndroid

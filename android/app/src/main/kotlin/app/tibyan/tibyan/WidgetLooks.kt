@@ -86,17 +86,25 @@ object WidgetLooks {
   ): Look? {
     val shape = shape(manager, id, face)
     val spec = spec(data, face, shape, look ?: variant(data, id)) ?: return null
-    val picture = draw(context, spec, texts) ?: return null
+    val o = manager.getAppWidgetOptions(id)
+    val density = context.resources.displayMetrics.density
+    // The widget at its largest, in either orientation.
+    fun px(vararg keys: String) = (keys.maxOf { o.getInt(it, 0) } * density).toInt()
+    val picture = draw(
+        context,
+        spec,
+        texts,
+        px(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH),
+        px(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT),
+    ) ?: return null
     // Whole and unstretched in a widget of another shape; the taps move
     // in with the picture.
-    val o = manager.getAppWidgetOptions(id)
     val wDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
     val hDp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).toFloat()
     val margins = WidgetFit.margins(picture.width.toFloat() / picture.height, wDp, hDp)
     val bitmap = fit(picture, margins, ground(spec, picture), spec)
     val views = RemoteViews(context.packageName, layout(shape))
     views.setImageViewBitmap(R.id.wl_image, bitmap)
-    val density = context.resources.displayMetrics.density
     val padX = (margins.first * wDp * density).toInt()
     val padY = (margins.second * hDp * density).toInt()
     views.setViewPadding(R.id.wl_taps, padX, padY, padX, padY)
@@ -296,14 +304,26 @@ object WidgetLooks {
         Typeface.DEFAULT
       }
 
-  private fun draw(context: Context, spec: JSONObject, texts: Map<String, String?>): Bitmap? {
+  /** [width] × [height]: the widget in pixels, 0 when not known. */
+  private fun draw(
+      context: Context,
+      spec: JSONObject,
+      texts: Map<String, String?>,
+      width: Int,
+      height: Int,
+  ): Bitmap? {
     val file = spec.optString("file")
     // home_widget's saveFile: the app's support directory, `home_widget/`.
     val dir = File(context.filesDir, "home_widget")
     val path = File(dir, file).takeIf { it.exists() } ?: return null
-    val frame = BitmapFactory.decodeFile(path.path) ?: return null
-    val bitmap = frame.copy(Bitmap.Config.ARGB_8888, true)
-    frame.recycle()
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(path.path, options)
+    options.inSampleSize = WidgetFit.sample(options.outWidth, options.outHeight, width, height)
+    options.inJustDecodeBounds = false
+    // Drawn on as it is, with no second copy in memory.
+    options.inMutable = true
+    options.inPreferredConfig = Bitmap.Config.ARGB_8888
+    val bitmap = BitmapFactory.decodeFile(path.path, options) ?: return null
     val canvas = Canvas(bitmap)
     val w = bitmap.width.toFloat()
     val h = bitmap.height.toFloat()

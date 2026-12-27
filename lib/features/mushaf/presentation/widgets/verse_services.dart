@@ -9,6 +9,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../mushaf_screen.dart';
 import 'illuminated_frame.dart';
 import 'mushaf_page.dart';
+import '../../../../core/ui/meta_separator.dart';
 
 /// Services for the selected verses. The most used are in sight: listening,
 /// tafsir, copying, sharing, and the marks and fasil; «مشاركة» and «المزيد»
@@ -37,6 +38,7 @@ class VerseServicesPanel extends StatefulWidget {
     this.onShareImage,
     this.onShareVideo,
     this.preview,
+    this.tajweed,
     this.similarCount = 0,
     this.onSimilar,
     this.onMemorize,
@@ -114,6 +116,10 @@ class VerseServicesPanel extends StatefulWidget {
   /// The reader's chosen texts for the first selected verse (a translation
   /// or al-Muyassar), shown under the title; null for the Arabic only.
   final Widget? preview;
+
+  /// The tajweed rules of the one selected verse, over the services; null
+  /// where there are none to show.
+  final Widget? tajweed;
 
   /// The most of the window's height the panel takes.
   static const maxHeightShare = 0.7;
@@ -279,9 +285,9 @@ class _VerseServicesPanelState extends State<VerseServicesPanel> {
             label: one
                 ? '${l.servicesTitle}: ${l.surahWord(name)} | '
                       '${l.verseSelected(digits(first.ayah))}'
-                : '${l.servicesTitle}: $title',
+                : spokenMeta('${l.servicesTitle}: $title'),
             excludeSemantics: true,
-            child: Text(
+            child: MetaText(
               title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -321,6 +327,7 @@ class _VerseServicesPanelState extends State<VerseServicesPanel> {
                 margin: const EdgeInsets.only(bottom: 8),
                 child: SingleChildScrollView(child: w.preview),
               ),
+            ?w.tajweed,
             _TileGrid(tiles: main, columns: large ? 3 : main.length, gap: 8),
             if (_open == _Open.share) ...[
               const SizedBox(height: 8),
@@ -426,7 +433,7 @@ class _Tile {
 
 /// The tiles' ground: the screen's own, or a tint of the control colour
 /// where that is the sheet's colour too (white and black).
-Color _tileGround(BuildContext context) {
+Color serviceTileGround(BuildContext context) {
   final t = context.tokens.colors;
   final apart =
       (t.bg.r - t.paper.r).abs() +
@@ -485,7 +492,7 @@ class _MarkStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: _tileGround(context),
+    color: serviceTileGround(context),
     borderRadius: BorderRadius.circular(14),
     clipBehavior: Clip.antiAlias,
     child: IntrinsicHeight(
@@ -531,7 +538,7 @@ class _TileButton extends StatelessWidget {
           ? Colors.transparent
           : tile.primary
           ? t.control
-          : _tileGround(context),
+          : serviceTileGround(context),
       shape: RoundedRectangleBorder(
         borderRadius: radius,
         side: open ? BorderSide(color: t.control, width: 1.5) : BorderSide.none,
@@ -623,7 +630,7 @@ class _MultiSelectChip extends StatelessWidget {
             child: Ink(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: _tileGround(context),
+                color: serviceTileGround(context),
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Row(

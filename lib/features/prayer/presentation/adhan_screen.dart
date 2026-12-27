@@ -20,6 +20,7 @@ import 'adhan_scene.dart';
 import 'prayer_times_screen.dart' show prayerTimesLocation;
 import 'prayer_widgets.dart';
 import 'salawat_reciter_tile.dart' show salawatReciterName;
+import '../../../core/ui/meta_separator.dart';
 
 export 'adhan_scene.dart' show AdhanScene, AdhanBackdrop;
 
@@ -50,8 +51,11 @@ class AdhanScreen extends ConsumerStatefulWidget {
   /// How late a tap on the alert still starts the full adhan.
   static const startWithin = Duration(minutes: 10);
 
-  /// With the adhan alone, the scene never stays longer than this.
-  static const maxShown = Duration(minutes: 3);
+  /// With the adhan alone, the scene never stays longer than this: it
+  /// leaves when the adhan ends, and this is for a player that never says
+  /// so. Longer than every recording (the longest is 254 s;
+  /// `tools/prepare_fajr_adhan.py` refuses one over 4:45).
+  static const maxShown = Duration(minutes: 5);
 
   /// With the dua or the salawat after it: the scene stays while they
   /// play, up to their known length and this margin (a stuck player).
@@ -76,7 +80,7 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
     return s.duaAfter || s.salawatFor(widget.prayer) != SalawatPlacement.off;
   }
 
-  /// The three minutes passed. The adhan alone: closes (and stops) as it
+  /// [AdhanScreen.maxShown] passed. The adhan alone: closes (and stops) as it
   /// always did. With a follow-up, nothing is cut: the scene stays until
   /// all of it ends ([_onPlaying]), with a cap only for a stuck player.
   void _onLimit() {
@@ -304,7 +308,7 @@ class _AdhanScreenState extends ConsumerState<AdhanScreen> {
                 child: Column(
                   children: [
                     if (place != null)
-                      Text(
+                      MetaText(
                         '${place.label(arabic)} · ${dateLine(l, placeToday(place, DateTime.now()), s.hijriOffset)}',
                         textAlign: TextAlign.center,
                         style: ink.copyWith(fontSize: 14),

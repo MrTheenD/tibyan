@@ -389,7 +389,7 @@ class _EnglishTafsirOffer extends ConsumerWidget {
         title: Text(l.englishTafsirOffer(spec.title)),
         subtitle: Semantics(
           liveRegion: busy,
-          child: Text(
+          child: MetaText(
             '$status\n${contentCredit(ContentSources.quranEncMokhtasar, 'en')}',
             style: TextStyle(color: t.muted),
           ),

@@ -50,7 +50,7 @@ Future<void> finishOnboarding(BuildContext context, WidgetRef ref) async {
   }
   await ref.read(settingsProvider.notifier).completeOnboarding();
   if (!context.mounted) return;
-  final edition = ref.read(settingsProvider).edition;
+  final edition = ref.read(chosenEditionProvider);
   final onDevice = ref.read(installedEditionsProvider).contains(edition);
   context.go(onDevice ? '/' : '/mushaf/download');
   markAppRouterReady(ref.read(appRouterReadyProvider));

@@ -17,14 +17,21 @@ import 'package:tibyan/core/settings/settings_controller.dart';
 import 'package:tibyan/core/theme/theme_registry.dart';
 import 'package:tibyan/features/audio/player_bar.dart';
 import 'package:tibyan/features/audio/recitation.dart';
+import 'package:tibyan/features/hifz/data/memorize_prefs.dart';
 import 'package:tibyan/features/home/whats_new.dart';
+import 'package:tibyan/features/mushaf/data/writing_lines.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/mushaf/presentation/index_screen.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/illuminated_frame.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/verse_services.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/ornate_pages.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/page_interaction.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/reading_bar.dart';
+import 'package:tibyan/features/print/print_page.dart';
+import 'package:tibyan/features/print/print_scope.dart';
+import 'package:tibyan/features/print/print_screen.dart';
+import 'package:tibyan/features/print/scope_sheet.dart';
 
 import '../testing/bundled_pages.dart';
 import '../support/meta_finders.dart';
@@ -93,6 +100,7 @@ void main() {
     Map<String, Object> prefs = const {'settings.focusMode': true},
     RecitationController? recitation,
     int page = 50,
+    String query = '',
   }) async {
     for (final m in ['toggle', 'isEnabled']) {
       tester.binding.defaultBinaryMessenger.setMockMessageHandler(
@@ -106,6 +114,8 @@ void main() {
       'settings.onboardingDone': true,
       'settings.language': 'ar',
       whatsNewSeenKey: whatsNewId,
+      // They may take room under the page (zoom_buttons_place_test.dart).
+      'settings.zoomControls': false,
       ...prefs,
     });
     final registry = (await tester.runAsync(
@@ -115,6 +125,11 @@ void main() {
     final shared = await SharedPreferences.getInstance();
     final user = UserDatabase(NativeDatabase.memory());
     addTearDown(() => tester.runAsync(user.close));
+    // The view too: with the surface alone, MediaQuery still says 1200x900,
+    // and the wide layout is what is tested.
+    final ratio = tester.view.devicePixelRatio;
+    tester.view.physicalSize = size * ratio;
+    addTearDown(tester.view.resetPhysicalSize);
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final container = ProviderContainer(
@@ -138,7 +153,7 @@ void main() {
     // The home screen is not under test: its labels may not fit the test
     // font on a small phone.
     tester.takeException();
-    container.read(appRouterProvider).go('/mushaf?page=$page');
+    container.read(appRouterProvider).go('/mushaf?page=$page$query');
     return container;
   }
 
@@ -396,6 +411,95 @@ void main() {
     }
   });
 
+  testWidgets('a long press on the bar\'s surah, juz or hizb: sharing it and '
+      'printing it', (tester) async {
+    await start(tester);
+    await settle(tester, find.byType(MushafPage));
+    await settle(tester);
+    for (final (label, title) in const [
+      ('آل عمران', 'سورة آل عمران'),
+      ('الجزء ٣', 'الجزء ٣'),
+      ('٣/٤ الحزب ٥', 'الحزب ٥'),
+    ]) {
+      await tester.longPress(
+        find.descendant(of: bar, matching: find.text(label)),
+      );
+      final sheet = find.byType(ScopeSheet);
+      await settle(tester, sheet);
+      await settle(tester);
+      expect(sheet, findsOneWidget, reason: label);
+      Finder inSheet(String s) =>
+          find.descendant(of: sheet, matching: find.text(s));
+      expect(inSheet(title), findsOneWidget, reason: label);
+      expect(inSheet('مشاركة'), findsOneWidget);
+      expect(inSheet('طباعة'), findsOneWidget);
+      Navigator.of(tester.element(sheet)).pop();
+      await settle(tester);
+    }
+    expect(find.byType(IndexScreen), findsNothing);
+  });
+
+  testWidgets('the same in the page\'s frame; the print options are of what '
+      'was pressed', (tester) async {
+    await start(tester, prefs: const {}, size: const Size(430, 1400));
+    await settle(tester, find.byType(MushafPage));
+    await settle(tester);
+    final frame = find.byType(IlluminatedFrame);
+    for (final (label, pages) in const [
+      ('آل عمران', '٢٧ صفحة'),
+      ('الجزء ٣', '٢١ صفحة'),
+      ('٣/٤ الحزب ٥', '١٠ صفحات'),
+    ]) {
+      await tester.longPress(
+        find.descendant(of: frame, matching: find.text(label)).first,
+      );
+      await settle(tester, find.byType(ScopeSheet));
+      await settle(tester);
+      await tester.tap(find.text('خيارات الطباعة'));
+      await settle(tester, find.byType(PrintScreen));
+      await settle(tester);
+      expect(find.textContaining(pages), findsOneWidget, reason: label);
+      Navigator.of(tester.element(find.byType(PrintScreen))).pop();
+      await settle(tester);
+    }
+  });
+
+  testWidgets('the hiding sheet: what is in the place of the words, kept; '
+      'and printing the page so', (tester) async {
+    final container = await start(
+      tester,
+      prefs: const {},
+      size: const Size(430, 1400),
+      query: '&memorize=1',
+    );
+    final styles = find.byTooltip('طريقة الإخفاء');
+    await settle(tester, styles);
+    await settle(tester);
+    PageInteraction page() =>
+        tester.widget<MushafPage>(find.byType(MushafPage).first).interaction;
+    expect(page().hiddenPlace, HiddenPlace.lines);
+    await tester.tap(styles);
+    await settle(tester, find.text('مكان الكلمات المخفية'));
+    await settle(tester);
+    for (final (label, place) in const [
+      ('نص باهت', HiddenPlace.faint),
+      ('أسطر للكتابة', HiddenPlace.lines),
+    ]) {
+      await tester.tap(find.text(label));
+      await settle(tester);
+      expect(page().hiddenPlace, place);
+      expect(container.read(memorizePrefsProvider).place, place);
+    }
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('memorize.place'), 'lines');
+    await tester.tap(find.text('طباعة / PDF'));
+    await settle(tester, find.byType(PrintScreen));
+    await settle(tester);
+    final screen = tester.widget<PrintScreen>(find.byType(PrintScreen));
+    expect(screen.scope, const PrintScope(PrintScopeKind.page, 50));
+    expect(screen.content, PrintContent.lines);
+  });
+
   testWidgets('a long press on a verse still opens its services', (
     tester,
   ) async {
@@ -460,7 +564,7 @@ void main() {
       Finder inMenu(Finder f) => find.descendant(of: menu, matching: f);
       // The verse part, for the verse pressed.
       expect(inMenu(find.byType(VerseServicesPanel)), findsOneWidget);
-      expect(inMenu(find.textContaining('الآية ١')), findsOneWidget);
+      expect(inMenu(find.textContaining('الآية\u00a0١')), findsOneWidget);
       // Header, body and footer.
       for (final label in ['الفهرس', 'البحث', 'إنهاء التركيز']) {
         expect(inMenu(find.text(label)), findsOneWidget, reason: label);

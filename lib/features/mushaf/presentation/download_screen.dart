@@ -162,7 +162,9 @@ class _DownloadScreenState extends ConsumerState<DownloadScreen> {
                         PackFormat.pngQuranCom => l.pagesCreditOld,
                         PackFormat.pngShamarly => l.pagesCreditShamarly,
                         // Not an edition: never shown here.
-                        PackFormat.semantic || PackFormat.book => '',
+                        PackFormat.semantic ||
+                        PackFormat.book ||
+                        PackFormat.update => '',
                       },
                       textAlign: TextAlign.center,
                       style: TextStyle(color: t.muted, fontSize: 12),
@@ -189,6 +191,7 @@ class DownloadingBanner extends ConsumerWidget {
     if (ref.watch(pageDownloadProvider).phase == PackPhase.idle &&
         ref.read(pageDownloadProvider).received == 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
         if (ref.read(pageDownloadProvider).phase == PackPhase.idle) {
           ref.read(pageDownloadProvider.notifier).start();
         }

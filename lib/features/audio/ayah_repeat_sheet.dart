@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../mushaf/mushaf_providers.dart';
+import '../mushaf/presentation/mushaf_screen.dart' show surahName;
 import '../mushaf/presentation/widgets/illuminated_frame.dart';
 import 'recitation.dart';
 
@@ -33,12 +34,15 @@ final repeatableVersesProvider = FutureProvider.autoDispose
 /// «التكرار للحفظ»: the reader picks one verse or a stretch of [surah]
 /// (by default [from]..[to]), how many times each verse plays, how many
 /// times the whole stretch plays, and the silence between repetitions;
-/// then the recitation starts. The choices are remembered.
+/// then the recitation starts. With «تراكمي» the verses are added one at a
+/// time instead, and the range may end in a later surah ([toSurah]). The
+/// choices are remembered.
 Future<void> showAyahRepeatSheet(
   BuildContext context, {
   required int surah,
   required int from,
   int? to,
+  int? toSurah,
   int? reciterId,
 }) => showModalBottomSheet<void>(
   context: context,
@@ -48,6 +52,7 @@ Future<void> showAyahRepeatSheet(
     surah: surah,
     from: from,
     to: to ?? from,
+    toSurah: toSurah,
     reciterId: reciterId,
   ),
 );
@@ -58,12 +63,16 @@ class AyahRepeatSheet extends ConsumerStatefulWidget {
     required this.surah,
     required this.from,
     required this.to,
+    this.toSurah,
     this.reciterId,
   });
 
   final int surah;
   final int from;
   final int to;
+
+  /// The surah of [to]; null for [surah].
+  final int? toSurah;
   final int? reciterId;
 
   @override
@@ -73,6 +82,8 @@ class AyahRepeatSheet extends ConsumerStatefulWidget {
 class _AyahRepeatSheetState extends ConsumerState<AyahRepeatSheet> {
   late int _from = widget.from;
   late int _to = widget.to;
+  late int _toSurah = widget.toSurah ?? widget.surah;
+  late bool _cumulative;
   late int _verseRepeat;
   late int _repeat;
   late int _pause;
@@ -84,6 +95,7 @@ class _AyahRepeatSheetState extends ConsumerState<AyahRepeatSheet> {
     _verseRepeat = repeatCounts.contains(s.verseRepeat) ? s.verseRepeat : 3;
     _repeat = repeatCounts.contains(s.repeat) ? s.repeat : 1;
     _pause = s.repeatSilence.clamp(0, 5);
+    _cumulative = s.repeatCumulative;
   }
 
   @override
@@ -98,6 +110,16 @@ class _AyahRepeatSheetState extends ConsumerState<AyahRepeatSheet> {
         reciterId: widget.reciterId,
       )),
     );
+    final last = _cumulative && _toSurah != widget.surah
+        ? ref.watch(
+            repeatableVersesProvider((
+              surah: _toSurah,
+              reciterId: widget.reciterId,
+            )),
+          )
+        : verses;
+    final surahs = ref.watch(surahsProvider).value ?? const [];
+    final hint = theme.textTheme.bodySmall;
     String count(int n) => n == 0 ? l.repeatForever : l.repeatTimes(digits(n));
 
     Widget chips(
@@ -145,34 +167,117 @@ class _AyahRepeatSheetState extends ConsumerState<AyahRepeatSheet> {
       AsyncData(:final value) when value.isEmpty => [Text(l.noTiming)],
       AsyncData(:final value) => () {
         if (!value.contains(_from)) _from = value.first;
-        if (!value.contains(_to)) _to = _from;
-        final one = _from == _to;
+        final across = _cumulative && _toSurah != widget.surah;
+        final ends = [
+          for (final a in last.value ?? const <int>[])
+            if (across || a >= _from) a,
+        ];
+        if (ends.isNotEmpty && !ends.contains(_to)) {
+          _to = across ? ends.last : _from;
+        }
+        final one = !across && _from == _to;
+        // The new verse leads on to the verses gathered, so it never plays
+        // without end.
+        if (_cumulative && _verseRepeat == 0) _verseRepeat = 1;
         return [
+          Semantics(header: true, child: Text(l.repeatPattern, style: title)),
+          const SizedBox(height: 6),
+          SegmentedButton<bool>(
+            segments: [
+              ButtonSegment(value: false, label: Text(l.repeatPatternUsual)),
+              ButtonSegment(
+                value: true,
+                label: Text(l.repeatPatternCumulative),
+              ),
+            ],
+            selected: {_cumulative},
+            onSelectionChanged: (v) => setState(() => _cumulative = v.single),
+          ),
+          if (_cumulative) ...[
+            const SizedBox(height: 6),
+            Text(l.repeatCumulativeHint, style: hint),
+          ],
+          const SizedBox(height: 16),
           Row(
             children: [
               picker(l.repeatFromVerse, _from, value, (v) {
                 _from = v;
-                if (_to < v) _to = v;
+                if (!across && _to < v) _to = v;
               }),
               const SizedBox(width: 12),
-              picker(l.repeatToVerse, _to, [
-                for (final a in value)
-                  if (a >= _from) a,
-              ], (v) => _to = v),
+              if (ends.isEmpty)
+                Expanded(
+                  child: last.isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : Text(l.noTiming),
+                )
+              else
+                picker(l.repeatToVerse, _to, ends, (v) => _to = v),
             ],
           ),
+          if (_cumulative && surahs.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              initialValue: _toSurah,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: l.repeatToSurah,
+                border: const OutlineInputBorder(),
+              ),
+              items: [
+                for (final s in surahs)
+                  if (s.id >= widget.surah)
+                    DropdownMenuItem(
+                      value: s.id,
+                      child: Text(
+                        surahName(context, s),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+              ],
+              onChanged: (v) {
+                if (v == null || v == _toSurah) return;
+                setState(() {
+                  _toSurah = v;
+                  // The whole of a later surah, until a verse is chosen.
+                  _to = v == widget.surah ? _from : 0;
+                });
+              },
+            ),
+          ],
           const SizedBox(height: 16),
-          Semantics(header: true, child: Text(l.repeatEachVerse, style: title)),
+          Semantics(
+            header: true,
+            child: Text(
+              _cumulative && !one ? l.repeatNewVerse : l.repeatEachVerse,
+              style: title,
+            ),
+          ),
           const SizedBox(height: 6),
-          chips(repeatCounts, _verseRepeat, count, (v) => _verseRepeat = v),
+          chips(
+            [
+              for (final n in repeatCounts)
+                if (n != 0 || !_cumulative) n,
+            ],
+            _verseRepeat,
+            count,
+            (v) => _verseRepeat = v,
+          ),
           if (!one) ...[
             const SizedBox(height: 16),
             Semantics(
               header: true,
-              child: Text(l.repeatWholeRange, style: title),
+              child: Text(
+                _cumulative ? l.repeatGathered : l.repeatWholeRange,
+                style: title,
+              ),
             ),
             const SizedBox(height: 6),
             chips(repeatCounts, _repeat, count, (v) => _repeat = v),
+            if (_cumulative && _repeat == 0) ...[
+              const SizedBox(height: 4),
+              Text(l.repeatGatheredForeverHint, style: hint),
+            ],
           ],
           const SizedBox(height: 16),
           Semantics(header: true, child: Text(l.repeatPause, style: title)),
@@ -190,19 +295,31 @@ class _AyahRepeatSheetState extends ConsumerState<AyahRepeatSheet> {
             ),
             icon: const Icon(Icons.repeat),
             label: Text(l.repeatStart),
-            onPressed: () {
-              Navigator.pop(context);
-              ref
-                  .read(recitationProvider.notifier)
-                  .playRepeat(
-                    widget.surah,
-                    from: _from,
-                    to: _to,
-                    verseRepeat: _verseRepeat,
-                    repeat: _repeat,
-                    silence: Duration(seconds: _pause),
-                  );
-            },
+            onPressed: ends.isEmpty
+                ? null
+                : () {
+                    Navigator.pop(context);
+                    final player = ref.read(recitationProvider.notifier);
+                    final silence = Duration(seconds: _pause);
+                    if (_cumulative) {
+                      player.playCumulative(
+                        from: (surah: widget.surah, ayah: _from),
+                        to: (surah: _toSurah, ayah: _to),
+                        verseRepeat: _verseRepeat,
+                        repeat: _repeat,
+                        silence: silence,
+                      );
+                      return;
+                    }
+                    player.playRepeat(
+                      widget.surah,
+                      from: _from,
+                      to: _to,
+                      verseRepeat: _verseRepeat,
+                      repeat: _repeat,
+                      silence: silence,
+                    );
+                  },
           ),
         ];
       }(),

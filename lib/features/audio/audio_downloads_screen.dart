@@ -31,7 +31,11 @@ void resetListenChoice() => _AudioDownloadsScreenState._last = null;
 /// while listening are listed as downloaded. The player's controls show
 /// at the foot of the screen while a surah plays (GlobalPlayer).
 class AudioDownloadsScreen extends ConsumerStatefulWidget {
-  const AudioDownloadsScreen({super.key});
+  const AudioDownloadsScreen({super.key, this.reciter});
+
+  /// The reciter whose list it opens on. Only browsed: the reader's own
+  /// choice of reciter stays as it is.
+  final int? reciter;
 
   @override
   ConsumerState<AudioDownloadsScreen> createState() =>
@@ -72,7 +76,7 @@ class _AudioDownloadsScreenState extends ConsumerState<AudioDownloadsScreen> {
 
   /// The reciter chosen on this screen, of any riwaya; until one is
   /// chosen, the one playing, else the reader's choice for the mushaf.
-  int? _chosen = _last;
+  late int? _chosen = widget.reciter ?? _last;
 
   /// The last reciter chosen here, kept while the app runs: leaving the
   /// screen and coming back finds the same reciter chosen.

@@ -358,7 +358,7 @@ class LookTile extends StatelessWidget {
                     hintLines,
                 child: Align(
                   alignment: AlignmentDirectional.topStart,
-                  child: Text(
+                  child: MetaText(
                     hint,
                     maxLines: hintLines,
                     overflow: TextOverflow.ellipsis,

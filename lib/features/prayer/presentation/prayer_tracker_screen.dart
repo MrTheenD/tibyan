@@ -17,6 +17,7 @@ import '../prayer_providers.dart';
 import '../services/prayer_alarms.dart'
     show adhanPrayerName, isFridayAt, prayerName;
 import 'prayer_times_screen.dart' show prayerTimesLocation;
+import '../../../core/ui/meta_separator.dart';
 
 const prayerTrackerLocation = '$prayerTimesLocation/tracker';
 
@@ -424,7 +425,7 @@ class _WeekCard extends StatelessWidget {
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
-            Text(
+            MetaText(
               l.weekBreakdown(
                 d(c[PrayedHow.onTime] ?? 0),
                 d(c[PrayedHow.late] ?? 0),

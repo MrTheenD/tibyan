@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/db/content_database.dart';
 import '../../core/downloads/background_downloads.dart';
+import '../../core/net/server.dart';
 import '../mushaf/mushaf_providers.dart';
 import 'recitation.dart';
 import 'word_timing_packs.dart';
@@ -60,16 +61,20 @@ class BackgroundRecitations implements DownloadHandler {
 
   static String taskIdFor(int reciter, int surah) => 'rec-$reciter-$surah';
 
+  /// What [task] downloads: [urls] are the hosts to try, in order, and
+  /// [source] the one it uses, or -1 when that is no longer one of them (a
+  /// task queued by an older version).
   static ({int reciter, int surah, List<String> urls, int source})? decode(
     Task task,
   ) {
     try {
       final j = jsonDecode(task.metaData) as Map<String, dynamic>;
+      final urls = downloadSources([for (final u in j['u'] as List) '$u']);
       return (
         reciter: j['r'] as int,
         surah: j['s'] as int,
-        urls: [for (final u in j['u'] as List) u as String],
-        source: j['i'] as int,
+        urls: urls,
+        source: urls.indexOf(task.url),
       );
     } catch (_) {
       return null;
@@ -176,7 +181,7 @@ class BackgroundRecitations implements DownloadHandler {
             reciter: d.reciter,
             surah: d.surah,
             urls: d.urls,
-            source: d.source,
+            source: d.source < 0 ? 0 : d.source,
             displayName: r.task.displayName,
           ),
         );
@@ -223,7 +228,7 @@ class BackgroundRecitations implements DownloadHandler {
     allowPause: true,
     retries: 2,
     displayName: displayName,
-    metaData: jsonEncode({'r': reciter, 's': surah, 'u': urls, 'i': source}),
+    metaData: jsonEncode({'r': reciter, 's': surah, 'u': urls}),
   );
 
   @override
@@ -234,7 +239,7 @@ class BackgroundRecitations implements DownloadHandler {
       case TaskStatus.complete:
         await _place(task);
       case TaskStatus.failed || TaskStatus.notFound:
-        // The other host serves the same file.
+        // The next host serves the same file.
         final d = decode(task);
         if (d != null && d.source + 1 < d.urls.length) {
           await _downloads.enqueue(
@@ -264,6 +269,9 @@ class BackgroundRecitations implements DownloadHandler {
       final support = await _supportDir();
       final tmp = File(p.join(support.path, folder, task.filename));
       final target = files.file(d.reciter, d.surah);
+      if (tmp.existsSync() && !files.fits(d.reciter, d.surah, tmp)) {
+        tmp.deleteSync();
+      }
       if (!target.existsSync() && tmp.existsSync() && tmp.lengthSync() > 0) {
         target.parent.createSync(recursive: true);
         try {

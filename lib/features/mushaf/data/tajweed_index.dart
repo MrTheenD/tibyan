@@ -1,5 +1,6 @@
 import '../../../core/settings/app_settings.dart';
 import '../../share_image/share_text_runs.dart';
+import 'tajweed.dart';
 
 /// How far a tajweed rule reaches in the Hafs data (`tajweed_letter`):
 /// the verses it falls in and the letters it colours.
@@ -77,4 +78,46 @@ List<TajweedToken> tajweedTokens(TajweedPlace place) {
     word += n;
   }
   return out;
+}
+
+/// A tajweed rule of one verse, with the letters it falls on there.
+typedef VerseTajweedRule = ({TajweedRule rule, TajweedPlace place});
+
+/// The rules that join the end of a word to the start of the next.
+const _joining = {
+  TajweedRule.ikhfa,
+  TajweedRule.ikhfaShafawi,
+  TajweedRule.iqlab,
+  TajweedRule.idghaamGhunnah,
+  TajweedRule.idghaamNoGhunnah,
+  TajweedRule.idghaamShafawi,
+};
+
+/// Each place of a verse's rule as the words it is on, from [tajweedTokens]:
+/// «شَىۡءٞ فِي» is one ikhfa, not two. A word that ends one place and starts
+/// the next is in both.
+List<List<TajweedToken>> tajweedPlaceTokens(VerseTajweedRule of) {
+  final starts = {
+    if (_joining.contains(of.rule))
+      for (final l in of.place.letters)
+        if (l.letter == 0) l.word,
+  };
+  final tokens = tajweedTokens(of.place);
+  bool joins(int i) =>
+      i > 0 &&
+      i < tokens.length &&
+      starts.contains(tokens[i].firstWord) &&
+      tokens[i - 1].firstWord +
+              wordsInToken(
+                tokens[i - 1].text,
+                endsVerse: tokens[i - 1].endsVerse,
+              ) ==
+          tokens[i].firstWord;
+  return [
+    for (var i = 0; i < tokens.length; i++)
+      if (joins(i))
+        [tokens[i - 1], tokens[i]]
+      else if (!joins(i + 1))
+        [tokens[i]],
+  ];
 }

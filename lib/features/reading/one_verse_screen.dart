@@ -88,12 +88,16 @@ class OneVerseScreen extends ConsumerStatefulWidget {
     required this.ayah,
     this.entry = EntryPoint.other,
     this.jump = false,
+    this.visitId,
     this.glow = false,
   });
 
   /// A visit carried over from the page view: the saved position stays
   /// where it is ([ReadingPlaces]).
   final bool jump;
+
+  /// Which visit it is ([ReadingPlace.visitId]).
+  final int? visitId;
 
   /// The verse was looked for: it glows on arrival ([VerseGlow]).
   final bool glow;
@@ -179,6 +183,7 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
     _place = ReadingPlace(
       ref.read(readingPlacesProvider),
       visiting: widget.jump,
+      visitId: widget.visitId,
     );
     // Sideways, the whole screen for the verse.
     SystemChrome.setPreferredOrientations(const [
@@ -236,6 +241,7 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
     _tracker.showVerse(id, edition: edition.name);
     try {
       final row = await ref.read(verseByIdProvider(id).future);
+      if (!mounted) return;
       final page = await ref.read(
         versePageProvider((row.surah, row.number)).future,
       );
@@ -331,6 +337,7 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
     if (followed || !ref.read(settingsProvider).sajdahTimer) return;
     if (ref.read(recitationProvider).playing) return;
     final positions = await ref.read(hafsSajdahPositionsProvider.future);
+    if (!mounted) return;
     final row = await ref.read(verseByIdProvider(id).future);
     if (!mounted || id != _id || ref.read(recitationProvider).playing) return;
     final sajdah = positions.before(row.surah, row.number);
@@ -363,6 +370,7 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
       surah: row.surah,
       ayah: row.number,
       visit: _place.visiting,
+      visitId: _place.visitId,
       replace: context.canPop(),
     );
   }
@@ -499,12 +507,18 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
                                 ),
                               ),
                               if (_place.visiting && _visitKnown)
-                                SafeArea(
-                                  top: false,
-                                  child: VisitBar(
-                                    onReturn: _goToSaved,
-                                    onContinue: _continueHere,
-                                  ),
+                                ListenableBuilder(
+                                  listenable: _place.changes,
+                                  builder: (_, _) => _place.barClosed
+                                      ? const SizedBox.shrink()
+                                      : SafeArea(
+                                          top: false,
+                                          child: VisitBar(
+                                            onReturn: _goToSaved,
+                                            onContinue: _continueHere,
+                                            onClose: _place.closeBar,
+                                          ),
+                                        ),
                                 ),
                             ],
                           ),

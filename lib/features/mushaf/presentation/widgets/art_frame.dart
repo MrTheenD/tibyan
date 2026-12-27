@@ -28,6 +28,8 @@ class ArtPageFrame extends StatelessWidget {
     this.onHizbTap,
     this.onSurahTap,
     this.onSurahLongPress,
+    this.onJuzLongPress,
+    this.onHizbLongPress,
     this.onBannerLongPress,
     this.onPageTap,
     this.linePadding,
@@ -52,8 +54,12 @@ class ArtPageFrame extends StatelessWidget {
   final VoidCallback? onHizbTap;
   final VoidCallback? onSurahTap;
 
-  /// A long press on the surah's name (shares the surah as pictures).
+  /// A long press on the surah's name (sharing and printing it).
   final VoidCallback? onSurahLongPress;
+
+  /// A long press on the juz, and on the hizb: the same for them.
+  final VoidCallback? onJuzLongPress;
+  final VoidCallback? onHizbLongPress;
 
   /// A long press on a surah's banner inside the page, with its number.
   final void Function(int surah)? onBannerLongPress;
@@ -145,6 +151,7 @@ class ArtPageFrame extends StatelessWidget {
                                 label: l.juzLabel(digits(info.juz)),
                                 fontSize: 12.5,
                                 onTap: onJuzTap,
+                                onLongPress: onJuzLongPress,
                               ),
                               if (info.hizb case final hizb?) ...[
                                 FrameStar(color: t.marker),
@@ -158,6 +165,7 @@ class ArtPageFrame extends StatelessWidget {
                                   semanticLabel: hizbSpoken(l, digits, info),
                                   fontSize: 12.5,
                                   onTap: onHizbTap,
+                                  onLongPress: onHizbLongPress,
                                 ),
                               ],
                             ],

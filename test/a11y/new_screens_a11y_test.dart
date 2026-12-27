@@ -228,7 +228,7 @@ void main() {
     }
   }
 
-  testWidgets('what\'s new: build headings are headers, each note one '
+  testWidgets('what\'s new: version headings are headers, each note one '
       'node, read in order', (tester) async {
     final handle = tester.ensureSemantics();
     await pump(tester, blank, locale: 'ar');
@@ -236,11 +236,14 @@ void main() {
     await idle(tester);
     final l = AppLocalizations.of(host(tester));
     expect(
-      tester.getSemantics(find.text(l.whatsNewBuild('٤٢'))),
-      matchesSemantics(label: l.whatsNewBuild('٤٢'), isHeader: true),
+      tester.getSemantics(find.text(l.versionLabel('٢٫١٫٠'))),
+      matchesSemantics(label: 'الإصدار ٢٫١٫٠', isHeader: true),
     );
-    final first = tester.getSemantics(find.text(l.wn42Fawasil));
-    expect(first.label, contains(l.wn42FawasilBody));
+    final first = whatsNewGroups(l, large: false).first.items.first;
+    expect(
+      tester.getSemantics(find.text(first.title)).label,
+      contains(first.body),
+    );
     handle.dispose();
   });
 }

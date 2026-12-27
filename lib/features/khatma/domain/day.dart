@@ -10,6 +10,18 @@ class Day implements Comparable<Day> {
     return Day(p[0], p[1], p[2]);
   }
 
+  /// The day [key] says, or null when it is not one (a damaged value).
+  static Day? tryParse(String? key) {
+    final m = _form.firstMatch(key ?? '');
+    if (m == null) return null;
+    final [y, mo, d] = [for (var i = 1; i <= 3; i++) int.parse(m[i]!)];
+    if (y < 1900 || y > 2200) return null;
+    final day = Day(y, mo, d);
+    return Day.of(day._utc) == day ? day : null;
+  }
+
+  static final _form = RegExp(r'^(\d{1,4})-(\d{1,2})-(\d{1,2})$');
+
   static Day today() => Day.of(DateTime.now());
 
   /// The logical day of [t] (2.6): a day starts at [startHour] (3 by

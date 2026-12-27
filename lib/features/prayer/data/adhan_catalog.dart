@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 
 /// Where the adhan recordings are kept: one folder per muezzin with
-/// `full.m4a`, `short.m4a` (up to «حي على الصلاة», under 30 s),
+/// `full.m4a`, `short.m4a` (under 30 s),
 /// `short.caf` (the same cut as PCM, the Apple notification sound) and
-/// `photo.jpg`; `extras/` holds the after-prayer dua. One `SHA256SUMS`
-/// lists every file. Nothing is bundled with the app.
+/// `photo.jpg`; a muezzin with a Fajr recording ([Muezzin.hasFajr]) has
+/// the same three sounds again as `fajr_…`; `extras/` holds the
+/// after-prayer dua. One `SHA256SUMS` lists every file. Nothing is bundled
+/// with the app.
 const adhanBaseUrl = 'https://tibyan.ahmedhelal.dev/mirror/packs/adhan/v1';
 
 /// The licence of every recording in the library.
@@ -13,13 +15,17 @@ const adhanLicenseUrl = 'https://creativecommons.org/licenses/by-nc-sa/4.0/';
 
 @immutable
 class Muezzin {
-  const Muezzin(this.slug, this.arabic, this.english);
+  const Muezzin(this.slug, this.arabic, this.english, {this.hasFajr = false});
 
   /// The device slug (the server folder for the adhan; for the adhkar
   /// reciters it carries [dhikrPrefix], see [serverFolderOf]).
   final String slug;
   final String arabic;
   final String english;
+
+  /// He has a recording of the Fajr adhan («الصلاة خير من النوم») on the
+  /// server: it plays at Fajr by itself, and only then.
+  final bool hasFajr;
 
   String name(bool arabicUi) => arabicUi ? arabic : english;
 }
@@ -32,14 +38,19 @@ const muezzins = [
   Muezzin('minshawi', 'محمد صديق المنشاوي', 'Muhammad Siddiq al-Minshawi'),
   Muezzin('mm_ramadan', 'محمد محمود رمضان', 'Muhammad Mahmoud Ramadan'),
   Muezzin('mustafa_ismail', 'مصطفى إسماعيل', 'Mustafa Ismail'),
-  Muezzin('abdulbasit', 'عبد الباسط عبد الصمد', 'Abdul Basit Abdul Samad'),
+  Muezzin(
+    'abdulbasit',
+    'عبد الباسط عبد الصمد',
+    'Abdul Basit Abdul Samad',
+    hasFajr: true,
+  ),
   Muezzin('bahtimi', 'كامل يوسف البهتيمي', 'Kamel Youssef al-Bahtimi'),
-  Muezzin('tobar', 'نصر الدين طوبار', 'Nasr al-Din Tobar'),
-  Muezzin('fashni', 'طه الفشني', 'Taha al-Fashni'),
+  Muezzin('tobar', 'نصر الدين طوبار', 'Nasr al-Din Tobar', hasFajr: true),
+  Muezzin('fashni', 'طه الفشني', 'Taha al-Fashni', hasFajr: true),
   Muezzin('banna', 'محمود علي البنا', 'Mahmoud Ali al-Banna'),
   Muezzin('omran', 'محمد عمران', 'Muhammad Omran'),
-  Muezzin('gazy', 'محمد جازي', 'Muhammad Gazy'),
-  Muezzin('ali_mulla', 'أحمد علي ملا', 'Ahmed Ali Mulla'),
+  Muezzin('gazy', 'محمد جازي', 'Muhammad Gazy', hasFajr: true),
+  Muezzin('ali_mulla', 'أحمد علي ملا', 'Ahmed Ali Mulla', hasFajr: true),
 ];
 
 Muezzin muezzinOf(String slug) =>
@@ -53,6 +64,21 @@ List<String> adhanFilesFor({required bool apple}) => [
   if (apple) 'short.caf',
   'photo.jpg',
 ];
+
+/// The Fajr counterpart of one of a muezzin's sounds.
+String fajrFileName(String usual) => 'fajr_$usual';
+
+/// What a muezzin with a Fajr recording has besides [adhanFilesFor].
+List<String> fajrFilesFor({required bool apple}) => [
+  for (final f in adhanFilesFor(apple: apple))
+    if (f != 'photo.jpg') fajrFileName(f),
+];
+
+/// The muezzins with a Fajr recording.
+final fajrMuezzinSlugs = {
+  for (final m in muezzins)
+    if (m.hasFajr) m.slug,
+};
 
 /// The after-prayer dua (Sheikh al-Sha'rawi), downloaded with the first
 /// adhan when the reader turns it on.

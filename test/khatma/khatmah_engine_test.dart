@@ -237,6 +237,77 @@ void main() {
     expect(book.ledger('second').covered.isEmpty, isTrue);
   });
 
+  test('only reading inside its range is asked about, to the very verse', () {
+    final k = whole(uuid: 'baqarah', primary: false).copyWith(
+      rangeStart: index.idOf(2, 1),
+      rangeEnd: index.idOf(2, 286),
+      createdAt: () => DateTime(2026),
+    );
+    IntervalSet? asked(IntervalSet read) => engine
+        .pending(
+          khatmahs: [k],
+          sessions: [
+            (
+              uuid: 's',
+              ranges: read,
+              start: day1.start.add(const Duration(hours: 8)),
+              day: day1,
+              manual: false,
+            ),
+          ],
+          credits: const [],
+          coverage: (_) => IntervalSet.empty,
+        )
+        .firstOrNull
+        ?.ranges;
+    IntervalSet verses((int, int) from, (int, int) to) => IntervalSet.range(
+      index.idOf(from.$1, from.$2),
+      index.idOf(to.$1, to.$2),
+    );
+    final pages = index.madina1441;
+    // Outside it, up to the verse before and from the verse after.
+    expect(asked(verses((1, 1), (1, 7))), isNull);
+    expect(asked(verses((3, 1), (3, 200))), isNull);
+    expect(asked(pages.versesReadOn([1])), isNull);
+    expect(asked(pages.versesReadOn([50, 165])), isNull);
+    // Its first and last verse, and only its own part of a longer reading.
+    expect(asked(verses((2, 1), (2, 1))), verses((2, 1), (2, 1)));
+    expect(asked(verses((2, 286), (2, 286))), verses((2, 286), (2, 286)));
+    expect(asked(verses((1, 6), (2, 2))), verses((2, 1), (2, 2)));
+    expect(asked(verses((2, 285), (3, 4))), verses((2, 285), (2, 286)));
+    expect(
+      asked(pages.versesReadOn([2, 165])),
+      pages.versesReadOn([2]),
+      reason: 'the reading in al-Aʿraf is no part of the question',
+    );
+  });
+
+  test('a khatma of days to come beside the primary one does not ask yet', () {
+    final k = whole(
+      uuid: 'next',
+      primary: false,
+    ).copyWith(startDate: day1.add(15), createdAt: () => DateTime(2026));
+    List<PendingCredit> on(Khatmah k, Day day) => engine.pending(
+      khatmahs: [k],
+      sessions: [
+        (
+          uuid: 's',
+          ranges: IntervalSet.range(1, 7),
+          start: day.start.add(const Duration(hours: 8)),
+          day: day,
+          manual: false,
+        ),
+      ],
+      credits: const [],
+      coverage: (_) => IntervalSet.empty,
+    );
+    expect(on(k, day1), isEmpty);
+    expect(on(k, day1.add(15)), hasLength(1));
+    // The primary one, read ahead of its days, asks when set to.
+    final now = k.copyWith(isPrimary: true, counting: CountingMode.ask);
+    expect(on(now, day1), hasLength(1));
+  });
+
   test('a manual khatma counts only what is marked by hand', () {
     final k = book.add(whole(counting: CountingMode.manual));
     expect(book.readPages(1, 5, day1), isEmpty);
@@ -285,7 +356,6 @@ void main() {
         k,
         now: DateTime(2026, 10, 30, 21),
         today: day1.add(29),
-        newUuid: () => 'next',
       );
       expect(c.done.status, KhatmahStatus.completed);
       expect(c.done.completedAt, DateTime(2026, 10, 30, 21));
@@ -295,10 +365,11 @@ void main() {
         primary: false,
         counting: CountingMode.ask,
       );
+      // Its place passes on; how the other one counts is not touched.
       final changed = engine.ensurePrimary([c.done, other]);
       expect(changed.map((e) => (e.uuid, e.isPrimary, e.counting)), [
         ('k', false, CountingMode.auto),
-        ('o', true, CountingMode.auto),
+        ('o', true, CountingMode.ask),
       ]);
     });
 
@@ -320,11 +391,16 @@ void main() {
         k,
         now: DateTime(2026, 11, 1, 6),
         today: Day(2026, 11, 1),
-        newUuid: () => 'wird2',
       );
       expect(c.done.isPrimary, isFalse);
       final n = c.next!;
-      expect(n.uuid, 'wird2');
+      // The same on every device that completes it.
+      expect(n.uuid, KhatmahEngine.restartUuid('wird'));
+      expect(n.uuid, isNot(KhatmahEngine.restartUuid(n.uuid)));
+      expect(
+        n.uuid,
+        matches(RegExp(r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')),
+      );
       expect(n.status, KhatmahStatus.active);
       expect(n.isPrimary, isTrue);
       expect(n.startAt, 1);
@@ -340,7 +416,6 @@ void main() {
         whole().copyWith(autoRestart: true),
         now: DateTime(2026, 10, 20),
         today: Day(2026, 10, 20),
-        newUuid: () => 'n',
       );
       expect(c.next!.targetDate, Day(2026, 10, 20).add(29));
     });
@@ -381,6 +456,18 @@ void main() {
     expect(engine.ensurePrimary(all), isEmpty);
     final two = [a, whole(uuid: 'c')];
     expect(engine.ensurePrimary(two).single.uuid, 'c');
+  });
+
+  test('a khatma beside the primary one set to count at once asks', () {
+    book.add(whole(uuid: 'a'));
+    final b = book.add(whole(uuid: 'b', primary: false));
+    expect(KhatmahEngine.countingOf(b), CountingMode.ask);
+    final decisions = book.readPages(1, 3, day1);
+    expect(decisions.map((d) => (d.khatmaUuid, d.pending)), [
+      ('a', false),
+      ('b', true),
+    ]);
+    expect(book.ledger('b').covered.isEmpty, isTrue);
   });
 
   test('live edits keep the coverage', () {

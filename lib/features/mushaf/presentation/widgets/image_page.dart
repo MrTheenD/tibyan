@@ -13,8 +13,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../hifz/domain/memorize_session.dart' show MemoWord;
+import '../../data/page_ink.dart';
 import '../../data/tajweed.dart';
+import '../../data/writing_lines.dart';
+import '../../mushaf_providers.dart';
 import '../fit_width_scroll.dart';
+import 'hidden_words.dart';
 import 'mushaf_page.dart';
 import 'page_interaction.dart';
 
@@ -73,6 +78,20 @@ class PageGeometry {
   final bool whole;
 
   int get lines => centres.length;
+
+  /// From one line to the next.
+  double get pitch => boxHalfHeight / 0.42;
+
+  /// The lines as the ink of the page is read by them.
+  InkLines get inkLines => InkLines(
+    tops: bandTops,
+    bottoms: bandBottoms,
+    whole: whole,
+    overflow: [
+      for (final MapEntry(key: line, value: rects) in overflow.entries)
+        for (final r in rects) (line, r),
+    ],
+  );
 }
 
 /// Room a page spread in strips keeps above its first line and below its
@@ -99,7 +118,7 @@ EdgeInsets stripPadding(
 /// their lines spread evenly over the full height, so the page fills the
 /// screen without stretching the calligraphy. Opening pages and screens
 /// wider than the page are scaled as a whole instead.
-class StripLayout {
+class StripLayout implements LinePlaces {
   StripLayout(
     this.size,
     this.g, {
@@ -235,6 +254,7 @@ class StripLayout {
     return j;
   }
 
+  @override
   Offset toScreen(Offset p, {int? line}) {
     if (!strips) {
       return Offset(
@@ -247,6 +267,24 @@ class StripLayout {
       (p.dx - ink.left) * scale,
       _slotCentre(g.slots[j]) + (p.dy - g.centres[j]) * scale,
     );
+  }
+
+  @override
+  double get pixels => math.min(scale, scaleX);
+
+  @override
+  Rect bandOf(int j) =>
+      Rect.fromLTRB(ink.left, g.bandTops[j], ink.right, g.bandBottoms[j]);
+
+  @override
+  void atLine(Canvas canvas, int j, void Function(Canvas) draw) {
+    final o = toScreen(Offset.zero, line: j);
+    canvas
+      ..save()
+      ..translate(o.dx, o.dy)
+      ..scale(scaleX, scale);
+    draw(canvas);
+    canvas.restore();
   }
 
   /// Where a touch passes from line j to line j + 1 on screen: halfway
@@ -453,7 +491,6 @@ class ImagePageData {
     required this.pieces,
     required this.markers,
     this.hitSlop = 0,
-    this.rowReach = 0,
     this.pieceLines = const [],
     this.alphaInk = true,
   });
@@ -473,12 +510,6 @@ class ImagePageData {
   /// The printed line of each piece, in the order of [pieces]; empty
   /// when unknown (lines are then found from the boxes' positions).
   final List<int> pieceLines;
-
-  /// Recitation mode: how far a cover reaches above the first row of text
-  /// and below the last, as a share of the row's height. Boxes that are
-  /// single glyphs need it for the marks around them; boxes as tall as
-  /// the line do not (and reaching up would cover the basmala).
-  final double rowReach;
 
   /// The ink is the image's alpha (transparent paper). False for opaque
   /// scans, whose ink is taken from their darkness instead.
@@ -572,16 +603,64 @@ class _ImageMushafPageState extends ConsumerState<ImageMushafPage> {
   @override
   void dispose() {
     _image?.dispose();
+    _mask.dispose();
     super.dispose();
+  }
+
+  /// The words hidden, erased from the page's ink; see [HiddenWordsMask].
+  final _mask = HiddenWordsMask();
+
+  /// Whose each mark of the page is, for [_inkKey] (the page, the words).
+  PageInk? _ink;
+  (ImagePageData, Object)? _inkKey;
+  final _writing = WritingLinesMemo();
+
+  /// Reads the page's ink once per page, on a worker isolate, when words
+  /// are first hidden.
+  Future<void> _readInk(
+    ImagePageData data,
+    Object words,
+    List<InkUnit> units,
+    InkLines lines,
+  ) async {
+    final key = (data, words);
+    if (_inkKey == key) return;
+    _inkKey = key;
+    _ink = null;
+    try {
+      final ink = await readImageInk(
+        data.image,
+        units,
+        lines,
+        markers: [...data.markers.values],
+        alphaInk: data.alphaInk,
+        page: '${ref.read(editionProvider).name}/${widget.page}',
+      );
+      if (mounted && _inkKey == key) setState(() => _ink = ink);
+    } catch (e) {
+      // The words' boxes stand for their ink.
+      debugPrint('page ink ${widget.page}: $e');
+    }
   }
 
   Future<ImagePageData> _fetch() async {
     final warmed = ImageMushafPage._warmed.remove((widget.load, widget.page));
-    final data =
-        await (warmed?.catchError(
-              (Object _) => widget.load(ref, widget.page),
-            ) ??
-            widget.load(ref, widget.page));
+    ImagePageData data;
+    if (warmed == null) {
+      data = await widget.load(ref, widget.page);
+    } else {
+      try {
+        data = await warmed;
+      } on Object {
+        if (!mounted) rethrow;
+        data = await widget.load(ref, widget.page);
+      }
+    }
+    if (!mounted) {
+      // Turned away from before it was read: nothing draws it.
+      data.image.dispose();
+      return data;
+    }
     _image?.dispose();
     _image = data.image;
     return data;
@@ -637,159 +716,29 @@ class _ImageMushafPageState extends ConsumerState<ImageMushafPage> {
               return null;
             }
 
-            // Recitation mode: the page's rows of text, and its column.
-            // By the printed line where it is known: small glyphs (a dot, a
-            // sign) would otherwise make rows of their own.
-            final known = data.pieceLines.length == data.pieces.length;
-            final byLine = <int, Rect>{};
-            if (known) {
-              for (final (i, (_, r)) in data.pieces.indexed) {
-                final l = data.pieceLines[i];
-                byLine[l] = byLine[l]?.expandToInclude(r) ?? r;
-              }
-            }
-            final rows =
-                (known
-                      ? byLine.values.toList()
-                      : wordRows([for (final (_, r) in data.pieces) r]))
-                  ..sort((a, b) => a.top.compareTo(b.top));
-            // Across the whole drawn image: marks can reach past the boxes.
-            final column = layout.ink;
-            int rowOf(Rect r) {
-              var best = 0;
-              for (var i = 1; i < rows.length; i++) {
-                if ((rows[i].center.dy - r.center.dy).abs() <
-                    (rows[best].center.dy - r.center.dy).abs()) {
-                  best = i;
-                }
-              }
-              return best;
-            }
-
-            (double, double) rowSpan(int i) {
-              final r = rows[i];
-              final pad = r.height * data.rowReach;
-              var top = i == 0 ? r.top - pad : (rows[i - 1].bottom + r.top) / 2;
-              var bottom = i == rows.length - 1
-                  ? r.bottom + pad
-                  : (r.bottom + rows[i + 1].top) / 2;
-              if (!data.geometry.whole) {
-                // Lines drawn one by one, each spread to its own slot: the
-                // line's band is exactly what it draws (its overflow is
-                // covered on its own), and the neighbours are elsewhere.
-                return layout.band(layout.lineOfImageY(r.center.dy));
-              }
-              return (top, bottom);
-            }
-
             Iterable<Rect> piecesOf(bool Function(VerseKey) test) => [
               for (final (k, r) in data.pieces)
                 if (test(k)) r,
             ];
 
-            /// Recitation mode: each row of the verse, across from the
-            /// verse marker on one side to the next on the other (or the
-            /// text's edge), and from halfway to the row above to halfway
-            /// to the row below, so no mark of it is left. The markers are
-            /// drawn again on top. Rows come from the boxes themselves, not
-            /// the line grid, which the opening pages do not follow.
-            Iterable<Rect> coverOf(VerseKey v) {
-              final own = markers[v];
-              final mine = [
+            // Hidden words: the page's text in words, what hides, and the
+            // ink of each, read once hiding begins.
+            var units = const <InkUnit>[];
+            List<UnitState>? states;
+            final g = data.geometry;
+            final inkLines = g.inkLines;
+            if (x.hidden != null || x.coveredWords.isNotEmpty) {
+              final words =
+                  ref.watch(pageWordBoxesProvider(widget.page)).value ??
+                  const <MemoWord, List<Rect>>{};
+              units = inkUnitsOf(words, [
                 for (final (k, r) in data.pieces)
-                  if (k == v && r != own) r,
-              ];
-              if (mine.isEmpty) {
-                final words = x.hiddenWords[v];
-                return words == null ? const [] : layout.frames(words);
-              }
-              final others = [
-                for (final e in markers.entries)
-                  if (e.key != v) e.value,
-              ];
-              // The verse's boxes, one per row of the page.
-              final spans = <int, Rect>{};
-              // A word-by-word test: only the rows of the words still
-              // covered, and on each the cover stops at the words shown.
-              final shown = x.revealedWords[v] ?? const <Rect>[];
-              final rest = x.hiddenWords[v];
-              if (shown.isNotEmpty && rest != null && rest.isNotEmpty) {
-                for (final r in rest) {
-                  final i = rowOf(r);
-                  spans[i] = spans[i]?.expandToInclude(r) ?? r;
-                }
-              } else {
-                for (final (j, (k, r)) in data.pieces.indexed) {
-                  if (k != v || r == own) continue;
-                  final i = known
-                      ? rows.indexOf(byLine[data.pieceLines[j]]!)
-                      : rowOf(r);
-                  spans[i] = spans[i]?.expandToInclude(r) ?? r;
-                }
-              }
-              return [
-                for (final MapEntry(key: i, value: span) in spans.entries)
-                  () {
-                    final (top, bottom) = rowSpan(i);
-                    bool inRow(Rect m) => rowOf(m) == i;
-                    // Past the verse's own marker only when another verse
-                    // follows it on the row; else on to the text's edge,
-                    // where the ink of the rows around may hang.
-                    bool followed(Rect m) => data.pieces.any(
-                      (p) =>
-                          p.$1 != v &&
-                          inRow(p.$2) &&
-                          p.$2.center.dx < m.center.dx,
-                    );
-                    final left = own != null && inRow(own)
-                        ? (followed(own) ? own.center.dx : column.left)
-                        : others
-                              .where((m) => inRow(m) && m.center.dx < span.left)
-                              .fold(
-                                column.left,
-                                (a, m) => math.max(a, m.center.dx),
-                              );
-                    final right =
-                        [
-                          for (final r in shown)
-                            if (inRow(r)) r.left - 1,
-                        ].fold(
-                          others
-                              .where(
-                                (m) => inRow(m) && m.center.dx > span.right,
-                              )
-                              .fold(
-                                column.right,
-                                (a, m) => math.min(a, m.center.dx),
-                              ),
-                          math.min,
-                        );
-                    final line = layout.lineOfImageY(rows[i].center.dy);
-                    Rect screen(Rect r) => Rect.fromPoints(
-                      layout.toScreen(r.topLeft, line: line),
-                      layout.toScreen(r.bottomRight, line: line),
-                    );
-                    final box = Rect.fromLTRB(left, top, right, bottom);
-                    return [
-                      screen(box),
-                      // Ink of this line that crosses into a neighbour's
-                      // band is drawn with this line: cover it the same way.
-                      if (!data.geometry.whole)
-                        for (final o
-                            in data.geometry.overflow[line] ?? const <Rect>[])
-                          if (o.right > left && o.left < right)
-                            screen(
-                              Rect.fromLTRB(
-                                math.max(o.left, left),
-                                o.top,
-                                math.min(o.right, right),
-                                o.bottom,
-                              ),
-                            ),
-                    ];
-                  }(),
-              ].expand((e) => e);
+                  if (r != markers[k]) (k, r),
+              ]);
+              states = unitStates(x, units);
+              if (states != null) _readInk(data, words, units, inkLines);
             }
+            final pageInk = _inkKey?.$1 == data ? _ink : null;
 
             final selected = piecesOf(x.selection.contains).toList();
             final handles = <Widget>[];
@@ -921,27 +870,41 @@ class _ImageMushafPageState extends ConsumerState<ImageMushafPage> {
                       sortKey: const OrdinalSortKey(0),
                       child: CustomPaint(
                         size: box.biggest,
-                        // Memorization mode: the hidden words, covered,
-                        // and anything drawn over the words.
-                        foregroundPainter:
-                            x.wordMasks.isEmpty && x.wordOverlay == null
+                        foregroundPainter: x.wordOverlay == null
                             ? null
                             : _WordOverlayPainter(
-                                masks: [
-                                  for (final r in x.wordMasks)
-                                    layout.toScreenRect(r),
-                                ],
-                                ground: PageGround.of(context),
-                                line: tokens.colors.border.withValues(
-                                  alpha: 0.7,
-                                ),
-                                overlay: x.wordOverlay,
+                                overlay: x.wordOverlay!,
                                 toScreen: layout.toScreenRect,
                               ),
                         painter: _ImagePagePainter(
                           image: data.image,
                           alphaInk: data.alphaInk,
                           layout: layout,
+                          writing: [
+                            if (states != null &&
+                                x.hiddenPlace == HiddenPlace.lines)
+                              for (final (:row, :from, :to) in _writing(
+                                (_inkKey, pageInk),
+                                states,
+                                () => writingLinesOn(
+                                  units: units,
+                                  states: states!,
+                                  lines: inkLines,
+                                  centres: g.centres,
+                                  pitch: g.pitch,
+                                  markers: markers.values,
+                                  ink: pageInk,
+                                ),
+                              ))
+                                (
+                                  layout.toScreen(from, line: row),
+                                  layout.toScreen(to, line: row),
+                                ),
+                          ],
+                          writingColor: tokens.colors.muted.withValues(
+                            alpha: 0.6,
+                          ),
+                          faint: x.hiddenPlace == HiddenPlace.faint,
                           // Opaque scans are always recoloured, so their
                           // tinted paper never shows on ours.
                           ink: tokens.mode.isLight && data.alphaInk
@@ -969,17 +932,23 @@ class _ImageMushafPageState extends ConsumerState<ImageMushafPage> {
                                 x.marks[e.key],
                               ),
                           ],
-                          hidden: x.hidden == null
-                              ? const []
-                              : [for (final v in x.hidden!) ...coverOf(v)],
-                          markerPixels: x.hidden == null
+                          erase: states == null
+                              ? null
+                              : (
+                                  mask: _mask,
+                                  lines: inkLines,
+                                  units: units,
+                                  states: states,
+                                  ink: pageInk,
+                                  place: (box.biggest, x.fill, data),
+                                ),
+                          // Until the ink is read, which holds them.
+                          markerPixels: states == null || pageInk != null
                               ? const []
                               : [
                                   for (final e in markers.entries)
                                     (e.value, layout.toScreenRect(e.value)),
                                 ],
-                          paper: PageGround.of(context),
-                          line: tokens.colors.border,
                           divineNames: x.divineNames,
                           divineColor: x.divineColor,
                           tajweed: tajweedOf(x),
@@ -1039,36 +1008,29 @@ List<(Rect, Color)> tajweedOf(PageInteraction x) {
   ];
 }
 
-/// Memorization masks (screen boxes) and the page's word overlay, over
-/// the page.
+/// What is drawn over the page's words.
 class _WordOverlayPainter extends CustomPainter {
-  _WordOverlayPainter({
-    required this.masks,
-    required this.ground,
-    required this.line,
-    required this.overlay,
-    required this.toScreen,
-  });
+  _WordOverlayPainter({required this.overlay, required this.toScreen});
 
-  final List<Rect> masks;
-  final Color ground;
-  final Color line;
-  final void Function(Canvas canvas, Rect Function(Rect box) toScreen)? overlay;
+  final void Function(Canvas canvas, Rect Function(Rect box) toScreen) overlay;
   final Rect Function(Rect box) toScreen;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    paintWordMasks(canvas, masks, ground: ground, line: line);
-    overlay?.call(canvas, toScreen);
-  }
+  void paint(Canvas canvas, Size size) => overlay(canvas, toScreen);
 
   @override
-  bool shouldRepaint(_WordOverlayPainter old) =>
-      !listEquals(old.masks, masks) ||
-      old.ground != ground ||
-      old.line != line ||
-      old.overlay != overlay;
+  bool shouldRepaint(_WordOverlayPainter old) => old.overlay != overlay;
 }
+
+/// What an image page erases from its ink ([HiddenWordsMask.erase]).
+typedef _Erase = ({
+  HiddenWordsMask mask,
+  InkLines lines,
+  List<InkUnit> units,
+  List<UnitState> states,
+  PageInk? ink,
+  Object place,
+});
 
 class _ImagePagePainter extends CustomPainter {
   _ImagePagePainter({
@@ -1086,10 +1048,11 @@ class _ImagePagePainter extends CustomPainter {
     required this.rings,
     required this.look,
     required this.markers,
-    required this.hidden,
+    this.erase,
+    this.writing = const [],
+    this.writingColor,
+    this.faint = false,
     this.markerPixels = const [],
-    required this.paper,
-    required this.line,
     this.divineNames = const [],
     this.divineColor,
     this.tajweed = const [],
@@ -1109,15 +1072,19 @@ class _ImagePagePainter extends CustomPainter {
   /// Verse-end marker boxes on screen, with their verse numbers.
   final List<(Rect, int, Color?)> markers;
 
-  /// Recitation mode: boxes to cover (screen px).
-  final List<Rect> hidden;
+  /// The hidden words; null when none are.
+  final _Erase? erase;
 
-  /// Recitation mode: each marker's image box and screen box, drawn again
-  /// over the covers so verse numbers stay visible.
+  /// The lines to write the hidden words on, their ends on screen.
+  final List<(Offset, Offset)> writing;
+  final Color? writingColor;
+
+  /// The hidden words stay, very faint.
+  final bool faint;
+
+  /// Each marker's image box and screen box, drawn again after the hidden
+  /// words are erased so verse numbers stay visible.
   final List<(Rect, Rect)> markerPixels;
-  final Color paper;
-  final Color line;
-
   final ui.Image image;
   final bool alphaInk;
   final StripLayout layout;
@@ -1141,6 +1108,11 @@ class _ImagePagePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final erase = this.erase;
+    // Hidden words are erased from the page's ink (and what lies under it)
+    // in a layer of its own: nothing is painted over the page.
+    if (writingColor case final c?) paintWritingLines(canvas, writing, c);
+    if (erase != null) canvas.saveLayer(null, Paint());
     if (shadeColor != null) {
       paintVerseBoxes(canvas, shaded, shadeColor!, stroke: 0.5, radius: 5);
     }
@@ -1157,25 +1129,7 @@ class _ImagePagePainter extends CustomPainter {
         radius: 5,
       );
     }
-    for (final (r, color) in rings) {
-      final radius = r.shortestSide / 2 + 2;
-      canvas.drawCircle(
-        r.center,
-        radius,
-        Paint()..color = color.withValues(alpha: 0.35),
-      );
-      canvas.drawCircle(
-        r.center,
-        radius,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = color,
-      );
-    }
-    for (final (r, _, _) in markers) {
-      look?.paintUnder(canvas, r.center, r.shortestSide / 2);
-    }
+    if (erase == null) _paintUnderMarkers(canvas);
     final paint = Paint()
       ..filterQuality = pageFilterQuality(alphaInk: alphaInk);
     if (ink != null) {
@@ -1198,6 +1152,29 @@ class _ImagePagePainter extends CustomPainter {
         ..colorFilter = inkFilter(colour, alphaInk: alphaInk);
       canvas.drawImageRect(image, r, layout.toScreenRect(r), tint);
     }
+    if (erase != null) {
+      erase.mask.erase(
+        canvas,
+        place: erase.place,
+        places: layout,
+        lines: erase.lines,
+        units: erase.units,
+        states: erase.states,
+        ink: erase.ink,
+        left: faint ? faintInk : 0,
+      );
+      canvas.restore();
+      _paintUnderMarkers(canvas);
+    }
+    for (final (src, dst) in markerPixels) {
+      // Just the round marker: its square box would bring back the
+      // neighbours' ink in its corners.
+      canvas
+        ..save()
+        ..clipPath(Path()..addOval(dst.inflate(layout.scale)))
+        ..drawImageRect(image, src.inflate(1), dst.inflate(layout.scale), paint)
+        ..restore();
+    }
     for (final (r, n, marked) in markers) {
       look?.paintOver(
         canvas,
@@ -1208,35 +1185,28 @@ class _ImagePagePainter extends CustomPainter {
         printed: r,
       );
     }
-    if (hidden.isNotEmpty) {
-      final cover = Paint()..color = paper;
-      for (final r in hidden) {
-        canvas.drawRect(r.inflate(2), cover);
-      }
-      for (final (src, dst) in markerPixels) {
-        // Just the round marker: its square box would bring back the
-        // neighbours' ink in its corners.
-        canvas
-          ..save()
-          ..clipPath(Path()..addOval(dst.inflate(layout.scale)))
-          ..drawImageRect(
-            image,
-            src.inflate(1),
-            dst.inflate(layout.scale),
-            paint,
-          )
-          ..restore();
-      }
-      for (final (r, n, marked) in markers) {
-        look?.paintOver(
-          canvas,
-          r.center,
-          r.shortestSide / 2,
-          n,
-          marked: marked,
-          printed: r,
-        );
-      }
+  }
+
+  /// What lies under the verse-end markers: never hidden with the words.
+  void _paintUnderMarkers(Canvas canvas) {
+    for (final (r, color) in rings) {
+      final radius = r.shortestSide / 2 + 2;
+      canvas.drawCircle(
+        r.center,
+        radius,
+        Paint()..color = color.withValues(alpha: 0.35),
+      );
+      canvas.drawCircle(
+        r.center,
+        radius,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = color,
+      );
+    }
+    for (final (r, _, _) in markers) {
+      look?.paintUnder(canvas, r.center, r.shortestSide / 2);
     }
   }
 
@@ -1244,6 +1214,9 @@ class _ImagePagePainter extends CustomPainter {
   bool shouldRepaint(_ImagePagePainter old) =>
       old.image != image ||
       old.alphaInk != alphaInk ||
+      !listEquals(old.writing, writing) ||
+      old.writingColor != writingColor ||
+      old.faint != faint ||
       old.layout.size != layout.size ||
       old.layout.ink != layout.ink ||
       old.layout.scale != layout.scale ||
@@ -1252,8 +1225,6 @@ class _ImagePagePainter extends CustomPainter {
       old.ink != ink ||
       old.highlight != highlight ||
       old.word != word ||
-      old.paper != paper ||
-      old.line != line ||
       old.touchColor != touchColor ||
       old.divineColor != divineColor ||
       old.look != look ||
@@ -1262,7 +1233,8 @@ class _ImagePagePainter extends CustomPainter {
       old.shadeColor != shadeColor ||
       !listEquals(old.selected, selected) ||
       !listEquals(old.rings, rings) ||
-      !listEquals(old.hidden, hidden) ||
+      old.erase?.ink != erase?.ink ||
+      !listEquals(old.erase?.states, erase?.states) ||
       !listEquals(old.markers, markers) ||
       !listEquals(old.divineNames, divineNames) ||
       !listEquals(old.tajweed, tajweed) ||

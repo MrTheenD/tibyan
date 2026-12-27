@@ -8,6 +8,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   file_selector_windows
   flutter_timezone
   media_kit_libs_windows_audio
+  printing
   record_windows
   screen_retriever_windows
   sentry_flutter

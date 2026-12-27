@@ -84,7 +84,19 @@ class BackgroundPacks implements DownloadHandler {
   PagePackInstaller _installer(PagePackSpec spec) =>
       PagePackInstaller(root: root, spec: spec);
 
-  /// Queues a pack (the mirror first, then its fallbacks on failure).
+  /// Queues the small update of each installed pack of [names] that has one
+  /// ([PagePackSpec.update]); the older version is read until it lands.
+  Future<void> updateInstalled(Map<PagePackSpec, String> names) async {
+    for (final MapEntry(key: spec, value: name) in names.entries) {
+      final update = spec.update;
+      if (update != null && _installer(spec).needsUpdate) {
+        await enqueue(update, name);
+      }
+    }
+  }
+
+  /// Queues a pack (from the first of its [PagePackSpec.sources]; the next
+  /// on failure).
   /// Nothing happens when it is installed or already running; a paused
   /// one resumes.
   Future<void> enqueue(PagePackSpec spec, String displayName) async {
@@ -103,7 +115,7 @@ class BackgroundPacks implements DownloadHandler {
   DownloadTask _task(PagePackSpec spec, String displayName, int source) =>
       DownloadTask(
         taskId: spec.id,
-        url: [spec.url, ...spec.fallbacks][source],
+        url: spec.sources[source],
         filename: '${spec.id}.zip',
         directory: 'pack-downloads',
         baseDirectory: BaseDirectory.applicationSupport,
@@ -112,7 +124,6 @@ class BackgroundPacks implements DownloadHandler {
         allowPause: true,
         retries: 3,
         displayName: displayName,
-        metaData: '$source',
         transferHints: {TransferHint.userInitiated, TransferHint.largeFile},
       );
 
@@ -216,9 +227,10 @@ class BackgroundPacks implements DownloadHandler {
           case TaskStatus.complete:
             await _install(task);
           case TaskStatus.failed || TaskStatus.notFound:
-            // Try the next source, if there is one.
-            final next = (int.tryParse(task.metaData) ?? 0) + 1;
-            if (next <= spec.fallbacks.length) {
+            // Try the next source, if there is one: the first for a task
+            // of an older version, from an address no longer used.
+            final next = spec.sources.indexOf(task.url) + 1;
+            if (next < spec.sources.length) {
               await _downloads.enqueue(_task(spec, task.displayName, next));
             } else {
               _progress.add((
@@ -252,6 +264,11 @@ class BackgroundPacks implements DownloadHandler {
       }
       await _downloads.forget(spec.id);
       _progress.add((spec.id, const PackProgress(PackPhase.installed)));
+    } on DamagedDownload catch (e) {
+      // A wrong copy on one of our hosts: the other's.
+      if (await _downloads.enqueueNextMirror(task)) return;
+      await _downloads.forget(spec.id);
+      _progress.add((spec.id, PackProgress(PackPhase.failed, error: '$e')));
     } catch (e) {
       await _downloads.forget(spec.id);
       _progress.add((spec.id, PackProgress(PackPhase.failed, error: '$e')));

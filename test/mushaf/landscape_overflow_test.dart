@@ -151,6 +151,45 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('auto-scroll sideways shows the page as wide as the screen', (
+    tester,
+  ) async {
+    await open(tester, const Size(390, 844), 50);
+    if (!chromeShown()) {
+      await tester.tapAt(const Offset(195, 4));
+      await settle(tester);
+    }
+    await tester.tap(find.byIcon(Icons.keyboard_double_arrow_down).first);
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final list = find.byWidgetPredicate(
+      (w) => w is ListView && w.itemExtent != null,
+    );
+    double extent() => tester.widget<ListView>(list).itemExtent!;
+    double at() => tester.widget<ListView>(list).controller!.offset / extent();
+    expect(extent(), tester.getSize(list).height);
+    final start = at();
+    expect(start, closeTo(start.roundToDouble(), 0.1));
+    // Into the page, then the phone is turned: the same place in it.
+    for (var i = 0; i < 100; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final upright = at();
+    expect(upright, greaterThan(start + 0.1));
+    tester.view.physicalSize = const Size(844, 390);
+    await tester.pump();
+    final box = tester.getSize(list);
+    expect(extent(), closeTo(box.width * 1.45, 1));
+    expect(at(), closeTo(upright, 0.02));
+    // And it goes on.
+    final before = at();
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(at(), greaterThan(before));
+    expect(tester.takeException(), isNull);
+  });
+
   // Phones held sideways, tallest to shortest.
   const sizes = [Size(915, 412), Size(844, 390), Size(740, 360)];
   const looks = {

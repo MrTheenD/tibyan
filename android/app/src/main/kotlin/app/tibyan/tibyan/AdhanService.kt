@@ -458,8 +458,14 @@ class AdhanService : Service() {
 
     private fun onFileFailed(isTone: Boolean) {
         releasePlayer()
+        val usual = if (isTone || preview) null else AdhanParts.withUsualAdhan(queue, index)
         when {
             isTone || preview || quiet -> finish()
+            // The Fajr recording is gone or broken since the alert was set.
+            usual != null -> {
+                queue = usual
+                playCurrent()
+            }
             index == 0 -> playTone()
             else -> {
                 index++

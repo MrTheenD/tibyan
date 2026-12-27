@@ -32,6 +32,7 @@ Usage:
 """
 import collections
 import json
+import pickle
 import statistics
 import sys
 import zipfile
@@ -51,6 +52,9 @@ def load(riwaya, words_dir):
         d = json.loads((Path(words_dir) / f'words-{riwaya}.json').read_text(encoding='utf-8'))
         return {(s, a): (exact, [(i + 1, b[0], *(v / 10 for v in b[1:])) for i, b in enumerate(bs)])
                 for s, a, exact, _, bs in d['verses']}
+    if riwaya in R.PRINT_PDF:         # a traced print: read_print_words.py
+        with open(R.RCACHE / f'{riwaya}-read.pkl', 'rb') as f:
+            return {k: (e, bs) for k, (e, _, bs) in pickle.load(f)['boxes'].items()}
     return {k: (e, bs) for k, (e, _, bs) in W.build(riwaya).items()}
 
 

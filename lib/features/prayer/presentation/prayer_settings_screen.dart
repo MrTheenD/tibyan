@@ -31,6 +31,7 @@ import 'prayer_alert_sheet.dart' show PrayerAdhanRow;
 import 'prayer_enable.dart';
 import 'prayer_widgets.dart';
 import 'salawat_reciter_tile.dart';
+import '../../../core/ui/meta_separator.dart';
 
 /// «إعدادات المواقيت»: the place, the calculation, the adhan, the extra
 /// alerts, Ramadan, and on the desktops the tray and login item.
@@ -218,7 +219,7 @@ class PrayerSettingsScreen extends ConsumerWidget {
             minTileHeight: 60,
             leading: MuezzinAvatar(muezzin: m, size: 40),
             title: Text(l.prayerMuezzin),
-            subtitle: Text(
+            subtitle: MetaText(
               l.prayerMuezzinState(
                 m.name(arabic),
                 adhan.isInstalled(m.slug)

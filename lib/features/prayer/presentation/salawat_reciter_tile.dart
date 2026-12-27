@@ -11,6 +11,7 @@ import '../data/adhan_downloads.dart';
 import '../prayer_providers.dart';
 import 'adhan_library_screen.dart';
 import 'adhan_preview_button.dart';
+import '../../../core/ui/meta_separator.dart';
 
 /// The sheikh of a salawat reciter: Minshawi for his salawat, else the
 /// library's reciter (photo and name, as the adhan's muezzin).
@@ -46,7 +47,7 @@ class SalawatReciterTile extends ConsumerWidget {
         minTileHeight: 60,
         leading: MuezzinAvatar(muezzin: m, size: 40),
         title: Text(l.salawatReciterTitle),
-        subtitle: Text(
+        subtitle: MetaText(
           l.prayerMuezzinState(
             m.name(arabic),
             adhan.isInstalled(current)

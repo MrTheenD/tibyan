@@ -118,8 +118,11 @@ class _SharePreviewState extends ConsumerState<SharePreviewScreen> {
     final palette = _palette();
     _options = _options.copyWith(darkPaper: palette.dark);
     _logo ??= await _loadLogo();
+    if (!mounted || build != _build) return;
+    final repo = ref.read(mushafRepositoryProvider);
     final edition = ref.read(editionProvider);
     final surahs = await ref.read(surahsProvider.future);
+    if (!mounted || build != _build) return;
     SharePassage? passage;
     if (edition.isRiwaya) {
       // The riwaya's own text and font, from its pack; never Hafs's.
@@ -136,7 +139,7 @@ class _SharePreviewState extends ConsumerState<SharePreviewScreen> {
       }
     } else {
       passage = await hafsPassage(
-        repo: ref.read(mushafRepositoryProvider),
+        repo: repo,
         range: widget.range,
         surahs: surahs,
         options: _options,
