@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tibyan/core/backup/backup.dart';
 import 'package:tibyan/core/db/user_database.dart';
+import 'package:tibyan/features/home/whats_new_seen.dart';
 
 UserDatabase _db() => UserDatabase(NativeDatabase.memory());
 
@@ -177,6 +178,48 @@ void settingsAndOutbox() {
     ]) {
       expect(fresh.containsKey(k), isFalse, reason: k);
     }
+  });
+
+  test('an old backup does not open the seen «what\'s new» again; a newer '
+      'mark is taken', () async {
+    Future<String> made(String seen) async {
+      SharedPreferences.setMockInitialValues({
+        'settings.onboardingDone': true,
+        whatsNewSeenKey: seen,
+      });
+      final db = _db();
+      final text = await Backup(
+        db,
+        prefs: await SharedPreferences.getInstance(),
+      ).export();
+      await db.close();
+      return text;
+    }
+
+    Future<SharedPreferences> restored(String text, String here) async {
+      SharedPreferences.setMockInitialValues({
+        'settings.onboardingDone': true,
+        whatsNewSeenKey: here,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final db = _db();
+      await Backup(db, prefs: prefs).import(text);
+      await db.close();
+      return prefs;
+    }
+
+    final old = await made('build-42b');
+    final now = await made(whatsNewId);
+    // Seen here, then a backup of the version before comes back.
+    var p = await restored(old, whatsNewId);
+    expect(p.getString(whatsNewSeenKey), whatsNewId);
+    expect(shouldShowWhatsNew(p), isFalse);
+    // Not seen here: the old backup does not lose it.
+    p = await restored(old, 'build-42b');
+    expect(shouldShowWhatsNew(p), isTrue);
+    // Seen on the other device: not shown a second time here.
+    p = await restored(now, 'build-42b');
+    expect(shouldShowWhatsNew(p), isFalse);
   });
 
   test('a file holding keys a backup does not carry restores only the '

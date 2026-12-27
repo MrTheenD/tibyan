@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/downloads/background_downloads.dart';
+import '../../../core/net/server.dart';
 import 'model_downloader.dart';
 import 'model_manifest.dart';
 import 'model_store.dart';
@@ -156,7 +157,7 @@ class BackgroundModelDownload implements DownloadHandler {
     await _downloads.enqueue(
       DownloadTask(
         taskId: id,
-        url: f.url.toString(),
+        url: '${mirrorUrls(f.url).first}',
         filename: '${m.id}-${m.version}-${f.name}',
         directory: folder,
         baseDirectory: BaseDirectory.applicationSupport,
@@ -233,6 +234,7 @@ class BackgroundModelDownload implements DownloadHandler {
           case TaskStatus.complete:
             await _place(task);
           case TaskStatus.failed || TaskStatus.notFound:
+            if (await _downloads.enqueueNextMirror(task)) return;
             _fail(
               m,
               ModelDownloadException(exception?.description ?? status.name),
@@ -265,6 +267,7 @@ class BackgroundModelDownload implements DownloadHandler {
       if (!await ModelDownloader.matches(target, f)) {
         if (!await ModelDownloader.matches(tmp, f)) {
           if (await tmp.exists()) await tmp.delete();
+          if (await _downloads.enqueueNextMirror(task)) return;
           await _downloads.forget(task.taskId);
           _fractions.remove(task.taskId);
           _fail(m, ModelChecksumMismatch(f.name));

@@ -51,6 +51,27 @@ void main() {
       expect(tl.wordLevel, isFalse);
     });
 
+    test(
+      'a word the reciter leaves out has no cue, the others keep theirs',
+      () {
+        final tl = ReelTimeline.build(
+          first: 42,
+          last: 42,
+          verses: const [(ayah: 42, startMs: 0, endMs: 8000)],
+          words: const [
+            (ayah: 42, word: 1, startMs: 0, endMs: 700),
+            (ayah: 42, word: 2, startMs: 700, endMs: 1500),
+            (ayah: 42, word: 3, startMs: 1500, endMs: 3500),
+            (ayah: 42, word: 5, startMs: 3500, endMs: 4300),
+            (ayah: 42, word: 6, startMs: 4300, endMs: 7400),
+          ],
+          wordCounts: const {42: 5},
+        )!;
+        expect(tl.wordLevel, isTrue);
+        expect(tl.cues.map((c) => c.word), [1, 2, 3, 5, 6]);
+      },
+    );
+
     test('no timing for a chosen verse: no reel', () {
       expect(ReelTimeline.build(first: 3, last: 4, verses: verses), isNull);
     });

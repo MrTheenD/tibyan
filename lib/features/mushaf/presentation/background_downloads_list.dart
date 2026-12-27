@@ -10,6 +10,7 @@ import '../../tasmee/data/background_model_download.dart';
 import '../../tasmee/data/model_manifest.dart';
 import 'widgets/illuminated_frame.dart';
 import '../../../core/ui/meta_separator.dart';
+import 'widgets/new_badge.dart';
 
 /// The downloads the system runs besides the editions (the recognition
 /// model, recitations), each with its progress and pause / resume / retry
@@ -78,7 +79,11 @@ class DownloadRow extends StatelessWidget {
     required this.actions,
     this.done = false,
     this.leading,
+    this.isNew = false,
   });
+
+  /// Marked «جديد».
+  final bool isNew;
 
   /// Finished: no progress bar.
   final bool done;
@@ -108,7 +113,13 @@ class DownloadRow extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   liveRegion: true,
-                  label: spokenMeta('$title. $status'),
+                  label: spokenMeta(
+                    [
+                      title,
+                      if (isNew) AppLocalizations.of(context).newBadge,
+                      status,
+                    ].join('. '),
+                  ),
                   excludeSemantics: true,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,6 +131,10 @@ class DownloadRow extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                      if (isNew) ...[
+                        const SizedBox(height: 4),
+                        const NewBadge(),
+                      ],
                       if (!done) ...[
                         const SizedBox(height: 8),
                         LinearProgressIndicator(value: fraction, minHeight: 6),

@@ -12,9 +12,37 @@ import '../tasmee/data/tasmee_backend.dart';
 import '../tasmee/presentation/tasmee_settings_screen.dart'
     show tasmeeModelInfoProvider;
 
-/// About how much one reciter's whole mushaf takes (114 surahs at the
-/// hosts' usual 128 kb/s), shown before the download: an estimate.
-const fullMushafAudioMb = 900;
+/// About how many MB one reciter's whole mushaf takes, shown before the
+/// download; an estimate for a recitation not measured.
+int fullMushafAudioMb(int reciter) => _fullMushafAudioMb[reciter] ?? 1500;
+
+/// Measured: the bytes of each reciter's 114 files
+/// (audio.json in data/timing), to the nearest 10 MB.
+const _fullMushafAudioMb = {
+  1: 1670,
+  2: 2470,
+  3: 450,
+  4: 1560,
+  5: 1660,
+  10: 1490,
+  11: 1220,
+  12: 1720,
+  13: 1070,
+  14: 1770,
+  17: 1680,
+  18: 1740,
+  19: 1750,
+  101: 1280,
+  102: 1280,
+  103: 1540,
+  104: 1820,
+  105: 1530,
+  111: 2240,
+  112: 1540,
+  113: 1570,
+  121: 2250,
+  131: 1290,
+};
 
 /// The whole mushaf in one reciter's voice, surah by surah, through the
 /// same files the player saves to. It runs on while the reader moves on.

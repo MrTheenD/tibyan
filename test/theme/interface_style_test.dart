@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tibyan/features/home/whats_new_seen.dart';
 import 'package:tibyan/features/suggestions/suggestion_providers.dart';
 import 'package:tibyan/features/suggestions/presentation/home_plans_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -163,7 +164,7 @@ void main() {
   }) async {
     SharedPreferences.setMockInitialValues({
       'settings.onboardingDone': true,
-      'app.whatsNewSeen': 'all',
+      whatsNewSeenKey: whatsNewId,
       'settings.interfaceStyle': ?style?.name,
     });
     final sp = await SharedPreferences.getInstance();

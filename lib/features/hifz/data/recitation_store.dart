@@ -129,17 +129,18 @@ extension RecitationStore on UserDatabase {
   /// Every recitation of a verse at the threshold or above, oldest first:
   /// (`ayah.id`, when), for goals counted by mastery.
   Stream<List<(int, DateTime)>> watchMasteredEvents() =>
-      customSelect(
-        'SELECT v.verse AS verse, v."at" AS at FROM recitation_verse v '
-        'JOIN recitation_session s ON s.uuid = v.session '
-        'WHERE s.deleted_at IS NULL AND v.accuracy >= ? ORDER BY v."at"',
-        variables: [Variable.withReal(masteryThreshold - 1e-9)],
-        readsFrom: {recitationVerses, recitationSessions},
-      ).watch().map(
-        (rows) => [
-          for (final r in rows) (r.read<int>('verse'), r.read<DateTime>('at')),
-        ],
-      );
+      _masteredEvents().watch();
+
+  /// [watchMasteredEvents] as it is now.
+  Future<List<(int, DateTime)>> masteredEvents() => _masteredEvents().get();
+
+  Selectable<(int, DateTime)> _masteredEvents() => customSelect(
+    'SELECT v.verse AS verse, v."at" AS at FROM recitation_verse v '
+    'JOIN recitation_session s ON s.uuid = v.session '
+    'WHERE s.deleted_at IS NULL AND v.accuracy >= ? ORDER BY v."at"',
+    variables: [Variable.withReal(masteryThreshold - 1e-9)],
+    readsFrom: {recitationVerses, recitationSessions},
+  ).map((r) => (r.read<int>('verse'), r.read<DateTime>('at')));
 
   /// Words slipped on more than once, most often first, then latest.
   Stream<List<HardWord>> watchHardWords({int minCount = 2}) =>
@@ -175,11 +176,14 @@ extension RecitationStore on UserDatabase {
 
   // -- goals ---------------------------------------------------------------
 
-  Stream<List<HifzGoalRow>> watchHifzGoals() =>
-      (select(hifzGoals)
-            ..where((t) => t.deletedAt.isNull())
-            ..orderBy([(t) => OrderingTerm.desc(t.id)]))
-          .watch();
+  Stream<List<HifzGoalRow>> watchHifzGoals() => _hifzGoals().watch();
+
+  /// [watchHifzGoals] as they are now.
+  Future<List<HifzGoalRow>> hifzGoalRows() => _hifzGoals().get();
+
+  Selectable<HifzGoalRow> _hifzGoals() => select(hifzGoals)
+    ..where((t) => t.deletedAt.isNull())
+    ..orderBy([(t) => OrderingTerm.desc(t.id)]);
 
   Future<int> addHifzGoal(HifzGoalsCompanion goal) =>
       into(hifzGoals).insert(goal);

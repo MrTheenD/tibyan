@@ -115,18 +115,24 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
       final report = _session.report;
       if (report.verses.isEmpty) return MasteryChange.none;
       final now = DateTime.now();
+      // Saved even if the screen is closed meanwhile.
+      final db = ref.read(userDatabaseProvider);
+      final strictness = ref.read(tasmeeSettingsProvider).strictness;
+      final engine = _session.engine;
+      final hinted = _session.hinted;
+      final elapsed = _session.elapsed;
       final index = await ref.read(quranIndexProvider.future);
       return await recordRecitation(
-        ref.read(userDatabaseProvider),
+        db,
         index,
         tasmeeRecord(
           report: report,
-          engine: _session.engine,
+          engine: engine,
           words: widget.request.words,
-          hinted: _session.hinted,
-          startedAt: now.subtract(_session.elapsed),
+          hinted: hinted,
+          startedAt: now.subtract(elapsed),
           endedAt: now,
-          sensitivity: ref.read(tasmeeSettingsProvider).strictness.name,
+          sensitivity: strictness.name,
         ),
       );
     } catch (_) {

@@ -304,6 +304,7 @@ Future<void> importBackup(BuildContext context, WidgetRef ref) async {
   final l = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final digits = NumberFormatter(Localizations.localeOf(context));
+  final app = ref.container;
   try {
     final picked = await openFile(
       acceptedTypeGroups: const [
@@ -313,20 +314,20 @@ Future<void> importBackup(BuildContext context, WidgetRef ref) async {
     if (picked == null) return;
     final text = utf8.decode(await picked.readAsBytes());
     final r = await Backup(
-      ref.read(userDatabaseProvider),
-      prefs: ref.read(sharedPreferencesProvider),
+      app.read(userDatabaseProvider),
+      prefs: app.read(sharedPreferencesProvider),
     ).import(text);
     // The restored settings take effect now, and the khatmas' and the
     // hifz's progress is worked out again from the restored record.
     if (r.settings > 0) {
-      ref
+      app
         ..invalidate(settingsProvider)
         ..invalidate(iqamaProvider)
         ..invalidate(tasmeeSettingsProvider)
         ..invalidate(streakNotesProvider);
     }
     try {
-      await ref.read(khatmaServiceProvider).afterRestore();
+      await app.read(khatmaServiceProvider).afterRestore();
     } on Object catch (e) {
       // The restore itself is done; the caches follow at the next start.
       debugPrint('after restore: $e');

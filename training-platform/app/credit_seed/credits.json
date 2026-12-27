@@ -30,6 +30,20 @@
         "credit": "حصن المسلم — د. سعيد بن علي بن وهف القحطاني"
       }
     },
+    "tafsir-center-quran-db": {
+      "ar": {
+        "title": "إعراب كلمات القرآن وصرفها",
+        "publisher": "مركز تفسير للدراسات القرآنية",
+        "license": "المشاع الإبداعي، النسبة 4.0 (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/ ؛ ما تغيّر: اختيار جدولي الإعراب والصرف، وربطهما بترقيم كلمات المصحف في التطبيق، وضغطهما؛ والنصوص كما نشرها المركز دون تعديل. وهي على رواية حفص",
+        "credit": "الإعراب والصرف: Tafsir Center for Quranic Studies (https://tafsir.net)، CC BY 4.0"
+      },
+      "en": {
+        "title": "I'rab and sarf of the words of the Quran",
+        "publisher": "Tafsir Center for Quranic Studies",
+        "license": "CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ ; changes made: the i'rab and sarf tables were selected, matched to the app's numbering of the mushaf's words, and compressed; the texts are as the Center published them, unmodified. They follow the reading of Hafs",
+        "credit": "I'rab and sarf: Tafsir Center for Quranic Studies (https://tafsir.net), CC BY 4.0"
+      }
+    },
     "kfgqpc-qcf4-surah-names": {
       "ar": {
         "title": "خط أسماء السور (QCF4_QBSML)",
@@ -234,13 +248,13 @@
       "ar": {
         "title": "التلاوات وتوقيت الآيات",
         "publisher": "موقع mp3quran.net",
-        "license": "إذن عام من الموقع بنسخ أي مادة واستعمال أي رابط",
+        "license": "إذن عام من الموقع بنسخ أي مادة واستعمال أي رابط. وحُذفت من سورة يوسف بصوت أحمد نعينع عبارة «صدق الله العظيم» بين الآيتين 49 و50 لأنها ليست من السورة",
         "credit": "التلاوات وتوقيت الآيات: mp3quran.net"
       },
       "en": {
         "title": "Recitations and verse timings",
         "publisher": "mp3quran.net",
-        "license": "The site's general permission to copy any material or use any link",
+        "license": "The site's general permission to copy any material or use any link. The words «صدق الله العظيم» between verses 49 and 50, which are not part of the surah, were removed from Yusuf by Ahmad Naina",
         "credit": "Recitations and verse timings: mp3quran.net"
       }
     },
@@ -372,6 +386,21 @@
         "credit": "Yasser al-Dosari: quranicaudio.com"
       }
     },
+    "mp3quran-abdulhakam": {
+      "ar": {
+        "title": "تلاوة محمود عبد الحكم (مرتل)",
+        "publisher": "موقع mp3quran.net، ومجمع الملك فهد لطباعة المصحف الشريف (اسمه مكتوب في بيانات 91 ملفا من 114)",
+        "license": "إذن عام من الموقع بنسخ أي مادة واستعمال أي رابط؛ وفي بيانات الملفات: حقوق التسجيل محفوظة لمجمع الملك فهد لطباعة المصحف الشريف",
+        "credit": "تلاوة محمود عبد الحكم: mp3quran.net، وحقوق التسجيل لمجمع الملك فهد لطباعة المصحف الشريف"
+      },
+      "en": {
+        "title": "Mahmoud Abdulhakam (murattal)",
+        "publisher": "mp3quran.net, and the King Fahd Glorious Quran Printing Complex (named in 91 of the 114 files)",
+        "license": "The site's general permission to copy any material or use any link; the files' own data reserves the rights of the recording for the King Fahd Complex",
+        "credit": "Mahmoud Abdulhakam: mp3quran.net; rights of the recording: King Fahd Glorious Quran Printing Complex"
+      },
+      "url": "https://cdn.mp3quran.net/audio/mahmoud-abdulhakam/r1/"
+    },
     "egyptian-radio-husary-qasr": {
       "ar": {
         "title": "محمود خليل الحصري (قصر المنفصل)",
@@ -417,13 +446,13 @@
     },
     "forced-alignment-timing": {
       "ar": {
-        "title": "توقيت آيات الدوسري والسديس والعفاسي والغامدي والطبلاوي وكلماتهم",
+        "title": "توقيت آيات الدوسري والسديس والعفاسي والغامدي والطبلاوي وكلماتهم، وكلمات أحمد نعينع ومحمود عبد الحكم",
         "publisher": "تبيان: مقيس على ملفات التلاوة نفسها بمحاذاة آلية، بنموذج wav2vec2 العربي (jonatasgrosman/wav2vec2-large-xlsr-53-arabic)",
         "license": "التوقيت من عمل تبيان؛ والنموذج برخصة Apache 2.0",
         "credit": "توقيت الآيات والكلمات: مقيس في تبيان على ملفات التلاوة"
       },
       "en": {
-        "title": "Verse and word timings for al-Dosari, al-Sudais, al-Afasy, al-Ghamdi and al-Tablaway",
+        "title": "Verse and word timings for al-Dosari, al-Sudais, al-Afasy, al-Ghamdi and al-Tablaway, and word timings for Ahmad Naina and Mahmoud Abdulhakam",
         "publisher": "Tibyan: measured on the recitation files themselves by forced alignment, with the Arabic wav2vec2 model (jonatasgrosman/wav2vec2-large-xlsr-53-arabic)",
         "license": "Timings by Tibyan; the model under the Apache License 2.0",
         "credit": "Verse and word timings: measured by Tibyan on the recitation files"

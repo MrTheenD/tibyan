@@ -995,7 +995,7 @@ class _CommentaryCardState extends ConsumerState<_CommentaryCard> {
                     entry.body,
                     '',
                     arabicUi ? edition.nameAr : edition.nameEn,
-                    ?credit,
+                    if (credit != null) plainMeta(credit),
                   ].join('\n'),
                 ),
               ),
@@ -1414,7 +1414,7 @@ class _VerseCardState extends ConsumerState<_VerseCard> {
                         marker(),
                         const SizedBox(width: 8),
                         Flexible(
-                          child: Text(
+                          child: MetaText(
                             l.tafsirVerseHeader(
                               surahRow == null
                                   ? digits(ayah.surah)

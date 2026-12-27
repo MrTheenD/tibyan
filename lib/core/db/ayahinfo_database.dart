@@ -38,6 +38,17 @@ class AyahInfoDatabase extends _$AyahInfoDatabase {
   @override
   MigrationStrategy get migration => MigrationStrategy(onCreate: (_) async {});
 
-  Future<List<GlyphRow>> page(int page) =>
-      (select(glyphs)..where((t) => t.pageNumber.equals(page))).get();
+  /// The words whose box in the file reaches out to a speck in the margin of
+  /// the page's image, and where their ink really starts.
+  static const _inkStarts = {(158, 25412): 52, (556, 90438): 66};
+
+  Future<List<GlyphRow>> page(int page) async => [
+    for (final g in await (select(
+      glyphs,
+    )..where((t) => t.pageNumber.equals(page))).get())
+      if (_inkStarts[(page, g.glyphId)] case final x? when g.minX < x)
+        g.copyWith(minX: x)
+      else
+        g,
+  ];
 }

@@ -18,10 +18,16 @@ import '../../../core/ui/meta_separator.dart';
 /// text and, under it, the text that matched, exactly as stored, with the
 /// name of its source. Offers the pack while only keywords are available.
 class MeaningResults extends ConsumerWidget {
-  const MeaningResults({super.key, required this.query, required this.onOpen});
+  const MeaningResults({
+    super.key,
+    required this.query,
+    required this.onOpen,
+    this.onServices,
+  });
 
   final String query;
   final void Function(int surah, int ayah) onOpen;
+  final void Function(int surah, int ayah)? onServices;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -79,6 +85,9 @@ class MeaningResults extends ConsumerWidget {
                   child: MeaningResultCard(
                     hit: h,
                     onTap: () => onOpen(h.surah, h.ayah),
+                    onServices: onServices == null
+                        ? null
+                        : () => onServices!(h.surah, h.ayah),
                   ),
                 ),
             ],
@@ -90,10 +99,16 @@ class MeaningResults extends ConsumerWidget {
 
 /// One verse found by meaning.
 class MeaningResultCard extends ConsumerWidget {
-  const MeaningResultCard({super.key, required this.hit, required this.onTap});
+  const MeaningResultCard({
+    super.key,
+    required this.hit,
+    required this.onTap,
+    this.onServices,
+  });
 
   final MeaningHit hit;
   final VoidCallback onTap;
+  final VoidCallback? onServices;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -116,63 +131,70 @@ class MeaningResultCard extends ConsumerWidget {
         : surahName(context, surahs[hit.surah - 1]);
     final rtl = edition?.direction != 'ltr';
     return Card(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Semantics(
-                header: true,
-                label: l.verseLabel(name, digits(hit.ayah)),
-                excludeSemantics: true,
-                child: Text(
-                  '${l.surahWord(name)} | ${digits(hit.ayah)}',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    color: t.goldText,
+      child: Semantics(
+        onLongPressHint: onServices == null ? null : l.searchOpenVerseServices,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onServices,
+          onSecondaryTap: onServices,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  label: l.verseLabel(name, digits(hit.ayah)),
+                  excludeSemantics: true,
+                  child: Text(
+                    '${l.surahWord(name)} | ${digits(hit.ayah)}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: t.goldText,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              if (row != null)
-                Text(
-                  '${row.displayBody} ${row.displayNumber}',
-                  textDirection: TextDirection.rtl,
-                  style: TextStyle(
-                    fontFamily: 'UthmanicHafs',
-                    fontSize: 20,
-                    height: 1.9,
-                    color: t.ink,
+                const SizedBox(height: 4),
+                if (row != null)
+                  Text(
+                    '${row.displayBody} ${row.displayNumber}',
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(
+                      fontFamily: 'UthmanicHafs',
+                      fontSize: 20,
+                      height: 1.9,
+                      color: t.ink,
+                    ),
                   ),
-                ),
-              if (edition != null && entry != null) ...[
-                const Divider(height: 16),
-                Text(
-                  l.searchMatchedIn(arabicUi ? edition.nameAr : edition.nameEn),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: t.muted,
+                if (edition != null && entry != null) ...[
+                  const Divider(height: 16),
+                  Text(
+                    l.searchMatchedIn(
+                      arabicUi ? edition.nameAr : edition.nameEn,
+                    ),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: t.muted,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                // The matched text as stored, never shortened or changed.
-                Text(
-                  entry.body,
-                  textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-                  style: TextStyle(
-                    fontFamily: rtl ? 'UthmanTahaNaskh' : 'IBMPlexSans',
-                    fontSize: rtl ? 16 : 14,
-                    height: rtl ? 1.8 : 1.5,
-                    color: t.ink,
+                  const SizedBox(height: 2),
+                  // The matched text as stored, never shortened or changed.
+                  Text(
+                    entry.body,
+                    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                    style: TextStyle(
+                      fontFamily: rtl ? 'UthmanTahaNaskh' : 'IBMPlexSans',
+                      fontSize: rtl ? 16 : 14,
+                      height: rtl ? 1.8 : 1.5,
+                      color: t.ink,
+                    ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

@@ -36,6 +36,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     super.initState();
     // A report queued while offline goes out when the form opens again.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
       await ref.read(reportServiceProvider).flush();
       if (mounted) setState(() {});
     });

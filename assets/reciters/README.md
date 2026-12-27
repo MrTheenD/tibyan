@@ -28,6 +28,8 @@
 | 14 | محمد محمود الطبلاوي | صورة اختارها مالك المشروع |
 | 15 | ماهر المعيقلي | [Commons](https://commons.wikimedia.org/wiki/File:Maher_Al_Mueaqly.png) — وليد أيوب، CC BY-SA 3.0 (`fetch_reciter_photos.py 15`) |
 | 16 | إبراهيم الأخضر | صور بترخيص المشاع الإبداعي / Creative Commons–licensed photos — مقصوصة على الوجه |
+| 18 | أحمد نعينع | صورة اختارها مالك المشروع — مقصوصة على الوجه |
+| 19 | محمود عبد الحكم | صورة اختارها مالك المشروع — مقصوصة على الوجه |
 | 102 | ياسين الجزائري (ورش) | صور بترخيص المشاع الإبداعي / Creative Commons–licensed photos |
 | 103 | العيون الكوشي (ورش) | صور بترخيص المشاع الإبداعي / Creative Commons–licensed photos |
 | 104 | عمر القزابري (ورش) | صور بترخيص المشاع الإبداعي / Creative Commons–licensed photos |

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/settings/app_settings.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/page_pack.dart';
 import '../../mushaf_providers.dart';
@@ -19,7 +18,7 @@ class DownloadAllButton extends ConsumerWidget {
     final digits = NumberFormatter(Localizations.localeOf(context));
     final here = ref.watch(installedEditionsProvider);
     final missing = [
-      for (final e in MushafEdition.values)
+      for (final e in ref.watch(availableEditionsProvider))
         if (!here.contains(e)) e,
     ];
     if (missing.isEmpty) return const SizedBox.shrink();

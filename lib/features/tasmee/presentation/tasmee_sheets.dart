@@ -516,7 +516,7 @@ class SummarySheet extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(title, style: TextStyle(color: t.ink, fontSize: 14)),
+                  MetaText(title, style: TextStyle(color: t.ink, fontSize: 14)),
                   MetaText(
                     l.tasmeeDurationWords(
                       context.digits(minutes),

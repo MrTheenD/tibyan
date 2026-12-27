@@ -97,14 +97,15 @@ class SuggestionsSettingsScreen extends ConsumerWidget {
                       ),
                       value: notify,
                       onChanged: (v) async {
+                        final wanted = ref.read(
+                          suggestionsNotifyProvider.notifier,
+                        );
                         if (v) {
                           await ref
                               .read(reminderSchedulerProvider)
                               .requestPermission();
                         }
-                        await ref
-                            .read(suggestionsNotifyProvider.notifier)
-                            .set(v);
+                        await wanted.set(v);
                       },
                     ),
                   ]),
@@ -178,6 +179,7 @@ class SuggestionsSettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _clear(BuildContext context, WidgetRef ref) async {
+    final app = ref.container;
     final l = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
@@ -200,12 +202,12 @@ class SuggestionsSettingsScreen extends ConsumerWidget {
     if (ok != true) return;
     // What the other devices learned since the last sync is fetched first,
     // so the clear reaches it too; then the clear goes out.
-    final sync = ref.read(cloudSyncProvider.notifier);
-    final synced = ref.read(cloudSyncProvider).enabled;
+    final sync = app.read(cloudSyncProvider.notifier);
+    final synced = app.read(cloudSyncProvider).enabled;
     if (synced) await sync.syncNow();
-    await ref.read(suggestionStoreProvider).clearAll();
+    await app.read(suggestionStoreProvider).clearAll();
     if (synced) unawaited(sync.syncNow());
-    ref.read(suggestionsRefreshProvider.notifier).bump();
+    app.read(suggestionsRefreshProvider.notifier).bump();
     if (!context.mounted) return;
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(appToast(content: Text(l.sgClearDone)));

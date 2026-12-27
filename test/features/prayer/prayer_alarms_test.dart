@@ -104,7 +104,7 @@ void main() {
     );
     expect(
       alertTexts(ar, alert(AlertKind.atTime), cairo).body,
-      'القاهرة · ٤:٥٩ م',
+      'القاهرة – ٤:٥٩ م',
     );
     expect(
       alertTexts(ar, alert(AlertKind.before, minutes: 10), cairo).title,

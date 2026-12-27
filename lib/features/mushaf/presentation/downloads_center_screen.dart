@@ -37,6 +37,7 @@ import '../mushaf_providers.dart';
 import '../../../core/settings/settings_controller.dart';
 import 'background_downloads_list.dart';
 import 'widgets/illuminated_frame.dart';
+import 'widgets/new_badge.dart';
 
 /// The Downloads Center's sections; their names are the `?section=`
 /// values of `/downloads` that open one directly.
@@ -77,7 +78,11 @@ class _Item {
     this.busy = false,
     this.fraction,
     this.row,
+    this.isNew = false,
   });
+
+  /// Marked «جديد» until it is seen.
+  final bool isNew;
 
   final DownloadsSection section;
   final String id;
@@ -143,7 +148,7 @@ class _LeaveNotice extends ConsumerWidget {
     if (ref.read(backgroundDownloadsProvider).tasks.value.isNotEmpty) {
       return true;
     }
-    for (final e in MushafEdition.values) {
+    for (final e in ref.read(availableEditionsProvider)) {
       final p = ref.read(editionDownloadProvider(e)).phase;
       if (p == PackPhase.downloading ||
           p == PackPhase.verifying ||
@@ -390,7 +395,7 @@ class _StorageCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Flexible(
-                      child: Text(
+                      child: MetaText(
                         '${p.$1} · ${_size(context, p.$2)}',
                         style: TextStyle(color: look.sub, fontSize: 13),
                       ),
@@ -445,7 +450,7 @@ class _ActiveBanner extends StatelessWidget {
             Icon(Icons.downloading, color: look.accent),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
+              child: MetaText(
                 l.downloadsActiveBanner(
                   digits(busy.length),
                   '${digits(pct)}${arabic ? '٪' : '%'}',
@@ -531,9 +536,10 @@ class _Tile extends StatelessWidget {
     final look = context.look;
     final title = section.title(l);
     final status = _sectionStatus(context, items);
+    final isNew = items.any((i) => i.isNew);
     return Semantics(
       button: true,
-      label: '$title. $status',
+      label: [title, if (isNew) l.newBadge, status].join('. '),
       excludeSemantics: true,
       child: Material(
         color: look.surface,
@@ -563,7 +569,11 @@ class _Tile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(status, style: TextStyle(color: look.sub, fontSize: 12)),
+                  MetaText(
+                    status,
+                    style: TextStyle(color: look.sub, fontSize: 12),
+                  ),
+                  if (isNew) ...[const SizedBox(height: 4), const NewBadge()],
                 ],
               ),
             ),
@@ -737,9 +747,9 @@ class _DownloadsSectionScreenState
 
   Future<void> _downloadModel() async {
     final backend = ref.read(tasmeeBackendProvider);
+    final download = ref.read(tasmeeModelDownloadProvider.notifier);
     try {
-      final m = await backend.fetchManifest();
-      ref.read(tasmeeModelDownloadProvider.notifier).start(m);
+      download.start(await backend.fetchManifest());
     } catch (_) {
       // Offline: the button stays for another try.
     }
@@ -845,7 +855,7 @@ class _DownloadsSectionScreenState
           ];
         }
 
-        return _Page(
+        final page = _Page(
           title: section.title(l),
           actions: [
             Padding(
@@ -961,6 +971,9 @@ class _DownloadsSectionScreenState
             ],
           ),
         );
+        return section == DownloadsSection.mushaf
+            ? SeesNewRiwayat(child: page)
+            : page;
       },
     );
   }
@@ -1051,9 +1064,10 @@ class _CatalogBuilder extends ConsumerWidget {
     final semantic = ref.watch(semanticDownloadProvider);
     final tafsir = ref.watch(tafsirDownloadItemsProvider);
     final editions = {
-      for (final e in MushafEdition.values)
+      for (final e in ref.watch(availableEditionsProvider))
         e: ref.watch(editionDownloadProvider(e)),
     };
+    final fresh = ref.watch(newRiwayatProvider);
     return ListenableBuilder(
       listenable: Listenable.merge([
         downloads.tasks,
@@ -1082,10 +1096,12 @@ class _CatalogBuilder extends ConsumerWidget {
                   : 0,
               busy: packBusy(p.phase),
               fraction: p.total > 0 ? p.received / p.total : null,
+              isNew: fresh.contains(e),
               row: (context) => _PackRow(
                 key: ValueKey('downloads-edition-${e.name}'),
                 leading: const _IconTile(Icons.menu_book_outlined),
                 title: editionName(l, e),
+                isNew: fresh.contains(e),
                 progress: p,
                 bytes: PagePackSpec.of(e).bytes,
                 onStart: ref.read(editionDownloadProvider(e).notifier).start,
@@ -1272,10 +1288,15 @@ class _CatalogBuilder extends ConsumerWidget {
                                   name: l.tasmeeModelTitle,
                                   bytes: info!.$2,
                                   onDelete: () async {
-                                    await ref
+                                    // The screen may be left meanwhile.
+                                    final app = ProviderScope.containerOf(
+                                      context,
+                                      listen: false,
+                                    );
+                                    await app
                                         .read(tasmeeBackendProvider)
                                         .deleteModel();
-                                    ref.invalidate(tasmeeModelInfoProvider);
+                                    app.invalidate(tasmeeModelInfoProvider);
                                   },
                                 )
                               : IconButton(
@@ -1284,14 +1305,13 @@ class _CatalogBuilder extends ConsumerWidget {
                                     final backend = ref.read(
                                       tasmeeBackendProvider,
                                     );
+                                    final download = ref.read(
+                                      tasmeeModelDownloadProvider.notifier,
+                                    );
                                     try {
-                                      final m = await backend.fetchManifest();
-                                      ref
-                                          .read(
-                                            tasmeeModelDownloadProvider
-                                                .notifier,
-                                          )
-                                          .start(m);
+                                      download.start(
+                                        await backend.fetchManifest(),
+                                      );
                                     } catch (_) {
                                       // Offline: the button stays.
                                     }
@@ -1506,7 +1526,10 @@ class _PackRow extends StatelessWidget {
     this.onDelete,
     this.blocked,
     this.leading,
+    this.isNew = false,
   });
+
+  final bool isNew;
 
   final String title;
   final PackProgress progress;
@@ -1585,6 +1608,7 @@ class _PackRow extends StatelessWidget {
     return DownloadRow(
       leading: leading,
       title: title,
+      isNew: isNew,
       status: status,
       fraction: fraction,
       done:

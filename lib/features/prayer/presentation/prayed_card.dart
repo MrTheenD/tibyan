@@ -122,8 +122,11 @@ String _tagOf(DateTime local) =>
 Future<void> answerAsk(WidgetRef ref, DueAsk ask, PrayedHow how) async {
   final day = DateTime.tryParse(ask.day);
   if (day == null) return;
-  await ref.read(prayerLogRepositoryProvider).mark(day, ask.prayer, how);
-  ref.invalidate(dueAsksProvider);
+  // Marking it can take the question, and the card that asked, off the
+  // screen before this goes on.
+  final app = ref.container;
+  await app.read(prayerLogRepositoryProvider).mark(day, ask.prayer, how);
+  app.invalidate(dueAsksProvider);
 }
 
 /// «×» on an ask: it stays closed for the rest of the prayer day.

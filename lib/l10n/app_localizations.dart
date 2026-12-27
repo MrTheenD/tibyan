@@ -821,7 +821,7 @@ abstract class AppLocalizations {
   /// No description provided for @servicesVerse.
   ///
   /// In ar, this message translates to:
-  /// **'{surah} · الآية {number}'**
+  /// **'{surah} · الآية {number}'**
   String servicesVerse(String surah, String number);
 
   /// No description provided for @servicesTafsir.
@@ -895,6 +895,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'اجعل هذه الصفحة موضع «تابع القراءة»'**
   String get visitContinueHint;
+
+  /// No description provided for @visitClose.
+  ///
+  /// In ar, this message translates to:
+  /// **'أغلق'**
+  String get visitClose;
+
+  /// No description provided for @visitCloseHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'إخفاء هذا الشريط والبقاء في هذه الصفحة، ويبقى موضعك محفوظًا'**
+  String get visitCloseHint;
 
   /// No description provided for @markReading.
   ///
@@ -1003,6 +1015,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'وضع التسميع'**
   String get reciteMode;
+
+  /// No description provided for @reciteLines.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسطر مكان الآيات في وضع التسميع'**
+  String get reciteLines;
+
+  /// No description provided for @reciteLinesHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'عند إخفاء الآيات بزر العين في شاشة المصحف'**
+  String get reciteLinesHint;
 
   /// No description provided for @autoScroll.
   ///
@@ -1862,6 +1886,66 @@ abstract class AppLocalizations {
   /// **'لا بيانات لهذه الكلمة في المدونة القرآنية.'**
   String get wordNoCorpusData;
 
+  /// No description provided for @wordIrabTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعراب'**
+  String get wordIrabTitle;
+
+  /// No description provided for @wordSarfTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصرف'**
+  String get wordSarfTitle;
+
+  /// No description provided for @wordNoIrab.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا إعراب لهذه الكلمة في المصدر.'**
+  String get wordNoIrab;
+
+  /// No description provided for @wordNoSarf.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا صرف لهذه الكلمة في المصدر.'**
+  String get wordNoSarf;
+
+  /// No description provided for @wordHafsOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'معنى الكلمة وجذرها وإعرابها وصرفها في المصادر على رواية حفص عن عاصم، وهذه الكلمة ليست مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض منها شيء هنا.'**
+  String get wordHafsOnly;
+
+  /// No description provided for @wordMeaningVerseDiffers.
+  ///
+  /// In ar, this message translates to:
+  /// **'تشرح المصادر هذه الكلمة ضمن عبارة على رواية حفص عن عاصم، وليست كلمات العبارة كلها مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض شرحها هنا.'**
+  String get wordMeaningVerseDiffers;
+
+  /// No description provided for @wordVerseInHafs.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمات الآية هنا على رواية حفص عن عاصم، لا على الرواية التي تقرأ بها.'**
+  String get wordVerseInHafs;
+
+  /// No description provided for @rootVersesInHafs.
+  ///
+  /// In ar, this message translates to:
+  /// **'الآيات الآتية بنصها وعدّها على رواية حفص عن عاصم.'**
+  String get rootVersesInHafs;
+
+  /// No description provided for @wordGrammarFromHafs.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصدر على رواية حفص عن عاصم، وهذه الكلمة مطابقة لها في الرواية التي تقرأ بها.'**
+  String get wordGrammarFromHafs;
+
+  /// No description provided for @wordIrabVerseDiffers.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعراب في المصدر لرواية حفص عن عاصم، وليست كلمات هذه الآية وما يتصل بها كلها مطابقة لها يقينًا في الرواية التي تقرأ بها، وقد يتغير الإعراب تبعًا لذلك، فلا يُعرض هنا.'**
+  String get wordIrabVerseDiffers;
+
   /// No description provided for @rootOccurrencesTitle.
   ///
   /// In ar, this message translates to:
@@ -1879,6 +1963,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'لا شرح لكلمات هذه الآية في «الميسر في غريب القرآن».'**
   String get verseNoMeanings;
+
+  /// No description provided for @verseMeaningsWithheld.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعض شروح هذه الآية في المصدر على رواية حفص عن عاصم، وليست كلماتها مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض هنا.'**
+  String get verseMeaningsWithheld;
 
   /// No description provided for @wordStudyVerse.
   ///
@@ -2492,17 +2582,141 @@ abstract class AppLocalizations {
   /// **'ابدأ الختمة'**
   String get khatmaStart;
 
-  /// No description provided for @khatmaReplaceTitle.
+  /// No description provided for @khatmaPrimaryHint.
   ///
   /// In ar, this message translates to:
-  /// **'ختمة مفتوحة'**
-  String get khatmaReplaceTitle;
+  /// **'تتبع الصفحة الرئيسية والودجات ومؤشر الورد في المصحف ختمتك الأساسية. ومتابعة ختمة أخرى تجعلها الأساسية، وتبقى كل ختمة بخطتها وتقدمها.'**
+  String get khatmaPrimaryHint;
 
-  /// No description provided for @khatmaReplaceBody.
+  /// No description provided for @khatmaSwitch.
   ///
   /// In ar, this message translates to:
-  /// **'تُحذف الختمة الحالية وسجلها عند بدء ختمة جديدة.'**
-  String get khatmaReplaceBody;
+  /// **'تبديل الختمة'**
+  String get khatmaSwitch;
+
+  /// No description provided for @khatmaCardOf.
+  ///
+  /// In ar, this message translates to:
+  /// **'الختمة {n} من {total}'**
+  String khatmaCardOf(String n, String total);
+
+  /// No description provided for @khatmaCardNext.
+  ///
+  /// In ar, this message translates to:
+  /// **'الختمة التالية'**
+  String get khatmaCardNext;
+
+  /// No description provided for @khatmaCardPrevious.
+  ///
+  /// In ar, this message translates to:
+  /// **'الختمة السابقة'**
+  String get khatmaCardPrevious;
+
+  /// No description provided for @khatmaSwitched.
+  ///
+  /// In ar, this message translates to:
+  /// **'صارت «{name}» ختمتك الأساسية'**
+  String khatmaSwitched(String name);
+
+  /// No description provided for @khatmaMushafLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'مصحف الختمة'**
+  String get khatmaMushafLabel;
+
+  /// No description provided for @khatmaMushafOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصحف المفتوح'**
+  String get khatmaMushafOpen;
+
+  /// No description provided for @khatmaMushafHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'تظهر صفحات الختمة بهذا المصحف، ومتابعتها تفتحه. وما قرأته محفوظ بالآيات، فلا يتغير بتغيير المصحف.'**
+  String get khatmaMushafHint;
+
+  /// No description provided for @khatmaDeleteNamed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تُحذف «{name}» وسجل قراءتها، ولا تتأثر ختماتك الأخرى.'**
+  String khatmaDeleteNamed(String name);
+
+  /// No description provided for @khatmaNumberedName.
+  ///
+  /// In ar, this message translates to:
+  /// **'ختمتي {number}'**
+  String khatmaNumberedName(String number);
+
+  /// No description provided for @repeatPattern.
+  ///
+  /// In ar, this message translates to:
+  /// **'طريقة التكرار'**
+  String get repeatPattern;
+
+  /// No description provided for @repeatPatternUsual.
+  ///
+  /// In ar, this message translates to:
+  /// **'معتاد'**
+  String get repeatPatternUsual;
+
+  /// No description provided for @repeatPatternCumulative.
+  ///
+  /// In ar, this message translates to:
+  /// **'تراكمي'**
+  String get repeatPatternCumulative;
+
+  /// No description provided for @repeatCumulativeHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'الآية الأولى، ثم الثانية وحدها، ثم الأولى والثانية معًا، ثم الثالثة وحدها، ثم من الأولى إلى الثالثة، وهكذا إلى آخر المقطع.'**
+  String get repeatCumulativeHint;
+
+  /// No description provided for @repeatToSurah.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلى سورة'**
+  String get repeatToSurah;
+
+  /// No description provided for @repeatNewVerse.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكرار الآية الجديدة وحدها'**
+  String get repeatNewVerse;
+
+  /// No description provided for @repeatGathered.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكرار ما سبق مجموعًا معها'**
+  String get repeatGathered;
+
+  /// No description provided for @repeatGatheredForeverHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'«بلا توقف» للمقطع كاملًا في آخره، وما قبله يُقرأ مرة واحدة.'**
+  String get repeatGatheredForeverHint;
+
+  /// No description provided for @repeatProgressCumulative.
+  ///
+  /// In ar, this message translates to:
+  /// **'تراكمي {step} من {steps} · التكرار {done}/{total}'**
+  String repeatProgressCumulative(
+    String step,
+    String steps,
+    String done,
+    String total,
+  );
+
+  /// No description provided for @repeatProgressCumulativeShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخطوة {step}/{steps} · المرة {done}/{total}'**
+  String repeatProgressCumulativeShort(
+    String step,
+    String steps,
+    String done,
+    String total,
+  );
 
   /// No description provided for @khatmaToday.
   ///
@@ -3479,7 +3693,7 @@ abstract class AppLocalizations {
   /// No description provided for @tajweedNoDataRiwaya.
   ///
   /// In ar, this message translates to:
-  /// **'لا تلوين للتجويد في مصاحف الروايات (ورش وقالون والدوري وشعبة): لا توجد بعد بيانات أحكام موثوقة لهذه الروايات، ولا نضع أحكاما بلا مصدر. التلوين يعمل في مصاحف حفص.'**
+  /// **'لا تلوين للتجويد في مصاحف الروايات (ورش وقالون والدوري والسوسي وشعبة): لا توجد بعد بيانات أحكام موثوقة لهذه الروايات، ولا نضع أحكاما بلا مصدر. التلوين يعمل في مصاحف حفص.'**
   String get tajweedNoDataRiwaya;
 
   /// No description provided for @tajweedHamzatWasl.
@@ -3608,11 +3822,41 @@ abstract class AppLocalizations {
   /// **'مصحف المدينة برواية الدوري عن أبي عمرو'**
   String get editionDouri;
 
+  /// No description provided for @editionSousi.
+  ///
+  /// In ar, this message translates to:
+  /// **'مصحف المدينة برواية السوسي عن أبي عمرو'**
+  String get editionSousi;
+
   /// No description provided for @editionShubah.
   ///
   /// In ar, this message translates to:
   /// **'مصحف المدينة برواية شعبة عن عاصم'**
   String get editionShubah;
+
+  /// No description provided for @editionBazzi.
+  ///
+  /// In ar, this message translates to:
+  /// **'مصحف المدينة برواية البزي عن ابن كثير'**
+  String get editionBazzi;
+
+  /// No description provided for @editionQunbul.
+  ///
+  /// In ar, this message translates to:
+  /// **'مصحف المدينة برواية قنبل عن ابن كثير'**
+  String get editionQunbul;
+
+  /// No description provided for @editionKhalaf.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصحف برواية خلف عن حمزة'**
+  String get editionKhalaf;
+
+  /// No description provided for @editionHisham.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصحف برواية هشام عن ابن عامر'**
+  String get editionHisham;
 
   /// No description provided for @riwayaWarsh.
   ///
@@ -3632,11 +3876,47 @@ abstract class AppLocalizations {
   /// **'رواية الدوري عن أبي عمرو'**
   String get riwayaDouri;
 
+  /// No description provided for @riwayaSousi.
+  ///
+  /// In ar, this message translates to:
+  /// **'رواية السوسي عن أبي عمرو'**
+  String get riwayaSousi;
+
   /// No description provided for @riwayaShubah.
   ///
   /// In ar, this message translates to:
   /// **'رواية شعبة عن عاصم'**
   String get riwayaShubah;
+
+  /// No description provided for @riwayaBazzi.
+  ///
+  /// In ar, this message translates to:
+  /// **'رواية البزي عن ابن كثير'**
+  String get riwayaBazzi;
+
+  /// No description provided for @riwayaQunbul.
+  ///
+  /// In ar, this message translates to:
+  /// **'رواية قنبل عن ابن كثير'**
+  String get riwayaQunbul;
+
+  /// No description provided for @riwayaKhalaf.
+  ///
+  /// In ar, this message translates to:
+  /// **'رواية خلف عن حمزة'**
+  String get riwayaKhalaf;
+
+  /// No description provided for @riwayaHisham.
+  ///
+  /// In ar, this message translates to:
+  /// **'رواية هشام عن ابن عامر'**
+  String get riwayaHisham;
+
+  /// No description provided for @newBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'جديد'**
+  String get newBadge;
 
   /// No description provided for @riwayatTitle.
   ///
@@ -3702,6 +3982,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'نص الآية في {riwaya}'**
   String riwayaVerseText(String riwaya);
+
+  /// No description provided for @riwayaNoRecitation.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد في التطبيق بعد تلاوة لهذه الرواية: {riwaya}.'**
+  String riwayaNoRecitation(String riwaya);
 
   /// No description provided for @riwayaRecitersNote.
   ///
@@ -4300,7 +4586,7 @@ abstract class AppLocalizations {
   /// No description provided for @whatsNewDone.
   ///
   /// In ar, this message translates to:
-  /// **'حسنا'**
+  /// **'حسنًا'**
   String get whatsNewDone;
 
   /// No description provided for @newOneVerse.
@@ -4768,7 +5054,7 @@ abstract class AppLocalizations {
   /// No description provided for @askCreditLine.
   ///
   /// In ar, this message translates to:
-  /// **'قراءتك الأخيرة تدخل في «{plan}». أتُحتسب لها؟'**
+  /// **'قراءة سابقة لك تدخل في «{plan}». أتُحتسب لها؟'**
   String askCreditLine(String plan);
 
   /// No description provided for @askCreditCount.
@@ -8924,173 +9210,323 @@ abstract class AppLocalizations {
   /// **'أخّرها'**
   String get fasilMoveDown;
 
-  /// No description provided for @whatsNewBuild.
-  ///
-  /// In ar, this message translates to:
-  /// **'التحديث {build}'**
-  String whatsNewBuild(String build);
-
   /// No description provided for @whatsNewIntro.
   ///
   /// In ar, this message translates to:
   /// **'ما أضفناه وحسّنّاه في التحديثات الأخيرة.'**
   String get whatsNewIntro;
 
-  /// No description provided for @wn42Fawasil.
+  /// No description provided for @whatsNewTry.
   ///
   /// In ar, this message translates to:
-  /// **'فواصل على ذوقك'**
-  String get wn42Fawasil;
+  /// **'جرّبها'**
+  String get whatsNewTry;
 
-  /// No description provided for @wn42FawasilBody.
+  /// No description provided for @wn210RiwayatTitle.
   ///
   /// In ar, this message translates to:
-  /// **'لكل فاصل شكله وخامته ولونه، وتتسع الصفحة لثمانية فواصل؛ فإن أضفت تاسعًا عرضنا عليك نقل أحدها أو حذفه.'**
-  String get wn42FawasilBody;
+  /// **'{count, plural, one{رواية جديدة} two{روايتان جديدتان} other{روايات جديدة}}'**
+  String wn210RiwayatTitle(int count);
 
-  /// No description provided for @wn42Index.
+  /// No description provided for @wn210RiwayatBody.
   ///
   /// In ar, this message translates to:
-  /// **'الفواصل في الفهرس'**
-  String get wn42Index;
+  /// **'{count, plural, one{مصحف رواية {names} متاح الآن في التطبيق. نزّله واختره من قائمة المصاحف.} two{مصحفا روايتي {names} متاحان الآن في التطبيق. نزّلهما واخترهما من قائمة المصاحف.} other{مصاحف روايات {names} متاحة الآن في التطبيق. نزّل ما تريده منها واختره من قائمة المصاحف.}}'**
+  String wn210RiwayatBody(int count, String names);
 
-  /// No description provided for @wn42IndexBody.
+  /// No description provided for @wn210RiwayaSusi.
   ///
   /// In ar, this message translates to:
-  /// **'انقل أي فاصل إلى سورة وآية أو إلى صفحة، وأعد تسميته أو ترتيبه، واحذفه مع إمكان التراجع.'**
-  String get wn42IndexBody;
+  /// **'السوسي عن أبي عمرو'**
+  String get wn210RiwayaSusi;
 
-  /// No description provided for @wn42Ribbons.
+  /// No description provided for @wn210RiwayaBazzi.
   ///
   /// In ar, this message translates to:
-  /// **'أشرطة في الهامش'**
-  String get wn42Ribbons;
+  /// **'البزي عن ابن كثير'**
+  String get wn210RiwayaBazzi;
 
-  /// No description provided for @wn42RibbonsBody.
+  /// No description provided for @wn210RiwayaQunbul.
   ///
   /// In ar, this message translates to:
-  /// **'تتدلى الأشرطة في هامش الصفحة بجوار النص كشريط المصحف، ولا تغطي سطرًا أبدًا.'**
-  String get wn42RibbonsBody;
+  /// **'قنبل عن ابن كثير'**
+  String get wn210RiwayaQunbul;
 
-  /// No description provided for @wn42Speed.
+  /// No description provided for @wn210RiwayaBazziQunbul.
   ///
   /// In ar, this message translates to:
-  /// **'تقليب أسلس'**
-  String get wn42Speed;
+  /// **'البزي وقنبل عن ابن كثير'**
+  String get wn210RiwayaBazziQunbul;
 
-  /// No description provided for @wn42SpeedBody.
+  /// No description provided for @wn210RiwayaKhalaf.
   ///
   /// In ar, this message translates to:
-  /// **'صار تقليب الصفحات أخف وأسرع، وتنفتح الصفحة من الفهرس ومن الشاشة الرئيسية في الحال.'**
-  String get wn42SpeedBody;
+  /// **'خلف عن حمزة'**
+  String get wn210RiwayaKhalaf;
 
-  /// No description provided for @wn42Crash.
+  /// No description provided for @wn210RiwayaHisham.
   ///
   /// In ar, this message translates to:
-  /// **'تقارير أعطال مجهولة الهوية'**
-  String get wn42Crash;
+  /// **'هشام عن ابن عامر'**
+  String get wn210RiwayaHisham;
 
-  /// No description provided for @wn42CrashBody.
+  /// No description provided for @wn210RecitersTitle.
   ///
   /// In ar, this message translates to:
-  /// **'بإذنك وحده: تقارير لا تحمل اسمك ولا جهازك ولا ما تكتبه، تعيننا على إصلاح الأخطاء أسرع، ويمكنك تغييرها من الإعدادات.'**
-  String get wn42CrashBody;
+  /// **'{count, plural, one{قارئ جديد} two{قارئان جديدان} other{قرّاء جدد}}'**
+  String wn210RecitersTitle(int count);
 
-  /// No description provided for @wn41Hifz.
+  /// No description provided for @wn210RecitersBody.
   ///
   /// In ar, this message translates to:
-  /// **'وضع الحفظ'**
-  String get wn41Hifz;
+  /// **'{count, plural, one{تلاوة مرتلة جديدة برواية حفص عن عاصم.} two{تلاوتان مرتلتان جديدتان برواية حفص عن عاصم.} other{تلاوات مرتلة جديدة برواية حفص عن عاصم.}}'**
+  String wn210RecitersBody(int count);
 
-  /// No description provided for @wn41HifzBody.
+  /// No description provided for @wn210RecitersSheikh.
   ///
   /// In ar, this message translates to:
-  /// **'يخفي المصحف الكلمات لتستظهرها، بخمسة أنماط للإخفاء، وتنكشف الكلمة بلمسة أو مع تلاوتك.'**
-  String get wn41HifzBody;
+  /// **'الشيخ {name}'**
+  String wn210RecitersSheikh(String name);
 
-  /// No description provided for @wn41Group.
+  /// No description provided for @wn210RecitersListen.
   ///
   /// In ar, this message translates to:
-  /// **'الختمة الجماعية'**
-  String get wn41Group;
+  /// **'استمع الآن'**
+  String get wn210RecitersListen;
 
-  /// No description provided for @wn41GroupBody.
+  /// No description provided for @wn210Hidden.
   ///
   /// In ar, this message translates to:
-  /// **'أنشئ ختمة وشارك رابطها، فيختار كل مشارك جزءًا باسمه، بلا حساب ولا بريد.'**
-  String get wn41GroupBody;
+  /// **'إخفاء كامل عند الحفظ'**
+  String get wn210Hidden;
 
-  /// No description provided for @wn41Report.
+  /// No description provided for @wn210HiddenBody.
   ///
   /// In ar, this message translates to:
-  /// **'التقرير الأسبوعي'**
-  String get wn41Report;
+  /// **'عند الحفظ بإخفاء الكلمات لا يبقى من الكلمة المخفية أي أثر على الصفحة، في كل المصاحف.'**
+  String get wn210HiddenBody;
 
-  /// No description provided for @wn41ReportBody.
+  /// No description provided for @wn210Writing.
   ///
   /// In ar, this message translates to:
-  /// **'دقائق قراءتك واستماعك وصفحات أسبوعك وتقدّم ختماتك، بملاحظات هادئة لا تقارن بين الأسابيع.'**
-  String get wn41ReportBody;
+  /// **'أسطر للكتابة ونص باهت'**
+  String get wn210Writing;
 
-  /// No description provided for @wn41Sync.
+  /// No description provided for @wn210WritingBody.
   ///
   /// In ar, this message translates to:
-  /// **'المزامنة بين أجهزتك'**
-  String get wn41Sync;
+  /// **'في أوضاع الإخفاء: أسطر مكان الكلمات المخفية، أو نص باهت جدًا تكتب فوقه.'**
+  String get wn210WritingBody;
 
-  /// No description provided for @wn41SyncBody.
+  /// No description provided for @wn210Print.
   ///
   /// In ar, this message translates to:
-  /// **'تنتقل فواصلك وختماتك ومسبحتك وإعداداتك بين أجهزتك عبر iCloud أو Google Drive الخاص بك، دون خادم لتبيان.'**
-  String get wn41SyncBody;
+  /// **'الطباعة وملفات PDF'**
+  String get wn210Print;
 
-  /// No description provided for @wn41Watch.
+  /// No description provided for @wn210PrintBody.
   ///
   /// In ar, this message translates to:
-  /// **'الساعة'**
-  String get wn41Watch;
+  /// **'اطبع صفحة أو سورة أو جزءًا أو حزبًا، أو احفظها في ملف PDF.'**
+  String get wn210PrintBody;
 
-  /// No description provided for @wn41WatchBody.
+  /// No description provided for @wn210Hold.
   ///
   /// In ar, this message translates to:
-  /// **'ورد اليوم والمسبحة على Apple Watch وWear OS، مع إضافات لواجهة الساعة.'**
-  String get wn41WatchBody;
+  /// **'مشاركة السورة والجزء والحزب'**
+  String get wn210Hold;
 
-  /// No description provided for @wn41Video.
+  /// No description provided for @wn210Tajweed.
   ///
   /// In ar, this message translates to:
-  /// **'المشاركة مقطعًا مرئيًا'**
-  String get wn41Video;
+  /// **'أحكام التجويد في خدمات الآية'**
+  String get wn210Tajweed;
 
-  /// No description provided for @wn41VideoBody.
+  /// No description provided for @wn210TajweedBody.
   ///
   /// In ar, this message translates to:
-  /// **'شارك آيات بتلاوة القارئ الذي تختاره في مقطع رأسي يُصنع على جهازك، بلا موسيقى ولا مؤثرات.'**
-  String get wn41VideoBody;
+  /// **'حدّد آية في مصاحف حفص لترى أحكامها بألوانها، واضغط عليها لتعرف كلمات كل حكم.'**
+  String get wn210TajweedBody;
 
-  /// No description provided for @wn41A11y.
+  /// No description provided for @verseTajweedCard.
   ///
   /// In ar, this message translates to:
-  /// **'إمكانية الوصول'**
-  String get wn41A11y;
+  /// **'أحكام التجويد في الآية'**
+  String get verseTajweedCard;
 
-  /// No description provided for @wn41A11yBody.
+  /// No description provided for @verseTajweedTitle.
   ///
   /// In ar, this message translates to:
-  /// **'تقليل الحركة، وقراءة رقم الآية لقارئ الشاشة، ونص أكبر حتى الضعف دون تداخل.'**
-  String get wn41A11yBody;
+  /// **'أحكام التجويد'**
+  String get verseTajweedTitle;
 
-  /// No description provided for @wn40Tasbih.
+  /// No description provided for @verseTajweedError.
   ///
   /// In ar, this message translates to:
-  /// **'المسبحة'**
-  String get wn40Tasbih;
+  /// **'تعذرت قراءة أحكام هذه الآية.'**
+  String get verseTajweedError;
 
-  /// No description provided for @wn40TasbihBody.
+  /// No description provided for @wn210SearchServices.
   ///
   /// In ar, this message translates to:
-  /// **'زر التصفير والضغط المطوّل يستجيبان كما ينبغي، ولكل ذكر من الأذكار المعدّة وصف قصير.'**
-  String get wn40TasbihBody;
+  /// **'خدمات الآية من نتائج البحث'**
+  String get wn210SearchServices;
+
+  /// No description provided for @wn210SearchServicesBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط مطولًا على أي نتيجة لتفتح خدمات الآية دون أن تغادر البحث.'**
+  String get wn210SearchServicesBody;
+
+  /// No description provided for @searchOpenVerseServices.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح خدمات الآية'**
+  String get searchOpenVerseServices;
+
+  /// No description provided for @searchServicesUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحديد الآية في المصحف الحالي.'**
+  String get searchServicesUnavailable;
+
+  /// No description provided for @wn210HoldBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط مطولًا على اسم السورة أو الجزء أو الحزب لمشاركته أو طباعته.'**
+  String get wn210HoldBody;
+
+  /// No description provided for @wn210Irab.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإعراب والصرف'**
+  String get wn210Irab;
+
+  /// No description provided for @wn210IrabBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعرض شاشة الكلمة الآن إعرابها وصرفها.'**
+  String get wn210IrabBody;
+
+  /// No description provided for @wn210Khatmas.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكثر من ختمة معًا'**
+  String get wn210Khatmas;
+
+  /// No description provided for @wn210KhatmasBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ أكثر من ختمة، وتابعها كلها في وقت واحد.'**
+  String get wn210KhatmasBody;
+
+  /// No description provided for @wn210Cumulative.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكرار تراكمي للحفظ'**
+  String get wn210Cumulative;
+
+  /// No description provided for @wn210CumulativeBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تُضاف إلى التكرار آية بعد آية، ويُعاد معها ما سبقها.'**
+  String get wn210CumulativeBody;
+
+  /// No description provided for @wn210AutoScroll.
+  ///
+  /// In ar, this message translates to:
+  /// **'التمرير التلقائي والهاتف بالعرض'**
+  String get wn210AutoScroll;
+
+  /// No description provided for @wn210AutoScrollBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'صارت الصفحة بعرض الشاشة وبخط واضح، بعد أن كان الخط يصغر جدًا. وإن أدرت الهاتف أثناء التمرير بقيت في موضعك.'**
+  String get wn210AutoScrollBody;
+
+  /// No description provided for @wn205Quarter.
+  ///
+  /// In ar, this message translates to:
+  /// **'ربع الحزب أعلى الصفحة'**
+  String get wn205Quarter;
+
+  /// No description provided for @wn205QuarterBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'يظهر أعلى صفحة المصحف رقم الحزب والربع الذي تقرأ فيه، في كل المصاحف.'**
+  String get wn205QuarterBody;
+
+  /// No description provided for @wn205Place.
+  ///
+  /// In ar, this message translates to:
+  /// **'موضع قراءتك محفوظ'**
+  String get wn205Place;
+
+  /// No description provided for @wn205PlaceBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يغيّره البحث ولا الفهرس ولا الروابط. وبعد أي انتقال يظهر شريط فيه «ارجع لموضعي» و«تابع من هنا».'**
+  String get wn205PlaceBody;
+
+  /// No description provided for @wn205Services.
+  ///
+  /// In ar, this message translates to:
+  /// **'خدمات الآية أقصر وأوضح'**
+  String get wn205Services;
+
+  /// No description provided for @wn205ServicesBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأهم أولًا في أزرار متجاورة، ثم الفواصل، والباقي في «المزيد» و«مشاركة».'**
+  String get wn205ServicesBody;
+
+  /// No description provided for @wn205Glow.
+  ///
+  /// In ar, this message translates to:
+  /// **'إطار ذهبي حول الآية'**
+  String get wn205Glow;
+
+  /// No description provided for @wn205GlowBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'الآية التي تصل إليها من البحث أو من رابط أو فاصل يحيط بها إطار ذهبي، ويزول بأول لمسة.'**
+  String get wn205GlowBody;
+
+  /// No description provided for @wn205Zoom.
+  ///
+  /// In ar, this message translates to:
+  /// **'أزرار تكبير الصفحة'**
+  String get wn205Zoom;
+
+  /// No description provided for @wn205ZoomBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات.'**
+  String get wn205ZoomBody;
+
+  /// No description provided for @wn205ZoomBodyMac.
+  ///
+  /// In ar, this message translates to:
+  /// **'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات. والاختصارات: ⌘ مع + أو − أو 0، و⌘ مع W لإغلاق النافذة.'**
+  String get wn205ZoomBodyMac;
+
+  /// No description provided for @wn205ZoomBodyCtrl.
+  ///
+  /// In ar, this message translates to:
+  /// **'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات. والاختصارات: Ctrl مع + أو − أو 0.'**
+  String get wn205ZoomBodyCtrl;
+
+  /// No description provided for @wn205Fixes.
+  ///
+  /// In ar, this message translates to:
+  /// **'إصلاحات وتحسينات'**
+  String get wn205Fixes;
+
+  /// No description provided for @wn205FixesBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'يكتمل تحميل السور كلها بعد مغادرة الشاشة، وصار الانتقال إلى صفحة أكثر ثباتًا، والرجوع من نتيجة البحث يعيدك إلى النتائج.'**
+  String get wn205FixesBody;
 
   /// No description provided for @khatmaPlansLoadFailed.
   ///
@@ -9103,66 +9539,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'اللون {n} من {count}'**
   String fasilColorOption(int n, int count);
-
-  /// No description provided for @wn42Night.
-  ///
-  /// In ar, this message translates to:
-  /// **'ليلي وأسود متمايزان'**
-  String get wn42Night;
-
-  /// No description provided for @wn42NightBody.
-  ///
-  /// In ar, this message translates to:
-  /// **'صار الوضعان الليلي والأسود مختلفين بوضوح، والأسود أسود خالص يناسب شاشات OLED.'**
-  String get wn42NightBody;
-
-  /// No description provided for @wn42Kahf.
-  ///
-  /// In ar, this message translates to:
-  /// **'تذكير سورة الكهف'**
-  String get wn42Kahf;
-
-  /// No description provided for @wn42KahfBody.
-  ///
-  /// In ar, this message translates to:
-  /// **'تذكير يوم الجمعة بقراءة سورة الكهف، مفعّل افتراضيًا ويمكنك إيقافه من الإعدادات.'**
-  String get wn42KahfBody;
-
-  /// No description provided for @wn42Voice.
-  ///
-  /// In ar, this message translates to:
-  /// **'اختصارات Siri وGoogle Assistant'**
-  String get wn42Voice;
-
-  /// No description provided for @wn42VoiceBody.
-  ///
-  /// In ar, this message translates to:
-  /// **'افتح المصحف أو ورد اليوم أو المسبحة بصوتك.'**
-  String get wn42VoiceBody;
-
-  /// No description provided for @wn42Live.
-  ///
-  /// In ar, this message translates to:
-  /// **'التلاوة على شاشة القفل'**
-  String get wn42Live;
-
-  /// No description provided for @wn42LiveBody.
-  ///
-  /// In ar, this message translates to:
-  /// **'نشاط مباشر وجزيرة ديناميكية على iPhone يعرضان التلاوة وتقدّم السورة، مع الانتقال إلى الآية السابقة والتالية.'**
-  String get wn42LiveBody;
-
-  /// No description provided for @wn42Desktop.
-  ///
-  /// In ar, this message translates to:
-  /// **'تبيان على Windows وLinux'**
-  String get wn42Desktop;
-
-  /// No description provided for @wn42DesktopBody.
-  ///
-  /// In ar, this message translates to:
-  /// **'تطبيقان لسطح المكتب، يُنزَّلان من موقع تبيان.'**
-  String get wn42DesktopBody;
 
   /// No description provided for @widgetListen.
   ///
@@ -9953,7 +10329,7 @@ abstract class AppLocalizations {
   /// No description provided for @adhanShort.
   ///
   /// In ar, this message translates to:
-  /// **'حتى «حي على الصلاة»'**
+  /// **'أذان مختصر (أقل من 30 ثانية)'**
   String get adhanShort;
 
   /// No description provided for @adhanAppleNote.
@@ -10226,6 +10602,18 @@ abstract class AppLocalizations {
   /// **'معاينة {name}'**
   String adhanPreview(String name);
 
+  /// No description provided for @adhanHasFajr.
+  ///
+  /// In ar, this message translates to:
+  /// **'له أذان فجر'**
+  String get adhanHasFajr;
+
+  /// No description provided for @adhanFajrPreview.
+  ///
+  /// In ar, this message translates to:
+  /// **'معاينة أذان الفجر بصوت {name}'**
+  String adhanFajrPreview(String name);
+
   /// No description provided for @adhanDownload.
   ///
   /// In ar, this message translates to:
@@ -10409,7 +10797,7 @@ abstract class AppLocalizations {
   /// No description provided for @adhanInUseShort.
   ///
   /// In ar, this message translates to:
-  /// **'«حي على الصلاة» فقط'**
+  /// **'الأذان المختصر فقط'**
   String get adhanInUseShort;
 
   /// No description provided for @adhanInUseFull.
@@ -13968,6 +14356,234 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'دعاء الشيخ الشعراوي'**
   String get duaAudioName;
+
+  /// No description provided for @memorizePlaceTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكان الكلمات المخفية'**
+  String get memorizePlaceTitle;
+
+  /// No description provided for @placeBlank.
+  ///
+  /// In ar, this message translates to:
+  /// **'فارغ'**
+  String get placeBlank;
+
+  /// No description provided for @placeLines.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسطر للكتابة'**
+  String get placeLines;
+
+  /// No description provided for @placeFaint.
+  ///
+  /// In ar, this message translates to:
+  /// **'نص باهت'**
+  String get placeFaint;
+
+  /// No description provided for @printPdf.
+  ///
+  /// In ar, this message translates to:
+  /// **'طباعة / PDF'**
+  String get printPdf;
+
+  /// No description provided for @printTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'طباعة'**
+  String get printTitle;
+
+  /// No description provided for @printWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما يُطبع'**
+  String get printWhat;
+
+  /// No description provided for @printScopePage.
+  ///
+  /// In ar, this message translates to:
+  /// **'صفحة'**
+  String get printScopePage;
+
+  /// No description provided for @printScopeQuarter.
+  ///
+  /// In ar, this message translates to:
+  /// **'ربع'**
+  String get printScopeQuarter;
+
+  /// No description provided for @printScopeHizb.
+  ///
+  /// In ar, this message translates to:
+  /// **'حزب'**
+  String get printScopeHizb;
+
+  /// No description provided for @printScopeJuz.
+  ///
+  /// In ar, this message translates to:
+  /// **'جزء'**
+  String get printScopeJuz;
+
+  /// No description provided for @printScopeSurah.
+  ///
+  /// In ar, this message translates to:
+  /// **'سورة'**
+  String get printScopeSurah;
+
+  /// No description provided for @printScopeRange.
+  ///
+  /// In ar, this message translates to:
+  /// **'من – إلى'**
+  String get printScopeRange;
+
+  /// No description provided for @printFrom.
+  ///
+  /// In ar, this message translates to:
+  /// **'من صفحة'**
+  String get printFrom;
+
+  /// No description provided for @printTo.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلى صفحة'**
+  String get printTo;
+
+  /// No description provided for @printContent.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحتوى'**
+  String get printContent;
+
+  /// No description provided for @printAsIs.
+  ///
+  /// In ar, this message translates to:
+  /// **'كما في المصحف'**
+  String get printAsIs;
+
+  /// No description provided for @printOriginal.
+  ///
+  /// In ar, this message translates to:
+  /// **'صفحة الأصل بعدها للتصحيح'**
+  String get printOriginal;
+
+  /// No description provided for @printPaper.
+  ///
+  /// In ar, this message translates to:
+  /// **'الورق'**
+  String get printPaper;
+
+  /// No description provided for @printPaperTwo.
+  ///
+  /// In ar, this message translates to:
+  /// **'صفحتان على A4'**
+  String get printPaperTwo;
+
+  /// No description provided for @printFrame.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإطار'**
+  String get printFrame;
+
+  /// No description provided for @printFrameLine.
+  ///
+  /// In ar, this message translates to:
+  /// **'خط بسيط'**
+  String get printFrameLine;
+
+  /// No description provided for @printFrameTheme.
+  ///
+  /// In ar, this message translates to:
+  /// **'إطار المظهر'**
+  String get printFrameTheme;
+
+  /// No description provided for @printFrameNone.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلا إطار'**
+  String get printFrameNone;
+
+  /// No description provided for @printBlackWhite.
+  ///
+  /// In ar, this message translates to:
+  /// **'أبيض وأسود'**
+  String get printBlackWhite;
+
+  /// No description provided for @printPages.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, one{صفحة واحدة} two{صفحتان} few{{n} صفحات} other{{n} صفحة}}'**
+  String printPages(int count, String n);
+
+  /// No description provided for @printSheets.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, one{ورقة واحدة} two{ورقتان} few{{n} ورقات} other{{n} ورقة}}'**
+  String printSheets(int count, String n);
+
+  /// No description provided for @printWithOriginal.
+  ///
+  /// In ar, this message translates to:
+  /// **'{sheets} مع الأصل'**
+  String printWithOriginal(String sheets);
+
+  /// No description provided for @printSavePdf.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ PDF'**
+  String get printSavePdf;
+
+  /// No description provided for @printPreparing.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ تجهيز الصفحة {n} من {total}'**
+  String printPreparing(String n, String total);
+
+  /// No description provided for @printFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذر تجهيز الصفحات للطباعة'**
+  String get printFailed;
+
+  /// No description provided for @printUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'نافذة الطباعة غير متاحة على هذا الجهاز؛ احفظ ملف PDF واطبعه منه.'**
+  String get printUnavailable;
+
+  /// No description provided for @printTooLarge.
+  ///
+  /// In ar, this message translates to:
+  /// **'الملف كبير على نافذة الطباعة؛ احفظ ملف PDF واطبعه منه.'**
+  String get printTooLarge;
+
+  /// No description provided for @printSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'حُفظ ملف PDF'**
+  String get printSaved;
+
+  /// No description provided for @printOptions.
+  ///
+  /// In ar, this message translates to:
+  /// **'خيارات الطباعة'**
+  String get printOptions;
+
+  /// No description provided for @scopeShareImage.
+  ///
+  /// In ar, this message translates to:
+  /// **'صورة'**
+  String get scopeShareImage;
+
+  /// No description provided for @scopeShareText.
+  ///
+  /// In ar, this message translates to:
+  /// **'نص'**
+  String get scopeShareText;
+
+  /// No description provided for @scopeShareVideo.
+  ///
+  /// In ar, this message translates to:
+  /// **'فيديو'**
+  String get scopeShareVideo;
 }
 
 class _AppLocalizationsDelegate

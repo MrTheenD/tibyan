@@ -131,6 +131,7 @@ class Khatmah {
     this.aheadChoice,
     this.recovery,
     this.edition = 'madina1441',
+    this.editionOwn = false,
     this.reminderTime,
     this.pauses = const [],
     this.createdAt,
@@ -173,8 +174,11 @@ class Khatmah {
   final AheadChoice? aheadChoice;
   final RecoveryChoice? recovery;
 
-  /// The edition it was made in: for showing only.
+  /// The edition it was made in, and whether it is read in it: its pages
+  /// are then shown in that mushaf and continuing opens it. Otherwise it
+  /// follows the mushaf open. What is read is kept in verses either way.
   final String edition;
+  final bool editionOwn;
   final int? reminderTime;
   final List<PausePeriod> pauses;
   final DateTime? createdAt;
@@ -219,6 +223,7 @@ class Khatmah {
     AheadChoice? Function()? aheadChoice,
     RecoveryChoice? Function()? recovery,
     String? edition,
+    bool? editionOwn,
     int? Function()? reminderTime,
     List<PausePeriod>? pauses,
     DateTime? Function()? createdAt,
@@ -246,6 +251,7 @@ class Khatmah {
     aheadChoice: aheadChoice == null ? this.aheadChoice : aheadChoice(),
     recovery: recovery == null ? this.recovery : recovery(),
     edition: edition ?? this.edition,
+    editionOwn: editionOwn ?? this.editionOwn,
     reminderTime: reminderTime == null ? this.reminderTime : reminderTime(),
     pauses: pauses ?? this.pauses,
     createdAt: createdAt == null ? this.createdAt : createdAt(),

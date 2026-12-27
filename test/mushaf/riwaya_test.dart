@@ -155,6 +155,154 @@ void main() {
       expect(data.hafsWord(2, 1, 1, hafs), isNull);
     });
 
+    test('read the same: signs of the Maghribi script set aside, vowels '
+        'kept', () {
+      for (final (hafs, warsh) in [
+        ('ٱلۡحَمۡدُ', 'اِ۬لْحَمْدُ'),
+        ('لِلَّهِ', 'لِلهِ'),
+        ('ٱلدِّينِ', 'اِ۬لدِّينِۖ'),
+        ('مَرَضٗاۖ', 'مَرَضاٗۖ'),
+        ('فِي', 'فِے'),
+        ('مَن', 'مَنْ'),
+        ('يَقُولُ', 'يَّقُولُ'),
+        ('ٱلَّذِينَ', 'اَ۬لذِينَ'),
+        // A hamza put after its seat, or without one, and below or above.
+        ('شِئۡتُمَا', 'شِئْتُمَاۖ'),
+        ('شَيۡـٔٗا', 'شَئْاٗ'),
+        ('خَٰسِـِٔينَ', 'خَٰسِـِٕينَۖ'),
+        // The alif drawn as a yeh, and the tanwin put on the alif.
+        ('فَسَوَّىٰهُنَّ', 'فَسَوَّيٰهُنَّ'),
+        ('أَبَدَۢا', 'أَبَداَۢ'),
+        // A doubled lam without its signs.
+        ('ٱلَّيۡلِ', 'اِ۬ليْلِ'),
+      ]) {
+        expect(RiwayaData.sameReading(warsh, hafs), isTrue, reason: hafs);
+      }
+      for (final (hafs, other) in [
+        ('مَٰلِكِ', 'مَلِكِ'),
+        ('ٱلۡبِرَّ', 'اَ۬لْبِرُّ'),
+        ('يُوصَىٰ', 'يُوصِے'),
+        ('عَلَىٰٓ', 'عَلَيَّ'),
+        ('وَهُوَ', 'وَهْوَ'),
+        ('إِنِّيٓ', 'إِنِّيَ'),
+        ('وَأَرۡجُلَكُمۡ', 'وَأَرۡجُلِكُمۡ'),
+        ('يَكۡذِبُونَ', 'يُكَذِّبُونَ'),
+        // One hamza eased or two read: the madd over the alif tells them.
+        ('ءَا۬عۡجَمِيّٞ', 'ءَآعْجَمِيّٞ'),
+        ('ءَامَنتُم', 'ءَاٰ۬مَنتُم'),
+      ]) {
+        expect(RiwayaData.sameReading(other, hafs), isFalse, reason: hafs);
+      }
+    });
+
+    test('the words of a Hafs verse a riwaya reads the same', () {
+      expect(
+        data.wordsReadAsHafs(1, 2, [
+          'ٱلۡحَمۡدُ',
+          'لِلَّهِ',
+          'رَبِّ',
+          'ٱلۡعَٰلَمِينَ',
+        ]),
+        {1, 2, 3, 4},
+      );
+      // Warsh reads مَلِكِ: same letters, another word.
+      expect(data.wordsReadAsHafs(1, 4, ['مَٰلِكِ', 'يَوۡمِ', 'ٱلدِّينِ']), {
+        2,
+        3,
+      });
+      // The basmala is no Warsh verse, and 2:1 is joined to 2:2 there.
+      expect(data.wordsReadAsHafs(1, 1, ['بِسۡمِ']), isEmpty);
+      expect(data.wordsReadAsHafs(2, 1, ['الٓمٓ']), isEmpty);
+    });
+
+    test('the i\'rab of a verse stands only when no word of it is another '
+        'word', () {
+      const hamd = ['ٱلۡحَمۡدُ', 'لِلَّهِ', 'رَبِّ', 'ٱلۡعَٰلَمِينَ'];
+      expect(data.irabHolds(1, 2, hamd), isTrue);
+      expect(data.irabHolds(1, 4, ['مَٰلِكِ', 'يَوۡمِ', 'ٱلدِّينِ']), isFalse);
+      // Another count, and verses not one to one.
+      expect(data.irabHolds(1, 2, hamd.sublist(1)), isFalse);
+      expect(data.irabHolds(2, 1, ['الٓمٓ']), isFalse);
+      // Words of the KFGQPC texts, verbatim, and the place of the one
+      // looked at.
+      for (final (hafs, own, w) in [
+        // A hamza dropped, and its vowel given to the word before.
+        (['وَإِذۡ', 'أَخَذۡنَا'], ['وَإِذَ', 'اَخَذْنَا'], 0),
+        (['وَإِذۡ', 'أَخَذۡنَا'], ['وَإِذَ', 'اَخَذْنَا'], 1),
+        (['خَلَوۡاْ', 'إِلَىٰ'], ['خَلَوِاْ', 'اِلَىٰ'], 0),
+        (['خَلَوۡاْ', 'إِلَىٰ'], ['خَلَوِاْ', 'اِلَىٰ'], 1),
+        (['وَمَتَٰعٌ', 'إِلَىٰ'], ['وَمَتَٰعٌ', 'اِلَىٰ'], 1),
+        (['فَإِنۡ', 'أُحۡصِرۡتُمۡ'], ['فَإِنُ', 'ا۟حْصِرْتُمْ'], 1),
+        (['أَلَمۡ', 'تَعۡلَمۡ'], ['اَلَمْ', 'تَعْلَمَ'], 0),
+        (['وَإِذۡ', 'ءَاتَيۡنَا'], ['وَإِذَ', 'اٰتَيْنَا'], 0),
+        (['وَإِذۡ', 'ءَاتَيۡنَا'], ['وَإِذَ', 'اٰتَيْنَا'], 1),
+        // After the lam of the article.
+        (['ٱلۡأَرۡضِ'], ['اِ۬لَارْضِ'], 0),
+        (['وَبِٱلۡأٓخِرَةِ'], ['وَبِالَاخِرَةِ'], 0),
+        // Eased after another hamza.
+        (['ٱلسُّفَهَآءُۗ', 'أَلَآ'], ['اَ۬لسُّفَهَآءُۖ', 'اَ۬لَآ'], 1),
+        (['شُهَدَآءَ', 'إِذۡ'], ['شُهَدَآءَ', 'ا۪ذْ'], 1),
+        // A long vowel, or a waw or a ya, in its place.
+        (['يُؤۡمِنُونَ'], ['يُومِنُونَ'], 0),
+        (['فَأۡتُواْ'], ['فَاتُواْ'], 0),
+        (['بِئۡسَمَا'], ['بِيسَمَا'], 0),
+        (['يُؤَاخِذُكُمُ'], ['يُوَ۬اخِذُكُمُ'], 0),
+        (['لِئَلَّا'], ['لِيَ۬لَّا'], 0),
+        // The plural mim, the speaker's ya, a tilted fatha, and هۡوَ.
+        (['عَلَيۡهِمۡ'], ['عَلَيْهِمُۥٓ'], 0),
+        (['إِنِّيٓ', 'أَعۡلَمُ'], ['إِنِّيَ', 'أَعْلَمُ'], 0),
+        (['ٱلنَّاسِ'], ['اَ۬لنّ۪اسِ'], 0),
+        (['وَهُوَ'], ['وَهْوَ'], 0),
+        // The mim before a hamzat wasl, ذ joined into the ta, and the alif of
+        // أَنَا۠.
+        (['بِهِمُ', 'ٱلۡأَسۡبَابُ'], ['بِهِمِ', 'اِ۬لۡأَسۡبَابُ'], 0),
+        (['ٱتَّخَذۡتُمُ'], ['اَ۪تَّخَذتُّمُ'], 0),
+        (['أَنَا۠'], ['أَنَا'], 0),
+      ]) {
+        expect(
+          RiwayaData.sameButPronounced(own, hafs, w),
+          isTrue,
+          reason: '$hafs $w',
+        );
+        expect(RiwayaData.sameReading(own[w], hafs[w]), isFalse);
+      }
+      for (final (hafs, own, w) in [
+        // Another vowel, another word.
+        (['ٱلۡبِرَّ', 'أَن'], ['اَ۬لۡبِرُّ', 'أَن'], 0),
+        (['وَأَنَّهُۥ'], ['وَإِنَّهُۥ'], 0),
+        (['صَدَّقَ'], ['صَدَقَ'], 0),
+        (['أَفَمَنۡ', 'أَسَّسَ'], ['أَفَمَنُ', 'ا۟سِّسَ'], 1),
+        // أَوۡ أَمِنَ, and not a dropped hamza: the waw has its own vowel.
+        (['أَوَأَمِنَ', 'أَهۡلُ'], ['أَوَاَمِنَ', 'أَهْلُ'], 0),
+        // لِيَهَبَ, and not an eased hamza.
+        (['لِأَهَبَ'], ['لِاَ۬هَبَ'], 0),
+        (['لِأَهَبَ'], ['لِاَهَبَ'], 0),
+        (['حَمِئَةٖ'], ['حَٰمِيَةٖ'], 0),
+        // A hamzat wasl.
+        (['فَأَسۡرِ'], ['فَاسْرِ'], 0),
+        (['أَتَّخَذۡنَٰهُمۡ'], ['اِ۪تَّخَذۡنَٰهُمۡ'], 0),
+        // Dropped, but the word before it ends in a vowel in Hafs.
+        (['قَٰلَ', 'أَوَلَوۡ'], ['قُلَ', 'اَوَلَوْ'], 1),
+        (['بَٰلِغُ', 'أَمۡرِهِۦۚ'], ['بَٰلِغٌ', 'اَمْرَهُۥۖ'], 1),
+        // Doubled, but not for the letter before.
+        (['تَعۡدُواْ'], ['تَع۬دُّواْ'], 0),
+        // A verb in another mood, not the speaker's ya.
+        (['فَيُوحِيَ', 'بِإِذۡنِهِۦ'], ['فَيُوحِے', 'بِإِذْنِهِۦ'], 0),
+        // Nothing after it gives the word before its vowel.
+        (['مِنۡ', 'سس'], ['مِنَ', 'سس'], 0),
+        (['مِنۡ', 'أَهۡلِ'], ['مِنَ', 'أَهْلِ'], 0),
+        (['مِنۡ', 'أَهۡلِ'], ['مِنِ', 'اَهْلِ'], 0),
+        (['بِهِمُ', 'سس'], ['بِهِمِ', 'سس'], 0),
+        (['سسَ', 'ءَامَنَ'], ['سسَ', 'اٰمَنَ'], 1),
+      ]) {
+        expect(
+          RiwayaData.sameButPronounced(own, hafs, w),
+          isFalse,
+          reason: '$hafs $w',
+        );
+      }
+    });
+
     test('letters compared: marks dropped, hamza seats kept', () {
       expect(
         RiwayaData.wordLetters('يُومِنُونَ'),
@@ -162,24 +310,31 @@ void main() {
       );
       expect(RiwayaData.wordLetters('اِ۬لْحَمْدُ'), 'الحمد');
       expect(RiwayaData.wordLetters('ٱلۡحَمۡدُ'), 'الحمد');
+      // One letter in two characters, and two letters.
+      expect(RiwayaData.wordLetters('شِي\u0654ْتُمْ'), 'شئتم');
+      expect(RiwayaData.wordLetters('شَيْ\u0654اٗ'), 'شيا');
     });
   });
 
   group('riwaya editions', () {
-    test('four riwayat, each its own pack on the mirror', () {
+    test('five riwayat, each its own pack on the mirror', () {
       final riwayat = [
         for (final e in MushafEdition.values)
-          if (e.isRiwaya) e,
+          if (e.isRiwaya && !e.fromServer) e,
       ];
       expect(riwayat.map((e) => e.riwaya.name), [
         'warsh',
         'qalun',
         'douri',
+        'sousi',
         'shubah',
       ]);
       for (final e in riwayat) {
         final spec = PagePackSpec.of(e);
-        expect(spec.id, 'pages-${e.riwaya.name}-v2');
+        expect(
+          spec.id,
+          'pages-${e.riwaya.name}-v${e == MushafEdition.sousi ? 3 : 4}',
+        );
         expect(spec.url, startsWith('https://altibyan.app/mirror/'));
         expect(spec.sha256, hasLength(64));
         expect(spec.format, PackFormat.svgXz);

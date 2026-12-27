@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -165,6 +166,20 @@ Future<ImagePageData> loadOldPage(WidgetRef ref, int page) async {
     final m = markers[k];
     if (m == null || g.position > m.position) markers[k] = g;
   }
+  // Two markers' boxes (pages 164 and 454) take in the first word of the
+  // next verse too: the marker is what is right of it.
+  Rect ring(GlyphRow m) {
+    final r = rect(m);
+    var left = r.left;
+    for (final g in glyphs) {
+      final word = rect(g);
+      if (g.glyphId != m.glyphId && r.contains(word.center)) {
+        left = math.max(left, word.right);
+      }
+    }
+    return Rect.fromLTRB(left, r.top, r.right, r.bottom);
+  }
+
   return ImagePageData(
     image: image,
     geometry: oldEditionGeometry(
@@ -177,9 +192,8 @@ Future<ImagePageData> loadOldPage(WidgetRef ref, int page) async {
       for (final g in glyphs)
         ((surah: g.suraNumber, ayah: g.ayahNumber), rect(g)),
     ],
-    markers: {for (final e in markers.entries) e.key: rect(e.value)},
+    markers: {for (final e in markers.entries) e.key: ring(e.value)},
     hitSlop: 6,
     pieceLines: [for (final g in glyphs) g.lineNumber],
-    rowReach: 0,
   );
 }

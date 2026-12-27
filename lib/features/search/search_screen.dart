@@ -16,6 +16,7 @@ import '../mushaf/mushaf_providers.dart';
 import '../mushaf/presentation/mushaf_screen.dart';
 import '../mushaf/presentation/widgets/illuminated_frame.dart';
 import 'search_engine.dart';
+import 'search_verse_services_sheet.dart';
 import '../word_study/word_study_providers.dart';
 import '../mushaf/presentation/navigation.dart';
 import 'semantic/meaning_results.dart';
@@ -143,6 +144,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Future<void> _open(int surah, int ayah) async {
     await _remember(_field.text);
+    if (!mounted) return;
     // Search finds Hafs verses; a riwaya edition opens the page of the
     // riwaya verse that holds the found one (and outlines it there).
     final page = await ref.read(versePageProvider((surah, ayah)).future);
@@ -159,6 +161,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         ),
       ),
     );
+  }
+
+  bool _servicesOpen = false;
+
+  Future<void> _openServices(int surah, int ayah) async {
+    if (_servicesOpen) return;
+    _servicesOpen = true;
+    try {
+      await showSearchVerseServices(context, ref, (surah: surah, ayah: ayah));
+    } finally {
+      _servicesOpen = false;
+    }
   }
 
   String _scopeLabel(
@@ -344,7 +358,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
             Expanded(
               child: meaning
-                  ? MeaningResults(query: _query, onOpen: (s, a) => _open(s, a))
+                  ? MeaningResults(
+                      query: _query,
+                      onOpen: _open,
+                      onServices: _openServices,
+                    )
                   : _query.isEmpty
                   ? _History(
                       items: _history,
@@ -363,31 +381,44 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                       children: [
                         if (ref0 != null && surahs != null)
-                          Card(
-                            child: ListTile(
-                              leading: Icon(
-                                Icons.bookmark_outline,
-                                color: t.goldText,
-                              ),
-                              title: Text(
-                                ref0.ayah == null
-                                    ? l.surahWord(
-                                        surahName(
-                                          context,
-                                          surahs[ref0.surah - 1],
-                                        ),
-                                      )
-                                    : '${l.surahWord(surahName(context, surahs[ref0.surah - 1]))} | ${digits(ref0.ayah!)}',
-                              ),
-                              subtitle: Text(l.searchGoTo),
-                              onTap: () {
-                                final max = surahs[ref0.surah - 1].ayahCount;
-                                _open(
-                                  ref0.surah,
-                                  (ref0.ayah ?? 1).clamp(1, max),
-                                );
-                              },
-                            ),
+                          Builder(
+                            builder: (context) {
+                              final surah = surahs[ref0.surah - 1];
+                              final ayah = (ref0.ayah ?? 1).clamp(
+                                1,
+                                surah.ayahCount,
+                              );
+                              final name = l.surahWord(
+                                surahName(context, surah),
+                              );
+                              final VoidCallback? services = ref0.ayah == null
+                                  ? null
+                                  : () => _openServices(ref0.surah, ayah);
+                              return Card(
+                                child: Semantics(
+                                  onLongPressHint: services == null
+                                      ? null
+                                      : l.searchOpenVerseServices,
+                                  child: GestureDetector(
+                                    onSecondaryTap: services,
+                                    child: ListTile(
+                                      leading: Icon(
+                                        Icons.bookmark_outline,
+                                        color: t.goldText,
+                                      ),
+                                      title: Text(
+                                        ref0.ayah == null
+                                            ? name
+                                            : '$name | ${digits(ref0.ayah!)}',
+                                      ),
+                                      subtitle: Text(l.searchGoTo),
+                                      onLongPress: services,
+                                      onTap: () => _open(ref0.surah, ayah),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         if (byRoot && rootResult != null)
                           Padding(
@@ -426,9 +457,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         ),
                         for (final h in hits.take(300))
                           _Result(
+                            key: ValueKey('search-result-${h.surah}:${h.ayah}'),
                             hit: h,
                             surahs: surahs,
                             onTap: () => _open(h.surah, h.ayah),
+                            onServices: () => _openServices(h.surah, h.ayah),
                           ),
                         if (hits.length > 300)
                           Padding(
@@ -453,11 +486,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 }
 
 class _Result extends ConsumerWidget {
-  const _Result({required this.hit, required this.surahs, required this.onTap});
+  const _Result({
+    super.key,
+    required this.hit,
+    required this.surahs,
+    required this.onTap,
+    required this.onServices,
+  });
 
   final SearchHit hit;
   final List<SurahRow>? surahs;
   final VoidCallback onTap;
+  final VoidCallback onServices;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -479,55 +519,60 @@ class _Result extends ConsumerWidget {
         .length;
     final mark = hit.mushafWords || search == words.length;
     return Card(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                '${l.surahWord(name)} | ${digits(hit.ayah)}',
-                semanticsLabel: l.verseLabel(name, digits(hit.ayah)),
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  color: t.goldText,
+      child: Semantics(
+        onLongPressHint: l.searchOpenVerseServices,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onServices,
+          onSecondaryTap: onServices,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '${l.surahWord(name)} | ${digits(hit.ayah)}',
+                  semanticsLabel: l.verseLabel(name, digits(hit.ayah)),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: t.goldText,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text.rich(
-                TextSpan(
-                  children: [
-                    for (final (i, w) in words.indexed) ...[
-                      TextSpan(
-                        text: w,
-                        style: mark && hit.words.contains(i)
-                            ? TextStyle(
-                                backgroundColor: t.highlight,
-                                color: t.ink,
-                              )
-                            : null,
-                      ),
-                      const TextSpan(text: ' '),
+                const SizedBox(height: 4),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      for (final (i, w) in words.indexed) ...[
+                        TextSpan(
+                          text: w,
+                          style: mark && hit.words.contains(i)
+                              ? TextStyle(
+                                  backgroundColor: t.highlight,
+                                  color: t.ink,
+                                )
+                              : null,
+                        ),
+                        const TextSpan(text: ' '),
+                      ],
+                      if (row != null)
+                        TextSpan(
+                          text: row.displayNumber,
+                          style: TextStyle(color: t.marker),
+                        ),
                     ],
-                    if (row != null)
-                      TextSpan(
-                        text: row.displayNumber,
-                        style: TextStyle(color: t.marker),
-                      ),
-                  ],
+                  ),
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                    fontFamily: 'UthmanicHafs',
+                    fontSize: 20,
+                    height: 1.9,
+                    color: t.ink,
+                  ),
                 ),
-                textDirection: TextDirection.rtl,
-                style: TextStyle(
-                  fontFamily: 'UthmanicHafs',
-                  fontSize: 20,
-                  height: 1.9,
-                  color: t.ink,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

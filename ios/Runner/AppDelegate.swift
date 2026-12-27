@@ -9,6 +9,7 @@ import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
 import WatchConnectivity
+import flutter_local_notifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -18,6 +19,15 @@ import WatchConnectivity
   ) -> Bool {
     // Pack-download notifications (background_downloader).
     UNUserNotificationCenter.current().delegate = self as UNUserNotificationCenterDelegate
+    // «نعم، صليت» on a notification runs in the plugin's own background
+    // engine, and the plugin stops the app when this callback is missing.
+    // That engine needs this one plugin only.
+    FlutterLocalNotificationsPlugin.setPluginRegistrantCallback { registry in
+      let key = "FlutterLocalNotificationsPlugin"
+      if let registrar = registry.registrar(forPlugin: key) {
+        FlutterLocalNotificationsPlugin.register(with: registrar)
+      }
+    }
     BackupExclusion.apply()
     // Spotlight: the icon says «تبيان»; this item lets English searches
     // ("Tibyan", "Quran") find the app too.

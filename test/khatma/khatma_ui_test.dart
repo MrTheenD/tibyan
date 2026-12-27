@@ -30,6 +30,15 @@ import 'support.dart';
 
 const _previewSizes = {'phone': Size(390, 844), 'large': Size(768, 1024)};
 
+/// The window itself, so that MediaQuery says the same as the layout
+/// (setSurfaceSize alone leaves it at 800 wide).
+void _sizeTo(WidgetTester tester, Size size) {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 late QuranIndex _index;
 late ThemeData _theme;
 late AppLocalizations _en;
@@ -51,7 +60,7 @@ void main() {
   testWidgets(
     'new-plan wizard advances through planning, schedule, and review',
     (tester) async {
-      await tester.binding.setSurfaceSize(_previewSizes['phone']!);
+      _sizeTo(tester, _previewSizes['phone']!);
       await tester.pumpWidget(_wizardApp());
       await tester.pumpAndSettle();
 
@@ -74,7 +83,7 @@ void main() {
   testWidgets('active-plan statistics switch between week, month, and year', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(_previewSizes['phone']!);
+    _sizeTo(tester, _previewSizes['phone']!);
     final active = await _makeStatus(completed: false);
     await tester.pumpWidget(
       _statusApp(
@@ -116,7 +125,7 @@ void main() {
   testWidgets('completed plan opens its read-only statistics from history', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(_previewSizes['phone']!);
+    _sizeTo(tester, _previewSizes['phone']!);
     final completed = await _makeStatus(completed: true);
     final router = GoRouter(
       initialLocation: '/khatma',
@@ -236,6 +245,10 @@ Widget _wizardApp({Key? boundaryKey}) => ProviderScope(
     editionPagesProvider.overrideWith(
       (ref, edition) async => _index.madina1441,
     ),
+    installedEditionsProvider.overrideWithValue(const {
+      MushafEdition.madina1441,
+      MushafEdition.shamarly,
+    }),
     todayProvider.overrideWith(_FixedToday.new),
   ],
   child: _materialApp(const NewKhatmaScreen(), boundaryKey: boundaryKey),
@@ -365,7 +378,7 @@ Future<void> _capturePreview(
   Widget app,
   GlobalKey boundaryKey,
 ) async {
-  await tester.binding.setSurfaceSize(size);
+  _sizeTo(tester, size);
   await tester.pumpWidget(app);
   await tester.pumpAndSettle();
   await _captureCurrent(tester, out, filename, boundaryKey: boundaryKey);

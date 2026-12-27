@@ -62,6 +62,7 @@ import build_line_cuts
 import build_mutashabih
 import build_tajweed
 import build_word_boxes
+import correct_word_boxes
 import build_word_study
 import riwaya_reciters
 import timing_files
@@ -173,7 +174,32 @@ RECITERS = [
     # 114 surahs, no duplicates (measured 2026-10-14).
     (16, 'إبراهيم الأخضر', 'Ibrahim al-Akhdar', 'murattal',
      'https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/', 1),
+    # From mp3quran, with its published timing (reads 9 and 277), measured
+    # and checked verse by verse 2026-12-24 (docs/verification/). 17 is
+    # al-Husary qasr, added by tools/add_reciters.py from data/timing.
+    (18, 'أحمد نعينع', 'Ahmad Naina', 'murattal',
+     'https://cdn.mp3quran.net/audio/ahmad-naina/r1/', 9),
+    (19, 'محمود عبد الحكم', 'Mahmoud Abdulhakam', 'murattal',
+     'https://cdn.mp3quran.net/audio/mahmoud-abdulhakam/r1/', 277),
 ]
+
+
+def reciter_source(reciter, url):
+    """The source row a recitation is credited to: his own for Mahmoud
+    Abdulhakam, whose files also name the King Fahd Complex."""
+    return 24 if reciter == 19 else 16 if 'quranicaudio.com' in url else 10
+
+
+def abdulhakam_source(today):
+    return (24, 'mp3quran-abdulhakam', 'Mahmoud Abdulhakam (murattal)',
+            'mp3quran.net; 91 of the 114 files say: rights of the recording reserved for the King Fahd '
+            'Glorious Quran Printing Complex', '1442 AH',
+            'mp3quran.net general permission to copy any material or use any link; '
+            'the tags of 91 files reserve the recording for KFGQPC',
+            'https://cdn.mp3quran.net/audio/mahmoud-abdulhakam/r1/',
+            'تلاوة محمود عبد الحكم: mp3quran.net، وحقوق التسجيل لمجمع الملك فهد لطباعة المصحف الشريف', None,
+            # the list of the 114 files as played, with the sha256 of each
+            sha256(ROOT.parent / 'data' / 'timing' / 'abdulhakam' / 'audio.json'), today)
 
 
 def check_reciters():
@@ -263,7 +289,7 @@ def add_reciters(db):
     have = {r[0] for r in db.execute('SELECT id FROM reciter')}
     db.executemany('INSERT INTO reciter (id, name_ar, name_en, style, folder_url, source_id) '
                    'VALUES (?,?,?,?,?,?)',
-                   [(i, ar, en, style, url, 16 if 'quranicaudio.com' in url else 10)
+                   [(i, ar, en, style, url, reciter_source(i, url))
                     for i, ar, en, style, url, _ in RECITERS if i not in have])
 
 
@@ -557,9 +583,10 @@ def main():
         'https://quranicaudio.com', 'تلاوات أئمة الحرمين: quranicaudio.com', None,
         # the timing file names every surah file and its size in bytes
         sha256(qdc_path), today))
+    db.execute('INSERT INTO source VALUES (?,?,?,?,?,?,?,?,?,?,?)', abdulhakam_source(today))
     db.executemany('INSERT INTO reciter (id, name_ar, name_en, style, folder_url, source_id) '
                    'VALUES (?,?,?,?,?,?)',
-                   [(i, ar, en, style, url, 16 if 'quranicaudio.com' in url else 10)
+                   [(i, ar, en, style, url, reciter_source(i, url))
                     for i, ar, en, style, url, _ in RECITERS])
     # The riwaya recitations (Warsh, Qalun, al-Duri, Shu'bah) and their timings.
     riwaya_reciters.apply(db, today)
@@ -740,6 +767,7 @@ def main():
         for (s, a), (exact, words) in word_boxes.items()
         for n, page, x0, y0, x1, y1 in words
     ])
+    correct_word_boxes.apply(db)
     # Tajweed colouring (cpfair/quran-tajweed, CC BY 4.0, machine-generated).
     build_tajweed.write(db, today)
     for page, cuts, overflow in build_line_cuts.new_edition():

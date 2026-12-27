@@ -8,7 +8,8 @@ import '../crash/crash_reporting.dart';
 import '../theme/app_theme.dart';
 import '../theme/interface_style.dart';
 import '../theme/theme_registry.dart';
-import '../../features/home/whats_new.dart' show whatsNewId, whatsNewSeenKey;
+import '../../features/home/whats_new_seen.dart'
+    show markWhatsNewSeen, whatsNewSeenKey;
 import '../../features/khatma/domain/khatmah.dart' show CountingMode;
 import 'app_settings.dart';
 
@@ -61,6 +62,7 @@ class SettingsController extends Notifier<AppSettings> {
   static const _kRepeat = 'settings.repeat';
   static const _kRepeatSilence = 'settings.repeatSilence';
   static const _kVerseRepeat = 'settings.verseRepeat';
+  static const _kRepeatCumulative = 'settings.repeatCumulative';
   static const _kPlaybackSpeed = 'settings.playbackSpeed';
   static const _kUnderVerse = 'settings.underVerse';
   static const _kSplitTranslation = 'settings.splitTranslation';
@@ -189,6 +191,7 @@ class SettingsController extends Notifier<AppSettings> {
       repeat: _prefs.getInt(_kRepeat) ?? 1,
       repeatSilence: _prefs.getInt(_kRepeatSilence) ?? 0,
       verseRepeat: _prefs.getInt(_kVerseRepeat) ?? 1,
+      repeatCumulative: _prefs.getBool(_kRepeatCumulative) ?? false,
       playbackSpeed: _prefs.getDouble(_kPlaybackSpeed) ?? 1.0,
       underVerse: [
         for (final id in _prefs.getStringList(_kUnderVerse) ?? const <String>[])
@@ -367,9 +370,10 @@ class SettingsController extends Notifier<AppSettings> {
 
   Future<void> completeOnboarding() async {
     state = state.copyWith(onboardingDone: true);
-    await _prefs.setBool(_kOnboarding, true);
     // A new reader meets everything at once: no «what's new» for them.
-    await _prefs.setString(whatsNewSeenKey, whatsNewId);
+    // Kept first, so a stop between the two never makes them an old one.
+    await markWhatsNewSeen(_prefs);
+    await _prefs.setBool(_kOnboarding, true);
   }
 
   Future<void> setEdition(MushafEdition edition) async {
@@ -516,6 +520,11 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setVerseRepeat(int times) async {
     state = state.copyWith(verseRepeat: times);
     await _prefs.setInt(_kVerseRepeat, times);
+  }
+
+  Future<void> setRepeatCumulative(bool on) async {
+    state = state.copyWith(repeatCumulative: on);
+    await _prefs.setBool(_kRepeatCumulative, on);
   }
 
   Future<void> setRepeat(int times) async {

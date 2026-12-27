@@ -1,21 +1,34 @@
 """Build the downloadable page packs of the riwaya editions: Warsh, Qalun,
-al-Duri and Shu'bah, each the KFGQPC Madina mushaf of that riwaya.
+al-Duri, al-Susi and Shu'bah, each the KFGQPC Madina mushaf of that riwaya.
 
 Each pack holds:
   NNN.svg.xz     the 604 page SVGs from quran-ws/quran-svg v1.1.1, unchanged
-                 (the KFGQPC page artwork), each xz-compressed on its own
+                 (the KFGQPC page artwork), each xz-compressed on its own.
+                 al-Susi: traced from the Complex's PDF of the print, which
+                 quran-ws has not drawn (tools/trace_print_pages.py)
   riwaya.json.xz the riwaya's verses and page geometry (below)
   words.json.xz  the boxes of the words on the pages (below)
   <font>.ttf     the riwaya's KFGQPC font, unchanged (catchwords)
+  ink_fixes.json.xz  only for al-Susi and the riwayat that come after a release
+                 (docs/RIWAYAT_LIST.md): the ink put right when words are
+                 hidden, {format: 1, pages: {'<riwaya>/<page>': fixes}} from
+                 tools/server_riwayat/<riwaya>_ink_fixes.json
+  ink_cues.json.xz   the same, for the marks of a verse's first letter, from
+                 tools/server_riwayat/<riwaya>_ink_cues.json
   manifest.json  every file's SHA-256 (of the stored bytes)
 
 riwaya.json:
   verses   [surah, ayah, page, juz, hafs_from, hafs_to, text] in mushaf order.
            Numbering and page as printed (quran-ws outlines, checked against
-           KFGQPC). juz and text: the KFGQPC riwaya file, verbatim. hafs_from
+           KFGQPC). juz and text: the KFGQPC riwaya file, verbatim (al-Susi's
+           juz: the print's own margin signs, from which the file differs at
+           the starts of juz 11 and 26). hafs_from
            .. hafs_to: the Hafs verses (same surah) it covers, worked out from
            the KFGQPC riwaya and Hafs texts and checked against Quranpedia
            (tools/verify_riwayat.py); 0, 0 when none.
+  quarters [surah, ayah] of the first verse of each of the 240 hizb quarters,
+           from tools/server_riwayat/<riwaya>_quarters.json, for a riwaya the
+           app has no table of (riwaya_quarters.dart)
   surahs   [verses, start page] for surahs 1..114
   polygons [page, surah, ayah, outline, marker x, marker y] (quran-ws)
   cuts     {page: 14 cuts between the 15 lines}; overflow {page: [[line, outline]]}
@@ -23,7 +36,7 @@ riwaya.json:
   grid     [first line centre, line pitch], opening [ink box, body box] of
            pages 1-2, all in the page's units
 
-words.json (tools/build_riwaya_word_boxes.py):
+words.json (tools/build_riwaya_word_boxes.py; al-Susi: tools/read_print_words.py):
   verses   [surah, ayah, exact, word count, [[page, x0, y0, x1, y1] per
            word]] with boxes in tenths of the page's units, words as the
            verse text of riwaya.json splits at its spaces (verse number and
@@ -39,12 +52,13 @@ matches the printed page; the manifest lists such surahs.
 Nothing in the artwork or the texts is modified.
 
 Usage: python3 tools/build_riwaya_packs.py [warsh,qalun,...]
-Output: tools/out/pages-<riwaya>-v2.zip
+Output: tools/out/pages-<riwaya>-v3.zip
 """
 import gzip
 import hashlib
 import json
 import lzma
+import pickle
 import re
 import statistics
 import sys
@@ -56,9 +70,11 @@ import build_word_boxes as B
 import riwayat as R
 
 OUT_DIR = R.ROOT / 'out'
-# 1: pages, riwaya.json and font. 2: also words.json. A new version is a
-# new file name: apps that know the old SHA-256 keep downloading v1.
-VERSION = 2
+# 1: pages, riwaya.json and font. 2: also words.json. 3: every letter and
+# mark on its own line (tools/reline_riwaya_packs.py makes it from 2). A new
+# version is a new file name: apps that know the old SHA-256 keep
+# downloading theirs.
+VERSION = 3
 
 
 def measure_grid(z, names):
@@ -102,8 +118,14 @@ def opening_boxes(z, name, polygons):
 
 def word_boxes(riwaya, verses):
     """words.json: the word boxes of every verse whose words in the box
-    build are exactly the words of its text in riwaya.json."""
-    built = W.build(riwaya)
+    build are exactly the words of its text in riwaya.json. A traced print
+    was read back letter by letter (tools/read_print_words.py), which gives
+    its boxes."""
+    if riwaya in R.PRINT_PDF:
+        with open(R.RCACHE / f'{riwaya}-read.pkl', 'rb') as f:
+            built = pickle.load(f)['boxes']
+    else:
+        built = W.build(riwaya)
     keep, left_out = {}, []
     for s, a, *_, text in verses:
         entry = built.get((s, a))
@@ -117,6 +139,27 @@ def word_boxes(riwaya, verses):
     print(f"{riwaya}: word boxes for {st['verses']} verses ({st['words']} words), "
           f"{st['exact']} exact ({st['exact_pct']}%); left out {left_out}")
     return out
+
+
+def server_table(riwaya, name):
+    """A table of a riwaya that comes after a release, kept in its pack and
+    not in the app; None when it has none."""
+    path = R.ROOT / 'server_riwayat' / f'{riwaya}_{name}.json'
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def printed_juz(riwaya):
+    """The first verse of each juz as the riwaya's print marks it, from the
+    quarters read off its margins (riwaya_quarters.dart, or the pack's own)."""
+    own = server_table(riwaya, 'quarters')
+    if own:
+        assert len(own) == 240 and own == sorted(own)
+        return [tuple(q) for q in own[::8]]
+    dart = (R.ROOT.parent / 'lib/features/mushaf/data/riwaya_quarters.dart').read_text()
+    block = re.search(rf"'{riwaya}': \[(.*?)\]", dart, re.S).group(1)
+    quarters = [(int(s), int(a)) for s, a in re.findall(r'\((\d+), (\d+)\)', block)]
+    assert len(quarters) == 240 and quarters == sorted(quarters)
+    return quarters[::8]
 
 
 def build(riwaya):
@@ -142,6 +185,8 @@ def build(riwaya):
         for s in from_qp:
             assert R.counts(k for k in qp if k[0] == s)[s] == qws_counts[s], s
 
+    traced = riwaya in R.PRINT_PDF
+    juz_starts = printed_juz(riwaya) if traced else None
     verses = []
     for key in sorted(qws):
         s, a = key
@@ -153,6 +198,8 @@ def build(riwaya):
             hs = hafs_map[key]
             juz = rows[key]['jozz']
             t = text[key]
+        if traced:
+            juz = sum(1 for k in juz_starts if k <= key)
         verses.append([s, a, qws[key]['page'], juz, hs[0] if hs else 0, hs[-1] if hs else 0, t])
 
     words = word_boxes(riwaya, verses)
@@ -180,7 +227,8 @@ def build(riwaya):
         cuts, overflow = {}, {}
         for name in names[2:]:
             page = int(re.search(r'(\d{3})\.svg$', name).group(1))
-            c, o = build_line_cuts.svg_page_cuts_by_line(z.read(name).decode(), *grid)
+            c, o = build_line_cuts.svg_page_cuts_by_line(
+                z.read(name).decode(), *grid, fixes=build_line_cuts.line_fixes(riwaya, page))
             cuts[page] = [round(v, 2) for v in c]
             if o:
                 overflow[page] = [[line, d] for line, d in o]
@@ -194,6 +242,9 @@ def build(riwaya):
             overflow={str(k): v for k, v in overflow.items()},
             text_from_quranpedia=from_qp,
         )
+        quarters = server_table(riwaya, 'quarters')
+        if quarters:
+            data['quarters'] = quarters
         with zipfile.ZipFile(out, 'w', zipfile.ZIP_STORED) as dst:
             for name in names:
                 svg = z.read(name)
@@ -215,6 +266,15 @@ def build(riwaya):
             dst.writestr('words.json.xz', packed)
             files.append(dict(file='words.json.xz', json_sha256=hashlib.sha256(raw).hexdigest(),
                               xz_sha256=hashlib.sha256(packed).hexdigest(), xz_bytes=len(packed)))
+            for table in ('ink_fixes', 'ink_cues'):
+                rows = server_table(riwaya, table)
+                if rows:
+                    raw = json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()
+                    packed = lzma.compress(raw, preset=9 | lzma.PRESET_EXTREME)
+                    dst.writestr(f'{table}.json.xz', packed)
+                    files.append(dict(file=f'{table}.json.xz',
+                                      xz_sha256=hashlib.sha256(packed).hexdigest(),
+                                      xz_bytes=len(packed)))
             font_name, font = R.kfgqpc_font(riwaya)
             dst.writestr(font_name, font)
             # xz_sha256 is the SHA-256 of the stored bytes; the font is stored as is.
@@ -222,20 +282,32 @@ def build(riwaya):
                               xz_bytes=len(font)))
             manifest = dict(
                 id=pack_id, edition=f'madina-{riwaya}', riwaya=riwaya, pages=604,
-                source=f'quran-ws/quran-svg v1.1.1 ({spec[0]}-kfqc-svg.zip, {spec[0]}-kfqc-json.zip), '
-                       f'artwork unchanged; KFGQPC {spec[1]} (text and font, unchanged); '
+                source=(f"KFGQPC PDF of the printed mushaf ({R.PRINT_PDF[riwaya]}), its pages traced "
+                        'to vectors by tools/trace_print_pages.py (nothing added or redrawn by hand; '
+                        "the verse markers' ornament is that of quran-ws/quran-svg v1.1.1)"
+                        if traced else
+                        f'quran-ws/quran-svg v1.1.1 ({spec[0]}-kfqc-svg.zip, {spec[0]}-kfqc-json.zip), '
+                        'artwork unchanged')
+                       + f'; KFGQPC {spec[1]} (text and font, unchanged); '
                        'Quranpedia mushafs dump 2026-10-02 (map check'
                        + (f'; verses of surahs {from_qp}' if from_qp else '') + ')',
                 source_sha256={
+                    **({R.PRINT_PDF[riwaya]: R.sha256(R.RCACHE / R.PRINT_PDF[riwaya])}
+                       if traced else {}),
                     f'{spec[0]}-kfqc-svg.zip': R.sha256(svg_zip),
                     f'{spec[0]}-kfqc-json.zip': R.sha256(R.RCACHE / f'{spec[0]}-kfqc-json.zip'),
                     spec[1]: R.sha256(R.RCACHE / spec[1]),
                 },
                 license='Page artwork, text and font: King Fahd Glorious Quran Printing Complex '
-                        '(free use in software; the font unmodified). Outlines: quran-ws, CC BY 4.0 '
+                        '(free use in software; the font unmodified). '
+                        + ("Marker ornament" if traced else "Outlines") + ': quran-ws, CC BY 4.0 '
                         'with attribution waived in products. See docs/DATA_SOURCES.md.',
                 files=files,
             )
+            # A line about the mushaf's source, {ar, en}, shown under its name.
+            note = server_table(riwaya, 'note')
+            if note:
+                manifest['note'] = note
             dst.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False, indent=1))
     digest = R.sha256(out)
     print(f'{out.name}: {out.stat().st_size} bytes, sha256 {digest}, grid {grid}, '

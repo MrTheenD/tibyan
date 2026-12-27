@@ -165,6 +165,8 @@ class _RamadanPlanScreenState extends ConsumerState<RamadanPlanScreen> {
           start: Day.of(from),
           target: Day.of(to),
           reminderTime: reminder,
+          // The second one waits for its days.
+          primary: i == 0,
         );
         try {
           await make(minutes);

@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../core/settings/app_settings.dart';
 import '../../../core/net/server.dart';
+import 'server_riwayat.dart';
 
 /// How a pack's zip is laid out.
 enum PackFormat {
@@ -33,6 +34,10 @@ enum PackFormat {
   /// A reviewed book pack (tools/export_pack.py): one SQLite file, not a
   /// zip, installed as [bookPackFile].
   book,
+
+  /// The few files a pack changed since its last version
+  /// ([PagePackSpec.updatesFrom]), and the new version's manifest.
+  update,
 }
 
 /// The file a reviewed book pack is installed as, in its pack folder.
@@ -49,6 +54,9 @@ class PagePackSpec {
     this.fallbacks = const [],
     this.assetDir,
     this.replaces = const [],
+    this.update,
+    this.updatesFrom,
+    this.updatesTo,
   });
 
   final String id;
@@ -57,12 +65,29 @@ class PagePackSpec {
   /// this one is installed.
   final List<String> replaces;
 
-  /// Tried first: Tibyan's mirror, which is the fastest.
+  /// The small download that turns the last version of this pack
+  /// ([updatesFrom]) into this one. Until it lands the old version is read,
+  /// so nobody loses his mushaf, or downloads all of it again.
+  final PagePackSpec? update;
+
+  /// Of an update: the installed pack it changes, and what it becomes.
+  final String? updatesFrom;
+  final String? updatesTo;
+
+  /// Whether [id] names this pack, in this version or an older one.
+  bool isNamed(String id) => id == this.id || replaces.contains(id);
+
+  /// On Tibyan's mirror, by its name there ([sources] is where it is
+  /// fetched from).
   final String url;
 
-  /// The original sources, tried in order when [url] fails (same bytes,
-  /// same SHA-256).
+  /// The original sources, tried in order when the mirror fails (same
+  /// bytes, same SHA-256).
   final List<String> fallbacks;
+
+  /// Every address of this pack, in the order to try them: our hosts
+  /// ([mirrorUrls]), then the original sources.
+  List<String> get sources => downloadSources([url, ...fallbacks]);
   final String sha256;
   final int bytes;
   final PackFormat format;
@@ -117,42 +142,83 @@ class PagePackSpec {
   /// verses, verse map and page geometry (`riwaya.json.xz`) and its KFGQPC
   /// font. Built by tools/build_riwaya_packs.py; on Tibyan's mirror only
   /// (no other host serves these bytes).
-  static PagePackSpec _riwaya(String riwaya, String sha256, int bytes) =>
-      PagePackSpec(
-        // v2: marks given to their own line (a new id, so installed v1
-        // packs are seen as out of date and downloaded again).
-        id: 'pages-$riwaya-v2',
-        url: '$serverBase/mirror/packs/pages-$riwaya-v2.zip',
-        sha256: sha256,
-        bytes: bytes,
-        format: PackFormat.svgXz,
-        // Same bytes and SHA-256 on the fallback mirror.
-        fallbacks: [
-          'https://$fallbackServerHost/mirror/packs/pages-$riwaya-v2.zip',
-        ],
-        // Installed v1 packs go away by themselves once v2 lands.
-        replaces: ['pages-$riwaya-v1'],
-      );
+  ///
+  /// v3: every letter and mark is given to its own line. v4: the word boxes
+  /// measured again from the pages' ink. Only `riwaya.json.xz` and
+  /// `words.json.xz` differ from v2, so v2 becomes v4 with a small update
+  /// ([updateSha256], [updateBytes]). No released app read v3: a phone that
+  /// has it from a test build downloads v4 whole. Al-Susi begins with v3.
+  static PagePackSpec _riwaya(
+    String riwaya,
+    String sha256,
+    int bytes, {
+    int version = 4,
+    String? updateSha256,
+    int updateBytes = 0,
+  }) => PagePackSpec(
+    id: 'pages-$riwaya-v$version',
+    url: '$serverBase/mirror/packs/pages-$riwaya-v$version.zip',
+    sha256: sha256,
+    bytes: bytes,
+    format: PackFormat.svgXz,
+    // Older versions go away by themselves once this one lands.
+    replaces: updateSha256 == null
+        ? const []
+        : [for (var v = 1; v < version; v++) 'pages-$riwaya-v$v'],
+    update: updateSha256 == null
+        ? null
+        : PagePackSpec(
+            id: 'pages-$riwaya-v2-to-v$version',
+            url: '$serverBase/mirror/packs/pages-$riwaya-v2-to-v$version.zip',
+            sha256: updateSha256,
+            bytes: updateBytes,
+            format: PackFormat.update,
+            updatesFrom: 'pages-$riwaya-v2',
+            updatesTo: 'pages-$riwaya-v$version',
+            replaces: ['pages-$riwaya-v1'],
+          ),
+  );
 
   static final warsh = _riwaya(
     'warsh',
-    '5669f03caa6c894bebf9635deb6bbdfc48a39f6dc3382b1e93b1adaf82981568',
-    80597538,
+    '36511b42615b57da5ff8982be755e77f9f6202df8c424dc7ca450e493089539d',
+    79852234,
+    updateSha256:
+        'e7b50c02e6449684d7a1f84534ea8f867fddd3e7e5595117a00d3f662989d999',
+    updateBytes: 2358394,
   );
   static final qalun = _riwaya(
     'qalun',
-    '11fd224400d06c523b7338119d3ea7ebcc26399db74b856225fe414c4973c90e',
-    84809734,
+    '1516de66d054122d7bf429b3e9d9be5684c89607be333c23e93ca363bc53898e',
+    83990238,
+    updateSha256:
+        'd62f6fc06a18987ce34faa45d768c919494a0fc89631aec4dc09bf8c0becec3f',
+    updateBytes: 2479780,
   );
   static final douri = _riwaya(
     'douri',
-    '50f9614972b0142e469194c6ce6a3f9f69ea5bc9ab4957517750477f6abba0e9',
-    79442809,
+    'eb80ce9a44efe6ac5892e2d965d482f7acda5d8e785c4f3bc7eb7fbc64e7e971',
+    71156769,
+    updateSha256:
+        'd46e79f3c7973e3acf55148a545b47549b6fbd5e3c72953a173f31af809aa57d',
+    updateBytes: 1894385,
+  );
+
+  /// Al-Susi: outlines traced from the Complex's own PDF of the print
+  /// (tools/trace_print_pages.py), which holds pictures and no vectors.
+  static final sousi = _riwaya(
+    'sousi',
+    '5e1512182bf4b32e8973df66efbb3566e19a46bed98bcfcd8c2a63d10f9bbe6e',
+    87569721,
+    version: 3,
   );
   static final shubah = _riwaya(
     'shubah',
-    '3c5ee135d7421ca6572384e55ee352c036a5997999aa84d8e81126bde1f71404',
-    75696938,
+    'f9ad74320ef72bc8fa5cf8368a8920a7d46a1f1cde5a934b759c05642f5bb009',
+    73237090,
+    updateSha256:
+        'e54f53298d4edd99137bc52fa55d497b17daa8dbd8a33ab206569ec544d99a01',
+    updateBytes: 1851370,
   );
 
   /// Search by meaning (optional): multilingual-e5-small (MIT) as int8
@@ -169,17 +235,23 @@ class PagePackSpec {
   /// Every pack the app can download. The riwaya packs must be here: the
   /// background downloader drops progress and never installs a finished
   /// download whose id is missing from this list.
-  static final all = [
+  static List<PagePackSpec> get all => [..._builtIn, ...ServerRiwayat.packs];
+
+  static final _builtIn = [
     madina1441,
     madina1405,
     shamarly,
     warsh,
     qalun,
     douri,
+    sousi,
     shubah,
     semantic,
+    for (final r in [warsh, qalun, douri, sousi, shubah]) ?r.update,
   ];
 
+  /// The pack of [edition]. One of the server's that is neither offered nor
+  /// on the device has a name only: nothing shows it or downloads it.
   static PagePackSpec of(MushafEdition edition) => switch (edition) {
     MushafEdition.madina1441 => madina1441,
     MushafEdition.madina1405 => madina1405,
@@ -187,7 +259,20 @@ class PagePackSpec {
     MushafEdition.warsh => warsh,
     MushafEdition.qalun => qalun,
     MushafEdition.douri => douri,
+    MushafEdition.sousi => sousi,
     MushafEdition.shubah => shubah,
+    MushafEdition.bazzi ||
+    MushafEdition.qunbul ||
+    MushafEdition.khalaf ||
+    MushafEdition.hisham =>
+      ServerRiwayat.of(edition)?.spec ??
+          PagePackSpec(
+            id: 'pages-${edition.name}',
+            url: '',
+            sha256: '',
+            bytes: 0,
+            format: PackFormat.svgXz,
+          ),
   };
 }
 
@@ -211,6 +296,11 @@ class PackProgress {
   double get fraction => total == 0 ? 0 : received / total;
 }
 
+/// The downloaded file is not the pack: its SHA-256 differs.
+class DamagedDownload extends FormatException {
+  const DamagedDownload() : super('The download is damaged. Please try again.');
+}
+
 /// Downloads, verifies and installs a page pack under `root/<pack id>/`.
 /// Downloads resume from where they stopped (HTTP Range). Nothing is
 /// installed unless the whole file matches its SHA-256 and every page
@@ -227,23 +317,48 @@ class PagePackInstaller {
   final http.Client _client;
   bool _cancelled = false;
 
-  Directory get dir => Directory(p.join(root.path, spec.id));
+  /// Where this version is installed.
+  Directory get _own => Directory(p.join(root.path, spec.updatesTo ?? spec.id));
+
+  /// The pack's folder: this version's, or the last version's while its
+  /// update has not landed ([PagePackSpec.update]).
+  Directory get dir => needsUpdate ? _old! : _own;
+
+  /// The version an update starts from.
+  Directory? get _old => switch (spec.updatesFrom ?? spec.update?.updatesFrom) {
+    final from? => Directory(p.join(root.path, from)),
+    null => null,
+  };
+
   File get _part => File(p.join(root.path, '${spec.id}.zip.part'));
-  File get _done => File(p.join(dir.path, '.installed'));
+  File get _done => File(p.join(_own.path, '.installed'));
+
+  /// Whether the last version is on the device and this one is not: its
+  /// pages are read as they are until the small update lands.
+  bool get needsUpdate {
+    final old = _old;
+    return old != null &&
+        !_done.existsSync() &&
+        File(p.join(old.path, '.installed')).existsSync();
+  }
 
   /// A pack that ships inside the app is always installed.
-  bool get isInstalled => spec.assetDir != null || _done.existsSync();
+  bool get isInstalled =>
+      spec.assetDir != null ||
+      _done.existsSync() ||
+      (spec.update != null && needsUpdate);
 
   /// Whether the reader may delete this pack: downloaded, not shipped
   /// with the app.
-  bool get deletable => spec.assetDir == null && _done.existsSync();
+  bool get deletable => spec.assetDir == null && isInstalled;
 
   /// Deletes the installed pages and any partial download, so the pack is
   /// «available to download» again. A pack shipped with the app stays.
   void uninstall() {
     if (spec.assetDir != null) return;
-    if (dir.existsSync()) dir.deleteSync(recursive: true);
+    if (_own.existsSync()) _own.deleteSync(recursive: true);
     if (_part.existsSync()) _part.deleteSync();
+    removeReplaced();
   }
 
   /// Stops the current download; the partial file is kept for resuming.
@@ -263,11 +378,14 @@ class PagePackInstaller {
         // answers.
         http.StreamedResponse? response;
         Object? lastError;
-        for (final url in [spec.url, ...spec.fallbacks]) {
+        final sources = spec.sources;
+        for (final url in sources) {
           try {
             final request = http.Request('GET', Uri.parse(url));
             if (received > 0) request.headers['Range'] = 'bytes=$received-';
-            final r = await _client.send(request);
+            final r = url == sources.last
+                ? await _client.send(request)
+                : await sendWithin(_client, request);
             if (r.statusCode == 200 || r.statusCode == 206) {
               response = r;
               break;
@@ -334,9 +452,10 @@ class PagePackInstaller {
     final digest = (await sha256.bind(File(path).openRead()).first).toString();
     if (digest != spec.sha256) {
       zip.deleteSync();
-      throw const FormatException('The download is damaged. Please try again.');
+      throw const DamagedDownload();
     }
-    final target = dir.path;
+    final target = _own.path;
+    final old = _old?.path;
     final format = spec.format;
     await Isolate.run(
       () => switch (format) {
@@ -345,6 +464,7 @@ class PagePackInstaller {
         PackFormat.pngShamarly => _extractShamarly(path, target),
         PackFormat.semantic => _extractSemantic(path, target),
         PackFormat.book => _installBook(path, target),
+        PackFormat.update => _applyUpdate(path, old!, target),
       },
     );
     _done.writeAsStringSync(DateTime.now().toIso8601String());
@@ -472,6 +592,47 @@ void _extractSemantic(String zipPath, String targetDir) {
 void _installBook(String path, String targetDir) {
   Directory(targetDir).createSync(recursive: true);
   File(path).copySync(p.join(targetDir, bookPackFile));
+}
+
+/// Turns the pack in [oldDir] into the version the update at [zipPath]
+/// holds, and names its folder [targetDir]. Every file is checked against
+/// the new manifest first, so nothing changes when any is damaged. Each step
+/// leaves a pack that can be read: a file takes its place whole, and the
+/// folder is renamed last.
+void _applyUpdate(String zipPath, String oldDir, String targetDir) {
+  final input = InputFileStream(zipPath);
+  final archive = ZipDecoder().decodeStream(input);
+  final manifestFile = archive.findFile('manifest.json');
+  if (manifestFile == null) throw const FormatException('Missing manifest');
+  final manifest =
+      jsonDecode(utf8.decode(manifestFile.content)) as Map<String, dynamic>;
+  final changed = <String, Uint8List>{};
+  for (final f in manifest['files'] as List) {
+    final name = (f as Map)['file'] as String;
+    final entry = archive.findFile(name);
+    final String digest;
+    if (entry != null) {
+      final bytes = changed[name] = entry.content;
+      digest = sha256.convert(bytes).toString();
+    } else {
+      digest = _sha256File(p.join(oldDir, name));
+    }
+    if (digest != f['xz_sha256']) {
+      throw FormatException('Page file damaged: $name');
+    }
+  }
+  changed['manifest.json'] = manifestFile.content;
+  for (final MapEntry(key: name, value: bytes) in changed.entries) {
+    final path = p.join(oldDir, name);
+    File('$path.new')
+      ..writeAsBytesSync(bytes, flush: true)
+      ..renameSync(path);
+  }
+  input.closeSync();
+  final target = Directory(targetDir);
+  // Left by an install that did not finish.
+  if (target.existsSync()) target.deleteSync(recursive: true);
+  Directory(oldDir).renameSync(targetDir);
 }
 
 /// SHA-256 of a file, read in 1 MB pieces.

@@ -66,7 +66,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_line_cuts as C  # noqa: E402
 import build_word_boxes as B  # noqa: E402
+import image_lines as I  # noqa: E402
 import shamarly_image as S  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
@@ -88,7 +90,6 @@ MARKER_ORNATE = dict(w=(40, 52), h=(43, 55), area=(1200, 1800))
 RING = dict(w=(40, 56), h=(42, 54), px=(450, 900))   # a marker ring alone (pages 4-522)
 POINT_OFFSET = (4, 4)          # shamerly.db point ≈ ring corner - this
 POINT_TOLERANCE = 30
-STRIP = 8                       # width of overflow rectangles
 CORE_REACH = 3                  # a piece reaches down to at least this far above the baseline
 # Smaller components there are dots and marks. A damma after a final mim
 # stands on the line as low as a small waw (ۥ) or a hamza (ء), so all of
@@ -268,50 +269,6 @@ def find_markers(ink, labels, ornate):
     return out
 
 
-def own_rects(labels, line_map, k, x0, y0, x1, y1):
-    """Rectangles covering component k's pixels in (x0, y0)-(x1, y1) and no
-    ink of another line: the tight box if it is clean, else STRIP-wide
-    column strips, else, where a strip still holds such ink, the pixel runs
-    of each column."""
-    lab = labels[y0:y1, x0:x1]
-    mine = lab == k
-    lines = line_map[y0:y1, x0:x1]
-    j = lines[mine][0] if mine.any() else -1
-    other = (lab != 0) & (lines != j)
-
-    def tight(m, ox, oy):
-        yy, xx = np.nonzero(m)
-        return (ox + int(xx.min()), oy + int(yy.min()), ox + int(xx.max()) + 1, oy + int(yy.max()) + 1)
-
-    if not mine.any():
-        return []
-    r = tight(mine, x0, y0)
-    if not other[r[1] - y0:r[3] - y0, r[0] - x0:r[2] - x0].any():
-        return [r]
-    out = []
-    for sx in range(0, x1 - x0, STRIP):
-        m = mine[:, sx:sx + STRIP]
-        if not m.any():
-            continue
-        r = tight(m, x0 + sx, y0)
-        if not other[r[1] - y0:r[3] - y0, r[0] - x0:r[2] - x0].any():
-            out.append(r)
-            continue
-        for cx in range(sx, min(sx + STRIP, x1 - x0)):
-            col = np.flatnonzero(mine[:, cx])
-            if not len(col):
-                continue
-            start = prev = int(col[0])
-            for y in list(col[1:]) + [None]:
-                if y is not None and y == prev + 1:
-                    prev = int(y)
-                    continue
-                out.append((x0 + cx, y0 + start, x0 + cx + 1, y0 + prev + 1))
-                if y is not None:
-                    start = prev = int(y)
-    return out
-
-
 def analyse(page):
     """Everything one page image tells, without the verse data."""
     ornate = page in ORNATE
@@ -366,6 +323,9 @@ def analyse(page):
     line_of = np.zeros(n, dtype=np.int32)
     for k in range(1, n):
         line_of[k] = owner(boxes[k][1], boxes[k][3])
+    if ornate:
+        for k, line in C.line_fixes('shamarly', page).items():
+            line_of[k] = line
     # margin marks (black parts of the coloured hizb signs) are not text
     margin = (boxes[:, 0] >= MARGIN_X[1]) | (boxes[:, 2] <= MARGIN_X[0])
     # dark parts of a header frame belong to its first slot and are not text
@@ -409,17 +369,11 @@ def analyse(page):
         crossing.append(low)
 
     edges = [0] + cuts + [ink.shape[0]]
-    line_map = line_of[labels]
-    overflow = []
-    for k in range(1, n):
-        x0, y0, x1, y1 = (int(v) for v in boxes[k])
-        j = int(line_of[k])
-        if y0 >= edges[j] and y1 <= edges[j + 1]:
-            continue
-        for lo, hi in ((y0, edges[j]), (edges[j + 1], y1)):
-            if hi <= lo:
-                continue
-            overflow += [(j, *r) for r in own_rects(labels, line_map, k, x0, lo, x1, hi)]
+    # The line a piece is drawn with: the marks between two rows are told
+    # apart better than by the body they are nearest to.
+    drawn = line_of if ornate else I.shamarly_lines(
+        boxes, top, pitch, set(np.flatnonzero(margin).tolist()), C.line_fixes('shamarly', page))
+    overflow = I.overflow(labels, boxes, drawn, edges)
 
     found = find_markers(ink, labels, ornate)
     markers = [m for m, _ in found]

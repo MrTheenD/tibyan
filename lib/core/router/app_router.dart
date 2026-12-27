@@ -48,6 +48,9 @@ import '../../features/mushaf/presentation/index_transition.dart';
 import '../../features/mushaf/data/tajweed.dart';
 import '../../features/mushaf/presentation/continue_snapshot.dart';
 import '../../features/mushaf/presentation/mushaf_screen.dart';
+import '../../features/mushaf/presentation/navigation.dart'
+    show MushafVerseAction;
+import '../../features/mushaf/presentation/verse_tajweed.dart';
 import '../../features/onboarding/onboarding_edition_screen.dart';
 import '../../features/onboarding/onboarding_frame.dart';
 import '../../features/onboarding/onboarding_language_screen.dart';
@@ -96,6 +99,15 @@ final appRouterReadyProvider = Provider<Completer<void>>(
 /// target follows.
 final launchTargetProvider = Provider<ValueNotifier<bool>>((ref) {
   final v = ValueNotifier(false);
+  ref.onDispose(v.dispose);
+  return v;
+});
+
+/// When a link, a notification or a widget last opened the app or came to
+/// it: set as it arrives, before its own screen is known. What home would
+/// offer by itself («what's new») gives way to it.
+final linkArrivedProvider = Provider<ValueNotifier<DateTime?>>((ref) {
+  final v = ValueNotifier<DateTime?>(null);
   ref.onDispose(v.dispose);
   return v;
 });
@@ -592,6 +604,16 @@ final appRouterProvider = Provider<GoRouter>(
                   ),
                 ),
               ),
+              // The rules of one verse, from its services.
+              GoRoute(
+                path: 'verse',
+                builder: (context, state) => LookTheme(
+                  child: VerseTajweedScreen(
+                    surah: _int(state, 's') ?? 1,
+                    ayah: _int(state, 'a') ?? 1,
+                  ),
+                ),
+              ),
             ],
           ),
         ],
@@ -632,6 +654,7 @@ final appRouterProvider = Provider<GoRouter>(
                 ) ??
                 EntryPoint.other,
             jump: _on(state, 'jump'),
+            visitId: _int(state, 'vid'),
             glow: _on(state, 'glow'),
           ),
         ),
@@ -651,6 +674,7 @@ final appRouterProvider = Provider<GoRouter>(
                   ) ??
                   EntryPoint.other,
               jump: _on(state, 'jump'),
+              visitId: _int(state, 'vid'),
               glow: _on(state, 'glow'),
               returned: _on(state, 'back'),
             ),
@@ -666,12 +690,15 @@ final appRouterProvider = Provider<GoRouter>(
           verseSurah: _int(state, 's'),
           verseAyah: _int(state, 'a'),
           jump: _on(state, 'jump'),
+          visitId: _int(state, 'vid'),
           hifzUnit: state.uri.queryParameters['hifz'],
           hifzFrom: state.uri.queryParameters['from'],
           hifzTo: state.uri.queryParameters['to'],
           listen: state.uri.queryParameters['listen'] == '1',
           memorize: state.uri.queryParameters['memorize'] == '1',
           study: state.uri.queryParameters['study'] == '1',
+          verseAction: MushafVerseAction.values
+              .asNameMap()[state.uri.queryParameters['verseAction']],
           // `entry=`: where the reading was opened from (the reading
           // tracker counts only past the landing page for some).
           entry:
@@ -726,8 +753,10 @@ final appRouterProvider = Provider<GoRouter>(
           ),
           GoRoute(
             path: 'audio',
-            builder: (context, state) =>
-                const LookTheme(child: AudioDownloadsScreen()),
+            // `?reciter=`: opens on that reciter's list.
+            builder: (context, state) => LookTheme(
+              child: AudioDownloadsScreen(reciter: _int(state, 'reciter')),
+            ),
           ),
           GoRoute(
             path: 'about',

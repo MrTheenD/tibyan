@@ -10,7 +10,6 @@ import 'package:tibyan/core/theme/app_theme.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
 import 'package:tibyan/features/mushaf/presentation/about_mushaf_screen.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
-import 'package:tibyan/features/mushaf/presentation/widgets/page_interaction.dart';
 import 'package:tibyan/features/tasmee/data/model_auto_updater.dart';
 import 'package:tibyan/features/tasmee/data/model_update_checker.dart';
 import 'package:tibyan/features/tasmee/data/tasmee_backend.dart';
@@ -708,19 +707,24 @@ void main() {
     expect(container.read(tasmeeSettingsProvider).last, isNull);
   });
 
-  testWidgets(
-    'elderly theme: frameless page on the paper, covers the same colour',
-    (tester) async {
-      final (container, _, _) = await pumpSession(
-        tester,
-        elderly: true,
-        size: const Size(480, 900),
-      );
-      final t = tasmeeTheme(
-        container,
-        elderly: true,
-      ).extension<TibyanTokens>()!.colors;
-      expect(PageGround.of(tester.element(find.byType(MushafPage))), t.paper);
-    },
-  );
+  testWidgets('elderly theme: frameless page on the paper', (tester) async {
+    final (container, _, _) = await pumpSession(
+      tester,
+      elderly: true,
+      size: const Size(480, 900),
+    );
+    final t = tasmeeTheme(
+      container,
+      elderly: true,
+    ).extension<TibyanTokens>()!.colors;
+    final ground = tester.widget<ColoredBox>(
+      find
+          .ancestor(
+            of: find.byType(MushafPage),
+            matching: find.byType(ColoredBox),
+          )
+          .first,
+    );
+    expect(ground.color, t.paper);
+  });
 }

@@ -18,7 +18,8 @@ from collections import OrderedDict
 BASE = os.environ.get("PEAKS_BASE", "https://tibyan.ahmedhelal.dev/timing/peaks")
 # site reciter id -> timing slug (data/timing/reciters.json, same folder_url)
 SLUGS = {1: "minshawi", 2: "husary", 3: "abdulbasit", 4: "banna", 5: "mustafa-ismail",
-         10: "dosari", 11: "sudais", 12: "afasy", 13: "ghamdi", 14: "tablawi"}
+         10: "dosari", 11: "sudais", 12: "afasy", 13: "ghamdi", 14: "tablawi",
+         18: "naina", 19: "abdulhakam"}
 _cache: OrderedDict[tuple[int, int], bytes | None] = OrderedDict()
 _lock = threading.Lock()
 _MAX = 64

@@ -20,6 +20,7 @@ import '../prayer_providers.dart';
 import '../services/prayer_alarms.dart';
 import 'adhan_library_screen.dart' show MuezzinAvatar;
 import 'prayer_widgets.dart';
+import '../../../core/ui/meta_separator.dart';
 
 /// One prayer's alert: its sound, the muezzin, a reminder before it, and
 /// a hand adjustment of its time.
@@ -188,7 +189,7 @@ class PrayerAlertSheet extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Semantics(
                     liveRegion: true,
-                    child: Text(
+                    child: MetaText(
                       l.prayerMuezzinState(
                         m.name(l.localeName == 'ar'),
                         stateText(m.slug),
@@ -220,29 +221,67 @@ class PrayerAlertSheet extends ConsumerWidget {
                 const SizedBox(height: 14),
                 Text(l.adhanLength, style: label),
                 const SizedBox(height: 4),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final len in <AdhanLength?>[
-                      null,
-                      ...AdhanLength.values,
-                    ])
-                      ChoiceChip(
-                        key: ValueKey(
-                          'prayer-own-length-${len?.name ?? 'general'}',
+                LayoutBuilder(
+                  builder: (context, constraints) => Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final len in <AdhanLength?>[
+                        null,
+                        ...AdhanLength.values,
+                      ])
+                        ChoiceChip(
+                          key: ValueKey(
+                            'prayer-own-length-${len?.name ?? 'general'}',
+                          ),
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          labelPadding: EdgeInsets.zero,
+                          // Measure the checkmark with the label so it cannot
+                          // take width away after the chip measures its height.
+                          showCheckmark: false,
+                          label: Builder(
+                            builder: (context) {
+                              final style = DefaultTextStyle.of(context).style;
+                              return ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: (constraints.maxWidth - 16).clamp(
+                                    0.0,
+                                    double.infinity,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (own.length == len) ...[
+                                      Icon(
+                                        Icons.check,
+                                        size: 18,
+                                        color: style.color,
+                                      ),
+                                      const SizedBox(width: 4),
+                                    ],
+                                    Flexible(
+                                      child: DefaultTextStyle(
+                                        style: style,
+                                        child: Text(switch (len) {
+                                          null => l.prayerSameAsGeneral,
+                                          AdhanLength.full => l.adhanFull,
+                                          AdhanLength.short => l.adhanShort,
+                                        }),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                          selected: own.length == len,
+                          onSelected: (_) =>
+                              setOwn(own.copyWith(length: () => len)),
                         ),
-                        materialTapTargetSize: MaterialTapTargetSize.padded,
-                        label: Text(switch (len) {
-                          null => l.prayerSameAsGeneral,
-                          AdhanLength.full => l.adhanFull,
-                          AdhanLength.short => l.adhanShort,
-                        }),
-                        selected: own.length == len,
-                        onSelected: (_) =>
-                            setOwn(own.copyWith(length: () => len)),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
                 // Android only: Apple and the desktops use one level.
                 if (android) ...[
@@ -297,7 +336,7 @@ class PrayerAlertSheet extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(16),
                     ),
                     title: Text(l.prayerMuezzin),
-                    subtitle: Text(
+                    subtitle: MetaText(
                       l.prayerMuezzinState(
                         general.name(l.localeName == 'ar'),
                         stateText(general.slug),
@@ -535,14 +574,14 @@ class PrayerAdhanRow extends ConsumerWidget {
     final summary = prayerAdhanSummary(l, s.customOf(prayer));
     return Semantics(
       button: true,
-      label: l.prayerAdhanSummaryLabel(name, summary),
+      label: spokenMeta(l.prayerAdhanSummaryLabel(name, summary)),
       excludeSemantics: true,
       child: ListTile(
         key: ValueKey('prayer-adhan-row-${prayer.name}'),
         minTileHeight: 56,
         leading: Icon(soundIcon(s.soundOf(prayer))),
         title: Text(name),
-        subtitle: Text(summary),
+        subtitle: MetaText(summary),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => showPrayerAlertSheet(context, prayer),
       ),

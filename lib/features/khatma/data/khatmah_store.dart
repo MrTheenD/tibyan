@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart';
 
 import '../../../core/db/user_database.dart';
@@ -6,6 +8,9 @@ import '../domain/day.dart';
 import '../domain/interval_set.dart';
 import '../domain/khatmah.dart';
 import '../domain/quran_index.dart';
+
+/// The verses there are: a damaged run past them is cut to them.
+final _quran = IntervalSet.range(1, 6236);
 
 /// A reading session as stored (`reading_session`).
 class SessionRecord {
@@ -45,7 +50,7 @@ class SessionRecord {
     uuid: r.uuid,
     start: r.startedAt,
     end: r.endedAt,
-    ranges: IntervalSet.fromJson(r.ranges),
+    ranges: IntervalSet.fromJson(r.ranges).intersect(_quran),
     activeSeconds: r.activeSeconds,
     pages: r.pages,
     source: enumNamed(SessionSource.values, r.source) ?? SessionSource.reader,
@@ -64,6 +69,10 @@ class KhatmahStore {
 
   final UserDatabase _db;
 
+  /// Runs [body] as one step: all its writes are kept or none, should the
+  /// app be closed in the middle of it.
+  Future<T> atomic<T>(Future<T> Function() body) => _db.transaction(body);
+
   /// Fires after any change to the khatmas or their record.
   Stream<void> changes() => _db
       .tableUpdates(
@@ -78,6 +87,10 @@ class KhatmahStore {
 
   // Khatmas.
 
+  /// The khatma of [r]. A value that cannot be read (a damaged date, a
+  /// range past the Quran) gives way to the nearest sound one, so one bad
+  /// row never keeps the other khatmas from showing; the row itself is not
+  /// rewritten for it.
   static Khatmah toKhatmah(KhatmaRow r, Iterable<KhatmaPauseRow> pauses) {
     final status =
         enumNamed(KhatmahStatus.values, r.status) ??
@@ -86,26 +99,33 @@ class KhatmahStore {
             : r.completedAt != null
             ? KhatmahStatus.completed
             : KhatmahStatus.active);
-    final start = Day.parse(r.startDate);
+    final start = Day.tryParse(r.startDate) ?? Day.of(r.createdAt);
     final pacing =
         enumNamed(PacingMode.values, r.pacingMode) ?? PacingMode.endDate;
+    var from = (r.rangeStart ?? 1).clamp(1, 6236);
+    var to = (r.rangeEnd ?? 6236).clamp(1, 6236);
+    if (to < from) (from, to) = (1, 6236);
+    final startAt = r.startAt;
+    final daily = r.dailyWeight;
     return Khatmah(
       uuid: r.uuid,
       title: r.title,
       kind: enumNamed(KhatmahKind.values, r.kind) ?? KhatmahKind.fullQuran,
-      rangeStart: r.rangeStart ?? 1,
-      rangeEnd: r.rangeEnd ?? 6236,
-      startAt: r.startAt,
+      rangeStart: from,
+      rangeEnd: to,
+      startAt: startAt != null && startAt >= from && startAt <= to
+          ? startAt
+          : null,
       pacing: pacing,
       schedule:
           enumNamed(ScheduleMode.values, r.scheduleMode) ??
           ScheduleMode.adaptive,
-      dailyWeight: r.dailyWeight,
+      dailyWeight: daily != null && daily.isFinite && daily > 0 ? daily : null,
       startDate: start,
       targetDate: pacing == PacingMode.openEnded
           ? null
-          : Day.parse(r.targetDate),
-      planFrom: r.rebasedOn == null ? null : Day.parse(r.rebasedOn!),
+          : Day.tryParse(r.targetDate) ?? start.add(29),
+      planFrom: Day.tryParse(r.rebasedOn),
       unit: enumNamed(WirdUnit.values, r.unit) ?? WirdUnit.page,
       restWeekdays: parseWeekdays(r.restWeekdays),
       counting:
@@ -117,15 +137,16 @@ class KhatmahStore {
       aheadChoice: enumNamed(AheadChoice.values, r.aheadChoice),
       recovery: RecoveryChoice.fromJson(r.recovery),
       edition: r.edition,
+      editionOwn: r.reminderKinds.split(',').contains(ownMushafMark),
       reminderTime: r.reminderTime,
+      // In the order of their days: rows from another device come in any.
       pauses: [
         for (final p in pauses)
           if (p.deletedAt == null && p.khatmaUuid == r.uuid)
-            PausePeriod(
-              Day.parse(p.fromDay),
-              p.toDay == null ? null : Day.parse(p.toDay!),
-            ),
-      ],
+            if (Day.tryParse(p.fromDay) case final from?)
+              if (p.toDay == null || Day.tryParse(p.toDay) != null)
+                PausePeriod(from, Day.tryParse(p.toDay)),
+      ]..sort((a, b) => a.from.compareTo(b.from)),
       createdAt: r.createdAt,
       completedAt: r.completedAt,
     );
@@ -134,6 +155,7 @@ class KhatmahStore {
   KhatmasCompanion _columns(Khatmah k) => KhatmasCompanion(
     title: Value(k.title),
     edition: Value(k.edition),
+    reminderKinds: Value(k.editionOwn ? ownMushafMark : ''),
     unit: Value(k.unit.name),
     startDate: Value(k.startDate.key),
     // The old column is required: an open-ended khatma keeps its start.
@@ -217,23 +239,35 @@ class KhatmahStore {
     return toKhatmah(row, const []);
   });
 
-  /// Writes [k]'s plan over its row (pauses are written on their own).
-  Future<void> save(Khatmah k, {bool deleted = false}) => _db.transaction(
-    () async {
-      final rows =
-          await (_db.update(
-            _db.khatmas,
-          )..where((t) => t.uuid.equals(k.uuid))).writeReturning(
-            _columns(k).copyWith(
-              updatedAt: Value(DateTime.now()),
-              deletedAt: deleted ? Value(DateTime.now()) : const Value.absent(),
-            ),
-          );
-      for (final r in rows) {
-        await _queueKhatma(r);
-      }
-    },
-  );
+  /// Writes [k]'s plan over its row (pauses are written on their own). One
+  /// still waiting to be carried over ([migrateLegacy]) keeps the mark of
+  /// it, its empty verse range, or its old log would never be counted.
+  Future<void> save(Khatmah k, {bool deleted = false}) =>
+      _db.transaction(() async {
+        final waiting = (await row(k.uuid))?.rangeStart == null;
+        final columns = _columns(k);
+        final rows =
+            await (_db.update(
+              _db.khatmas,
+            )..where((t) => t.uuid.equals(k.uuid))).writeReturning(
+              (waiting
+                      ? columns.copyWith(
+                          rangeStart: const Value.absent(),
+                          rangeEnd: const Value.absent(),
+                          startAt: const Value.absent(),
+                        )
+                      : columns)
+                  .copyWith(
+                    updatedAt: Value(DateTime.now()),
+                    deletedAt: deleted
+                        ? Value(DateTime.now())
+                        : const Value.absent(),
+                  ),
+            );
+        for (final r in rows) {
+          await _queueKhatma(r);
+        }
+      });
 
   Future<void> addPause(String khatmaUuid, Day from) =>
       _db.transaction(() async {
@@ -344,11 +378,11 @@ class KhatmahStore {
   static Credit _credit(SessionAttributionRow r) => Credit(
     sessionUuid: r.sessionUuid,
     khatmaUuid: r.khatmaUuid,
-    ranges: IntervalSet.fromJson(r.ranges),
+    ranges: IntervalSet.fromJson(r.ranges).intersect(_quran),
     newWeight: r.newWeight,
     decidedBy: enumNamed(DecidedBy.values, r.decidedBy) ?? DecidedBy.auto,
     undone: r.undone,
-    day: Day.parse(r.day),
+    day: Day.tryParse(r.day) ?? Day.of(r.at),
     at: r.at,
   );
 
@@ -361,7 +395,10 @@ class KhatmahStore {
     return [for (final r in await q.get()) _credit(r)];
   }
 
-  /// Writes the attribution of a session to a khatma, one per pair.
+  /// Writes the attribution of a session to a khatma, one per pair. Its
+  /// uuid comes from the pair, so two devices that each answer for the same
+  /// session make one row. Versions up to 2.0.5 made a uuid of their own on
+  /// each device: every such row is written.
   Future<void> putCredit(Credit c) => _db.transaction(() async {
     final values = SessionAttributionsCompanion(
       sessionUuid: Value(c.sessionUuid),
@@ -373,27 +410,36 @@ class KhatmahStore {
       day: Value(c.day.key),
       at: Value(c.at),
       updatedAt: Value(DateTime.now()),
+      deletedAt: const Value(null),
     );
-    final where =
-        _db.sessionAttributions.sessionUuid.equals(c.sessionUuid) &
-        _db.sessionAttributions.khatmaUuid.equals(c.khatmaUuid);
-    final had = await (_db.select(
-      _db.sessionAttributions,
-    )..where((_) => where)).getSingleOrNull();
-    final SessionAttributionRow row;
-    if (had == null) {
-      row = await _db.into(_db.sessionAttributions).insertReturning(values);
-    } else {
-      row = (await (_db.update(
-        _db.sessionAttributions,
-      )..where((_) => where)).writeReturning(values)).single;
+    var rows =
+        await (_db.update(_db.sessionAttributions)..where(
+              (t) =>
+                  t.sessionUuid.equals(c.sessionUuid) &
+                  t.khatmaUuid.equals(c.khatmaUuid),
+            ))
+            .writeReturning(values);
+    if (rows.isEmpty) {
+      rows = [
+        await _db
+            .into(_db.sessionAttributions)
+            .insertReturning(
+              values.copyWith(
+                uuid: Value(
+                  stableUuid('credit:${c.sessionUuid}:${c.khatmaUuid}'),
+                ),
+              ),
+            ),
+      ];
     }
-    await enqueueChange(
-      _db,
-      table: 'session_attribution',
-      uuid: row.uuid,
-      row: row.toJson(),
-    );
+    for (final row in rows) {
+      await enqueueChange(
+        _db,
+        table: 'session_attribution',
+        uuid: row.uuid,
+        row: row.toJson(),
+      );
+    }
   });
 
   // The cache.
@@ -475,7 +521,10 @@ class KhatmahStore {
   /// day with an `auto` attribution. The old log is left as it was.
   ///
   /// A khatma whose edition's pages are not at hand (a riwaya pack not on
-  /// the device) waits for the next run. Returns how many were carried.
+  /// the device) waits for the next run. Each khatma is carried over in one
+  /// step or not at all: cut short, or failing for one, it is as it was and
+  /// the next run does it, and the others go on. Returns how many were
+  /// carried.
   Future<int> migrateLegacy(
     QuranIndex index,
     EditionPageMap? Function(String edition) pagesFor,
@@ -487,8 +536,12 @@ class KhatmahStore {
     for (final row in rows) {
       final pages = pagesFor(row.edition);
       if (pages == null) continue;
-      await _db.transaction(() => _migrateOne(row, pages, index));
-      done++;
+      try {
+        await _db.transaction(() => _migrateOne(row, pages, index));
+        done++;
+      } on Object {
+        // Undone as a whole; tried again on the next run.
+      }
     }
     return done;
   }
@@ -508,9 +561,12 @@ class KhatmahStore {
     // The day each page was first logged, and the pages of each day.
     final dayOfPage = <int, Day>{};
     final pagesOfDay = <Day, int>{};
+    final last = pages.textPages.last;
     for (final l in logs) {
-      final day = Day.parse(l.date);
-      for (var p = l.fromPage; p <= l.toPage; p++) {
+      final day = Day.tryParse(l.date) ?? Day.of(l.updatedAt);
+      final from = max(1, min(l.fromPage, l.toPage));
+      final to = min(last, max(l.fromPage, l.toPage));
+      for (var p = from; p <= to; p++) {
         final had = dayOfPage[p];
         if (had == null || day.isBefore(had)) dayOfPage[p] = day;
       }
@@ -526,7 +582,7 @@ class KhatmahStore {
     }
     final days = versesOfDay.keys.toList()..sort();
     var coveredBeforePlan = 0.0;
-    final planFrom = row.rebasedOn == null ? null : Day.parse(row.rebasedOn!);
+    final planFrom = Day.tryParse(row.rebasedOn);
     for (final day in days) {
       final ranges = IntervalSet.of(versesOfDay[day]!);
       final weight = ranges.weigh(index.weightOf);
@@ -534,7 +590,7 @@ class KhatmahStore {
         coveredBeforePlan += weight;
       }
       final at = day.start.add(const Duration(hours: 12));
-      final session = newUuid();
+      final session = stableUuid('khatma-log:${row.uuid}:${day.key}');
       await putSession(
         SessionRecord(
           uuid: session,
@@ -560,10 +616,11 @@ class KhatmahStore {
       );
     }
     // The plan's pace in Madina pages.
-    final start = Day.parse(row.startDate);
-    final target = Day.parse(row.targetDate);
+    final start = Day.tryParse(row.startDate) ?? Day.of(row.createdAt);
+    final target = Day.tryParse(row.targetDate) ?? start.add(29);
     final double daily;
-    if (row.dailyPortion case final portion?) {
+    if (row.dailyPortion case final portion?
+        when portion.isFinite && portion > 0) {
       final perUnit = switch (row.unit) {
         'juz' => 604 / 30,
         'hizb' => 604 / 60,
@@ -587,6 +644,15 @@ class KhatmahStore {
             scheduleMode: const Value('adaptive'),
             dailyWeight: Value(daily),
             countingMode: const Value('auto'),
+            // As the step to v5 sets it; a row from an old backup file
+            // has not been through it.
+            status: Value(
+              row.deletedAt != null
+                  ? KhatmahStatus.cancelled.name
+                  : row.completedAt != null
+                  ? KhatmahStatus.completed.name
+                  : row.status,
+            ),
             updatedAt: Value(DateTime.now()),
           ),
         );

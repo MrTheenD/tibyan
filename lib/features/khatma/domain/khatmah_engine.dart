@@ -1,3 +1,4 @@
+import '../../../core/stable_uuid.dart';
 import 'day.dart';
 import 'interval_set.dart';
 import 'khatmah.dart';
@@ -82,11 +83,20 @@ class KhatmahEngine {
 
   // Attribution.
 
+  /// How reading counts for [k] now. Reading is counted at once only for
+  /// the primary khatma, so one session never moves two of them by itself:
+  /// a khatma set to `auto` that is not the primary one asks.
+  static CountingMode countingOf(Khatmah k) =>
+      k.counting == CountingMode.auto && !k.isPrimary
+      ? CountingMode.ask
+      : k.counting;
+
   /// What the verses of a session (from the reader or the recitation)
   /// add to each khatma: the verses in its range it has not read yet.
-  /// `auto` khatmas count them at once; `ask` ones wait for an answer
-  /// (pending); `manual` ones and khatmas not active get nothing. The same
-  /// reading may count for several khatmas.
+  /// The primary khatma in `auto` counts them at once; those that ask
+  /// ([countingOf]) wait for an answer (pending); `manual` ones and
+  /// khatmas not active get nothing. The same reading may count for
+  /// several khatmas, when the reader says so.
   List<Attribution> attribute(
     IntervalSet verses,
     Iterable<Khatmah> khatmahs,
@@ -94,9 +104,10 @@ class KhatmahEngine {
   ) {
     final out = <Attribution>[];
     for (final k in khatmahs) {
+      final counting = countingOf(k);
       if (!k.isActive ||
-          k.counting == CountingMode.manual ||
-          k.counting == CountingMode.wirdConfirm) {
+          counting == CountingMode.manual ||
+          counting == CountingMode.wirdConfirm) {
         continue;
       }
       final fresh = verses.intersect(k.range).subtract(coverage(k));
@@ -106,7 +117,7 @@ class KhatmahEngine {
           khatmaUuid: k.uuid,
           ranges: fresh,
           newWeight: fresh.weigh(index.weightOf),
-          decidedBy: k.counting == CountingMode.auto ? DecidedBy.auto : null,
+          decidedBy: counting == CountingMode.auto ? DecidedBy.auto : null,
         ),
       );
     }
@@ -126,10 +137,11 @@ class KhatmahEngine {
     );
   }
 
-  /// Sessions still waiting for an answer for the `ask` khatmas among
+  /// Sessions still waiting for an answer for the khatmas that ask among
   /// [khatmahs]: read or heard (not marked by hand) since the khatma was
   /// made, with no attribution to it yet (a declined one is an answer),
-  /// and something new for it.
+  /// and something new for it. One that is not the primary asks for nothing
+  /// read before its first day.
   List<PendingCredit> pending({
     required Iterable<Khatmah> khatmahs,
     required Iterable<
@@ -142,11 +154,12 @@ class KhatmahEngine {
     final answered = {for (final c in credits) (c.sessionUuid, c.khatmaUuid)};
     final out = <PendingCredit>[];
     for (final k in khatmahs) {
-      if (!k.isActive || k.counting != CountingMode.ask) continue;
+      if (!k.isActive || countingOf(k) != CountingMode.ask) continue;
       final since = k.createdAt;
       for (final s in sessions) {
         if (s.manual || answered.contains((s.uuid, k.uuid))) continue;
         if (since != null && s.start.isBefore(since)) continue;
+        if (!k.isPrimary && s.day.isBefore(k.startDate)) continue;
         final fresh = s.ranges.intersect(k.range).subtract(coverage(k));
         if (fresh.isEmpty) continue;
         out.add(
@@ -172,13 +185,10 @@ class KhatmahEngine {
 
   /// [k]'s last verse is read: it is completed on [now], and with
   /// `autoRestart` a new one with the same plan starts from the start of
-  /// its range on [today] (it takes over as the primary one).
-  Completion complete(
-    Khatmah k, {
-    required DateTime now,
-    required Day today,
-    required String Function() newUuid,
-  }) {
+  /// its range on [today] (it takes over as the primary one). Its uuid
+  /// comes from [k]'s ([restartUuid]): two devices that each complete the
+  /// same khatma start one khatma, not two.
+  Completion complete(Khatmah k, {required DateTime now, required Day today}) {
     final done = k.copyWith(
       status: KhatmahStatus.completed,
       completedAt: () => now,
@@ -187,7 +197,7 @@ class KhatmahEngine {
     if (!k.autoRestart) return Completion(done, null);
     final days = k.targetDate?.difference(k.startDate);
     final next = k.copyWith(
-      uuid: newUuid(),
+      uuid: restartUuid(k.uuid),
       startDate: today,
       targetDate: () => days == null ? null : today.add(days),
       planFrom: () => null,
@@ -205,6 +215,10 @@ class KhatmahEngine {
     return Completion(done, next);
   }
 
+  /// The uuid of the khatma started again in place of [uuid], the same on
+  /// every device.
+  static String restartUuid(String uuid) => stableUuid('khatma-restart:$uuid');
+
   // Pause and resume.
 
   /// Paused from [today]: no portion, no reminders, its days not counted.
@@ -217,26 +231,42 @@ class KhatmahEngine {
   }
 
   /// Back from a pause on [today]: the pause ends the day before, and the
-  /// end date moves on by the days it lasted.
+  /// end date moves on by the days it lasted (one of today alone is as if
+  /// it never was). Paused on two devices before they synced, it lasted
+  /// since the first.
   Khatmah resume(Khatmah k, Day today) {
     if (k.status != KhatmahStatus.paused) return k;
-    final pauses = [...k.pauses];
+    final pauses = [
+      for (final p in k.pauses)
+        if (p.to != null) p,
+    ];
     var paused = 0;
-    final i = pauses.lastIndexWhere((p) => p.to == null);
-    if (i >= 0) {
-      final from = pauses[i].from;
-      final last = today.add(-1);
-      if (last.isBefore(from)) {
-        pauses.removeAt(i);
-      } else {
-        pauses[i] = PausePeriod(from, last);
-        paused = last.difference(from) + 1;
-      }
+    final since = [
+      for (final p in k.pauses)
+        if (p.to == null) p.from,
+    ]..sort();
+    final last = today.add(-1);
+    if (since.isNotEmpty && !last.isBefore(since.first)) {
+      pauses.add(PausePeriod(since.first, last));
+      paused = last.difference(since.first) + 1;
     }
     return k.copyWith(
       status: KhatmahStatus.active,
       pauses: pauses,
       targetDate: () => k.targetDate?.add(paused),
+    );
+  }
+
+  /// [k] active or paused as its pauses say: each device writes the pause
+  /// apart from the khatma, whose row may since have been written over by a
+  /// device that had not heard of it. One still open: it is paused; the
+  /// last one ended: it is not.
+  Khatmah settlePause(Khatmah k) {
+    if (!k.isOpen || k.pauses.isEmpty) return k;
+    final open = k.pauses.any((p) => p.to == null);
+    if (open == (k.status == KhatmahStatus.paused)) return k;
+    return k.copyWith(
+      status: open ? KhatmahStatus.paused : KhatmahStatus.active,
     );
   }
 
@@ -268,13 +298,17 @@ class KhatmahEngine {
   ];
 
   /// Keeps exactly one primary khatma among the open ones: when none is
-  /// (the primary one was completed or deleted), the oldest open one
-  /// takes its place. Returns only the khatmas that changed.
+  /// (the primary one was completed or deleted), the oldest active one
+  /// (or, with none active, the oldest paused) takes its place; how its
+  /// reading is counted stays as it was. Two devices may each have made
+  /// one: the later steps down as it does in [setPrimary], so reading
+  /// never counts at once for both. The oldest is the same on every
+  /// device. Returns only the khatmas that changed.
   List<Khatmah> ensurePrimary(List<Khatmah> all) {
     final open = [
       for (final k in all)
         if (k.isOpen) k,
-    ];
+    ]..sort(_oldestFirst);
     final primaries = [
       for (final k in open)
         if (k.isPrimary) k,
@@ -286,22 +320,31 @@ class KhatmahEngine {
     }
     if (primaries.length == 1 || open.isEmpty) return changed;
     if (primaries.isEmpty) {
-      final first = open.first;
-      changed.add(
-        first.copyWith(
-          isPrimary: true,
-          counting: first.counting == CountingMode.ask
-              ? CountingMode.auto
-              : first.counting,
-        ),
-      );
+      final first = open.where((k) => k.isActive).firstOrNull ?? open.first;
+      changed.add(first.copyWith(isPrimary: true));
       return changed;
     }
     // More than one: the oldest stays.
     for (final k in primaries.skip(1)) {
-      changed.add(k.copyWith(isPrimary: false));
+      changed.add(
+        k.copyWith(
+          isPrimary: false,
+          counting: k.counting == CountingMode.auto
+              ? CountingMode.ask
+              : k.counting,
+        ),
+      );
     }
     return changed;
+  }
+
+  static int _oldestFirst(Khatmah a, Khatmah b) {
+    final x = a.createdAt, y = b.createdAt;
+    if (x != null && y != null) {
+      final t = x.compareTo(y);
+      if (t != 0) return t;
+    }
+    return a.uuid.compareTo(b.uuid);
   }
 
   /// The counting mode a new khatma starts with: the primary one counts at

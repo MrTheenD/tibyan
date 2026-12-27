@@ -137,7 +137,12 @@ Future<Map<VerseKey, List<Rect>>> _verseLines(
     case MushafEdition.warsh ||
         MushafEdition.qalun ||
         MushafEdition.douri ||
-        MushafEdition.shubah:
+        MushafEdition.sousi ||
+        MushafEdition.shubah ||
+        MushafEdition.bazzi ||
+        MushafEdition.qunbul ||
+        MushafEdition.khalaf ||
+        MushafEdition.hisham:
       break;
     case MushafEdition.shamarly:
       for (final b in await repo.shamarlyVerseBoxes(page)) {

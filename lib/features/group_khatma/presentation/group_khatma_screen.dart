@@ -35,11 +35,16 @@ class _GroupKhatmaScreenState extends ConsumerState<GroupKhatmaScreen> {
   @override
   void initState() {
     super.initState();
+    _app = ref.container;
     _saved = ref.read(groupKhatmasProvider.notifier).saved(widget.id);
     _refresh();
   }
 
+  /// What the reader asked for goes on if the screen is closed.
+  late final ProviderContainer _app;
+
   Future<void> _refresh() async {
+    if (!mounted) return;
     setState(() => _loading = true);
     try {
       final s = await ref
@@ -57,9 +62,9 @@ class _GroupKhatmaScreenState extends ConsumerState<GroupKhatmaScreen> {
     Future<SavedGroupKhatma?> Function(GroupKhatmas c) action,
   ) async {
     if (_busy) return;
-    setState(() => _busy = true);
+    if (mounted) setState(() => _busy = true);
     try {
-      final s = await action(ref.read(groupKhatmasProvider.notifier));
+      final s = await action(_app.read(groupKhatmasProvider.notifier));
       if (mounted && s != null) setState(() => (_saved = s, _error = null));
     } catch (e) {
       if (mounted) showGroupError(context, e);
@@ -163,7 +168,7 @@ class _GroupKhatmaScreenState extends ConsumerState<GroupKhatmaScreen> {
           return null;
         });
       case 'forget':
-        await ref.read(groupKhatmasProvider.notifier).forget(k.id);
+        await _app.read(groupKhatmasProvider.notifier).forget(k.id);
         if (mounted) context.pop();
     }
   }

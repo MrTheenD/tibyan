@@ -83,7 +83,7 @@ class ReciterAvatar extends StatelessWidget {
                     fontSize: size * 0.38,
                     height: 1,
                     fontWeight: FontWeight.w700,
-                    color: t.muted,
+                    color: t.accentFg,
                   ),
                 ),
               ),

@@ -185,10 +185,17 @@ class _MemorizeBar extends StatelessWidget {
 
 /// The hiding styles and reveal by reciting; the choice is kept.
 class _MemorizeStylesSheet extends ConsumerWidget {
-  const _MemorizeStylesSheet({required this.voice, required this.onStyle});
+  const _MemorizeStylesSheet({
+    required this.voice,
+    required this.onStyle,
+    required this.onPrint,
+  });
 
   final _VoiceState voice;
   final ValueChanged<MaskStyle> onStyle;
+
+  /// «طباعة / PDF»: these pages with their words hidden.
+  final VoidCallback onPrint;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -225,6 +232,47 @@ class _MemorizeStylesSheet extends ConsumerWidget {
                       title: Text(_maskStyleLabel(l, s)),
                     ),
                 ],
+              ),
+            ),
+            const Divider(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Text(
+                l.memorizePlaceTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final p in HiddenPlace.values)
+                    ChoiceChip(
+                      label: Text(switch (p) {
+                        HiddenPlace.blank => l.placeBlank,
+                        HiddenPlace.lines => l.placeLines,
+                        HiddenPlace.faint => l.placeFaint,
+                      }),
+                      selected: p == prefs.place,
+                      onSelected: (_) => notifier.setPlace(p),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  onPrint();
+                },
+                icon: const Icon(Icons.print_outlined),
+                label: Text(l.printPdf),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
               ),
             ),
             const Divider(),

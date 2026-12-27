@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart' show ApplyInterceptor;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/core/db/user_database.dart';
@@ -7,6 +10,7 @@ import 'package:tibyan/features/khatma/data/khatmah_store.dart';
 import 'package:tibyan/features/khatma/domain/day.dart';
 import 'package:tibyan/features/khatma/domain/interval_set.dart';
 import 'package:tibyan/features/khatma/domain/khatmah.dart';
+import 'package:tibyan/features/khatma/domain/khatmah_engine.dart';
 import 'package:tibyan/features/khatma/domain/quran_index.dart';
 import 'package:tibyan/features/khatma/khatma_providers.dart';
 
@@ -216,9 +220,77 @@ void main() {
       );
       final other = (await store.byUuid('other'))!;
       expect(other.isPrimary, isTrue);
-      expect(other.counting, CountingMode.auto);
+      // It passes on its own: how the reader chose to count is not changed.
+      expect(other.counting, CountingMode.ask);
     },
   );
+
+  test('the app closed at any moment of finishing a khatma: it is still '
+      'open, or done with the next one in its place, never between', () async {
+    final dir = Directory.systemTemp.createTempSync('khatma_finish');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    KhatmahBook open(UserDatabase db) => KhatmahBook(
+      store: KhatmahStore(db),
+      index: index,
+      clock: () => now,
+      newUuid: () => 'id${++ids}',
+    );
+    Future<void> finish(KhatmahBook b) => b.record(
+      session: 'last',
+      verses: IntervalSet.range(6200, 6236),
+      at: now,
+    );
+
+    final ready = File('${dir.path}/ready.db');
+    final first = UserDatabase(NativeDatabase(ready));
+    book = open(first);
+    await month(autoRestart: true);
+    await month(uuid: 'other', primary: false);
+    await book.record(
+      session: 'most',
+      verses: IntervalSet.range(1, 6230),
+      at: now,
+    );
+    await first.close();
+
+    var stillOpen = 0, done = 0;
+    for (var cut = 0; ; cut++) {
+      final file = ready.copySync('${dir.path}/$cut.db');
+      final cutDb = UserDatabase(
+        NativeDatabase(file).interceptWith(CutShort(cut)),
+      );
+      var killed = false;
+      try {
+        await finish(open(cutDb));
+      } on Object catch (e) {
+        killed = true;
+        expect('$e', contains('PowerCut'));
+      }
+      await cutDb.close();
+
+      final again = UserDatabase(NativeDatabase(file));
+      final b = open(again);
+      await b.prepare((_) => pages());
+      final all = {for (final k in await b.store.khatmahs()) k.uuid: k};
+      final next = all[KhatmahEngine.restartUuid('k')];
+      if (all['k']!.isOpen) {
+        stillOpen++;
+        expect(next, isNull, reason: 'cut at $cut');
+        expect((await b.ledger(all['k']!)).covered, IntervalSet.range(1, 6230));
+        expect(all['k']!.isPrimary, isTrue);
+      } else {
+        done++;
+        expect(next!.isPrimary, isTrue, reason: 'cut at $cut');
+        expect((await b.ledger(next)).covered.isEmpty, isTrue);
+      }
+      expect(all['other']!.isPrimary, isFalse);
+      expect(all['other']!.counting, CountingMode.ask);
+      await again.close();
+      if (!killed) break;
+    }
+    expect(stillOpen, greaterThan(5));
+    expect(done, greaterThan(0));
+  });
 
   test('scenario 10: paused 5 days; back, the end moved', () async {
     await month();

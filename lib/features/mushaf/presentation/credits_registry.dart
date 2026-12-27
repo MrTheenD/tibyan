@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../../core/net/server.dart';
 import 'credits_bundled.g.dart';
 
 /// How a source is named in the interface in one language: title,
@@ -68,7 +69,9 @@ class CreditsFile {
       _logoPath.hasMatch(logo) && !logo.contains('..');
 
   /// The only hosts an absolute logo URL may point at (our own servers).
-  static const logoHosts = {'altibyan.app', 'tibyan.ahmedhelal.dev'};
+  /// Versions before 2.1.0 know the first two only, and refuse a whole
+  /// credits file that names another.
+  static const logoHosts = {primaryServerHost, fallbackServerHost, filesHost};
 
   static final _logoName = RegExp(r'^[a-z0-9][a-z0-9._-]*\.(png|webp|jpg)$');
 

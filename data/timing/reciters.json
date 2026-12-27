@@ -557,6 +557,48 @@
       }
     },
     {
+      "slug": "naina",
+      "id": 18,
+      "name_ar": "أحمد نعينع",
+      "name_en": "Ahmad Naina",
+      "riwaya": "hafs",
+      "folder_url": "https://cdn.mp3quran.net/audio/ahmad-naina/r1/",
+      "licence": "publishable",
+      "publish": true,
+      "note": "mp3quran read 9.",
+      "verse_timing": {
+        "source": "mp3quran.net ayat_timing, every verse start checked against the audio; a start that cut a word replaced by a measured one (tools/build_published_timing.py)",
+        "licence": "mp3quran.net general permission: \"we allow any visitor or developer to copy any material or use any link\" (docs/licenses/2026-09-28_mp3quran_privacy.pdf); the replaced starts: Tibyan (published here under CC BY 4.0)",
+        "attribution": "mp3quran.net · Tibyan"
+      },
+      "word_timing": {
+        "source": "Tibyan: measured by forced alignment on the surah files played (tools/build_aligned_timing.py, wav2vec2 Arabic model, Apache-2.0), inside the verses; words it misplaced put where a second model hears them (NVIDIA stt_ar_fastconformer_hybrid_large_pcd_v1.0, CC BY 4.0; tools/published_timing_choices.json)",
+        "licence": "Tibyan (published here under CC BY 4.0)",
+        "attribution": "Tibyan"
+      }
+    },
+    {
+      "slug": "abdulhakam",
+      "id": 19,
+      "name_ar": "محمود عبد الحكم",
+      "name_en": "Mahmoud Abdulhakam",
+      "riwaya": "hafs",
+      "folder_url": "https://cdn.mp3quran.net/audio/mahmoud-abdulhakam/r1/",
+      "licence": "publishable",
+      "publish": true,
+      "note": "mp3quran read 277. Surah 5 is played from the mirror copy without the 54 minutes of silence that follow the recitation in the source file (tools/trim_recitation_tail.py).",
+      "verse_timing": {
+        "source": "mp3quran.net ayat_timing, every verse start checked against the audio; a start that cut a word replaced by a measured one (tools/build_published_timing.py)",
+        "licence": "mp3quran.net general permission: \"we allow any visitor or developer to copy any material or use any link\" (docs/licenses/2026-09-28_mp3quran_privacy.pdf); the replaced starts: Tibyan (published here under CC BY 4.0)",
+        "attribution": "mp3quran.net · Tibyan"
+      },
+      "word_timing": {
+        "source": "Tibyan: measured by forced alignment on the surah files played (tools/build_aligned_timing.py, wav2vec2 Arabic model, Apache-2.0), inside the verses; words it misplaced put where a second model hears them (NVIDIA stt_ar_fastconformer_hybrid_large_pcd_v1.0, CC BY 4.0; tools/published_timing_choices.json)",
+        "licence": "Tibyan (published here under CC BY 4.0)",
+        "attribution": "Tibyan"
+      }
+    },
+    {
       "slug": "warsh-husary-101",
       "id": 101,
       "name_ar": "محمود خليل الحصري",

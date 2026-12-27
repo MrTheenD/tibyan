@@ -22,8 +22,8 @@ class BookChange {
 /// Reading arrives as sessions; each session's verses are attributed to
 /// the khatmas (at once for `auto`, after an answer for `ask`), the caches
 /// are rebuilt, and a khatma whose last verse is read is completed (and
-/// started again with `autoRestart`). No Flutter, no providers: the
-/// service wraps it.
+/// started again with `autoRestart`). Each change is written as one step
+/// ([KhatmahStore.atomic]). No Flutter, no providers: the service wraps it.
 class KhatmahBook {
   KhatmahBook({
     required this.store,
@@ -50,8 +50,9 @@ class KhatmahBook {
   Day dayOf(DateTime t) => Day.logical(t, dayStartHour);
   Day get today => dayOf(_now());
 
-  /// Run at start: the khatmas made before v5 are carried over (when
-  /// their edition's pages are at hand), exactly one open khatma is
+  /// Run at start, and after a sync or a restore: the khatmas made before
+  /// v5 are carried over (when their edition's pages are at hand), those
+  /// read to the end are completed ([_settle]), exactly one open khatma is
   /// primary, and the caches are rebuilt (unless [rebuildCaches] is false:
   /// the app does that after the first frame, the caches being read by
   /// nothing on the way to it).
@@ -60,15 +61,62 @@ class KhatmahBook {
     bool rebuildCaches = true,
   }) async {
     await store.migrateLegacy(index, pagesFor);
+    await _settle();
     await _ensurePrimary();
     if (rebuildCaches) await store.rebuildAll(index);
   }
 
-  Future<void> _ensurePrimary() async {
+  /// Sets right what no reading is left to do, after devices that were
+  /// apart have synced: a khatma one paused or resumed while the other
+  /// changed its name or plan ([KhatmahEngine.settlePause]), and one whose
+  /// verses are all read, a part on each device, or completed on one and
+  /// renamed on the other after. It is completed on the date of the reading
+  /// that finished it. When a khatma of the same verses was made since,
+  /// that is the one started in its place on the other device (one on a
+  /// version up to 2.0.5 gives it a uuid of its own, and either may be
+  /// renamed by now): it is not started twice.
+  Future<void> _settle() async {
+    final all = await store.khatmahs();
+    for (final was in all) {
+      final k = engine.settlePause(was);
+      if (k.status != was.status) await store.save(k);
+      if (!k.isActive) continue;
+      final credits = await store.credits(khatmaUuid: k.uuid);
+      if (!Ledger(k, credits, index).complete) continue;
+      final at = credits.where((c) => c.counts).last.at;
+      final again = all.any(
+        (o) =>
+            o.uuid != k.uuid &&
+            o.rangeStart == k.rangeStart &&
+            o.rangeEnd == k.rangeEnd &&
+            o.createdAt != null &&
+            !o.createdAt!.isBefore(at),
+      );
+      await _complete(again ? k.copyWith(autoRestart: false) : k, at);
+    }
+  }
+
+  /// [k] is completed at [at]; started again with `autoRestart`, and that
+  /// khatma returned.
+  Future<(Khatmah, Khatmah?)> _complete(Khatmah k, DateTime at) =>
+      store.atomic(() async {
+        final c = engine.complete(k, now: at, today: today);
+        await store.save(c.done);
+        final next = c.next?.copyWith(createdAt: _now);
+        // Already here from another device that completed it too.
+        if (next == null || await store.row(next.uuid) != null) {
+          return (c.done, null);
+        }
+        final started = await store.insert(next);
+        await store.rebuild(next, index);
+        return (c.done, started);
+      });
+
+  Future<void> _ensurePrimary() => store.atomic(() async {
     for (final k in engine.ensurePrimary(await store.khatmahs())) {
       await store.save(k);
     }
-  }
+  });
 
   Future<Khatmah?> primary() async {
     final open = await store.khatmahs(open: true);
@@ -90,7 +138,7 @@ class KhatmahBook {
     EntryPoint entry = EntryPoint.other,
     String? edition,
     String mode = 'page',
-  }) async {
+  }) => store.atomic(() async {
     if (verses.isEmpty) return const BookChange();
     final had = await store.session(session);
     final start = had?.start ?? at;
@@ -122,20 +170,20 @@ class KhatmahBook {
       touched.add(khatmahs.firstWhere((k) => k.uuid == d.khatmaUuid));
     }
     return _after(touched);
-  }
+  });
 
   /// Writes (or adds to) the attribution of [session] to a khatma.
   Future<void> _credit(String session, Attribution d, DateTime start) async {
-    final old = (await store.credits(khatmaUuid: d.khatmaUuid))
-        .where((c) => c.sessionUuid == session)
-        .firstOrNull;
-    final counted = old != null && old.counts;
+    var ranges = d.ranges;
+    for (final c in await store.credits(khatmaUuid: d.khatmaUuid)) {
+      if (c.sessionUuid == session && c.counts) ranges = ranges.union(c.ranges);
+    }
     await store.putCredit(
       Credit(
         sessionUuid: session,
         khatmaUuid: d.khatmaUuid,
-        ranges: counted ? old.ranges.union(d.ranges) : d.ranges,
-        newWeight: (counted ? old.newWeight : 0) + d.newWeight,
+        ranges: ranges,
+        newWeight: ranges.weigh(index.weightOf),
         decidedBy: d.decidedBy!,
         day: dayOf(start),
         at: start,
@@ -164,31 +212,32 @@ class KhatmahBook {
 
   /// «تحديد كمقروء» for [k] (a page, a range, today's portion): a
   /// `manual` session counted for that khatma whatever its mode.
-  Future<BookChange> markRead(Khatmah k, IntervalSet verses) async {
-    final now = _now();
-    final mark = engine.markRead(verses, k, (await ledger(k)).covered);
-    if (mark == null) return const BookChange();
-    final session = _newUuid();
-    await store.putSession(
-      SessionRecord(
-        uuid: session,
-        start: now,
-        end: now,
-        ranges: verses,
-        activeSeconds: 0,
-        source: SessionSource.manual,
-      ),
-    );
-    await _credit(session, mark, now);
-    return _after([k]);
-  }
+  Future<BookChange> markRead(Khatmah k, IntervalSet verses) =>
+      store.atomic(() async {
+        final now = _now();
+        final mark = engine.markRead(verses, k, (await ledger(k)).covered);
+        if (mark == null) return const BookChange();
+        final session = _newUuid();
+        await store.putSession(
+          SessionRecord(
+            uuid: session,
+            start: now,
+            end: now,
+            ranges: verses,
+            activeSeconds: 0,
+            source: SessionSource.manual,
+          ),
+        );
+        await _credit(session, mark, now);
+        return _after([k]);
+      });
 
   /// Sessions waiting for «احتسب؟».
   Future<List<PendingCredit>> pending() async {
     final khatmahs = await store.khatmahs(open: true);
     final ask = [
       for (final k in khatmahs)
-        if (k.isActive && k.counting == CountingMode.ask) k,
+        if (k.isActive && KhatmahEngine.countingOf(k) == CountingMode.ask) k,
     ];
     if (ask.isEmpty) return const [];
     final since = ask
@@ -213,7 +262,7 @@ class KhatmahBook {
   }
 
   /// «احتسب»: the pending reading counts for the khatma.
-  Future<BookChange> accept(PendingCredit p) async {
+  Future<BookChange> accept(PendingCredit p) => store.atomic(() async {
     final k = await store.byUuid(p.khatmaUuid);
     if (k == null) return const BookChange();
     final fresh = p.ranges.subtract((await ledger(k)).covered);
@@ -229,7 +278,7 @@ class KhatmahBook {
       ),
     );
     return _after([k]);
-  }
+  });
 
   /// «لا»: not counted, and not asked again (it can still be counted from
   /// the khatma's details, [accept]).
@@ -247,15 +296,16 @@ class KhatmahBook {
 
   /// «تراجع»: the attribution of [session] to [khatmaUuid] no longer
   /// counts; the caches are rebuilt.
-  Future<void> undo(String session, String khatmaUuid) async {
-    final c = (await store.credits(khatmaUuid: khatmaUuid))
-        .where((c) => c.sessionUuid == session)
-        .firstOrNull;
-    final k = await store.byUuid(khatmaUuid);
-    if (c == null || k == null) return;
-    await store.putCredit(engine.undo(c));
-    await store.rebuild(k, index);
-  }
+  Future<void> undo(String session, String khatmaUuid) =>
+      store.atomic(() async {
+        final c = (await store.credits(khatmaUuid: khatmaUuid))
+            .where((c) => c.sessionUuid == session)
+            .firstOrNull;
+        final k = await store.byUuid(khatmaUuid);
+        if (c == null || k == null) return;
+        await store.putCredit(engine.undo(c));
+        await store.rebuild(k, index);
+      });
 
   /// Rebuilds the caches of [touched] and completes those read to the end.
   Future<BookChange> _after(List<Khatmah> touched) async {
@@ -264,18 +314,9 @@ class KhatmahBook {
     for (final k in {for (final k in touched) k.uuid: k}.values) {
       final l = await store.rebuild(k, index);
       if (!l.complete || k.status != KhatmahStatus.active) continue;
-      final c = engine.complete(
-        k,
-        now: _now(),
-        today: today,
-        newUuid: _newUuid,
-      );
-      await store.save(c.done);
-      completed.add(c.done);
-      if (c.next != null) {
-        started.add(await store.insert(c.next!));
-        await store.rebuild(c.next!, index);
-      }
+      final (done, next) = await _complete(k, _now());
+      completed.add(done);
+      if (next != null) started.add(next);
     }
     if (completed.isNotEmpty) await _ensurePrimary();
     return BookChange(completed: completed, started: started);
@@ -284,7 +325,7 @@ class KhatmahBook {
   // The khatmas themselves.
 
   /// Adds [k]; as the primary one, the others step down.
-  Future<Khatmah> create(Khatmah k) async {
+  Future<Khatmah> create(Khatmah k) => store.atomic(() async {
     final made = await store.insert(k);
     if (k.isPrimary) {
       await setPrimary(made.uuid);
@@ -293,9 +334,9 @@ class KhatmahBook {
     }
     await store.rebuild(made, index);
     return (await store.byUuid(made.uuid))!;
-  }
+  });
 
-  Future<void> setPrimary(String uuid) async {
+  Future<void> setPrimary(String uuid) => store.atomic(() async {
     final all = await store.khatmahs();
     final updated = engine.setPrimary(all, uuid);
     for (var i = 0; i < all.length; i++) {
@@ -304,10 +345,10 @@ class KhatmahBook {
         await store.save(b);
       }
     }
-  }
+  });
 
   /// Deleted: cancelled, and the primary passes on.
-  Future<void> cancel(String uuid) async {
+  Future<void> cancel(String uuid) => store.atomic(() async {
     final k = await store.byUuid(uuid);
     if (k == null) return;
     await store.save(
@@ -315,30 +356,36 @@ class KhatmahBook {
       deleted: true,
     );
     await _ensurePrimary();
-  }
+  });
 
-  Future<void> pause(String uuid) async {
+  Future<void> pause(String uuid) => store.atomic(() async {
     final k = await store.byUuid(uuid);
     if (k == null || k.status != KhatmahStatus.active) return;
     await store.save(engine.pause(k, today));
     await store.addPause(uuid, today);
-  }
+  });
 
-  Future<void> resume(String uuid) async {
+  Future<void> resume(String uuid) => store.atomic(() async {
     final k = await store.byUuid(uuid);
     if (k == null || k.status != KhatmahStatus.paused) return;
-    final back = engine.resume(k, today);
-    await store.save(back);
-    final closed = back.pauses.where((p) => p.to != null).lastOrNull;
-    if (closed != null && back.pauses.length == k.pauses.length) {
-      await store.closePause(uuid, closed.to!);
-    } else {
-      // Paused and back the same day: the pause is dropped.
-      await store.closePause(uuid, today.add(-1));
-    }
-  }
+    await store.save(engine.resume(k, today));
+    // One of today alone ends before it began: it counts for no day.
+    await store.closePause(uuid, today.add(-1));
+  });
 
   /// A live edit (end date, unit, rest days, name, counting…): the plan
-  /// changes at once; what was read stays.
-  Future<void> edit(Khatmah k) => store.save(k);
+  /// changes at once; what was read stays. Whether it is open and the
+  /// primary one is not an edit: both stay as they are now, should they
+  /// have changed while the screen editing it was open.
+  Future<void> edit(Khatmah k) => store.atomic(() async {
+    final now = await store.byUuid(k.uuid);
+    if (now == null) return;
+    await store.save(
+      k.copyWith(
+        status: now.status,
+        isPrimary: now.isPrimary,
+        completedAt: () => now.completedAt,
+      ),
+    );
+  });
 }

@@ -320,7 +320,7 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen> {
       // «·» next to Arabic digits reads as a zero: a comma there.
       subtitle: arabic
           ? '${room.name}، ${owner.first.row.name}، $date'
-          : '${room.name} · ${owner.first.row.name} · $date',
+          : '${room.name} – ${owner.first.row.name} – $date',
       textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
     );
     overlay.dispose();

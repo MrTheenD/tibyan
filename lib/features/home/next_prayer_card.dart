@@ -17,6 +17,7 @@ import '../prayer/presentation/prayer_times_screen.dart'
 import '../prayer/prayer_providers.dart';
 import '../prayer/services/prayer_alarms.dart'
     show dayPrayerName, formatPrayerTime;
+import '../../core/ui/meta_separator.dart';
 
 /// The colours of the sky before [p] (top, middle, horizon).
 List<Color> skyColors(PrayerKind p) => switch (p) {
@@ -144,7 +145,7 @@ class _NextPrayerCardState extends ConsumerState<NextPrayerCard> {
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
                                   alignment: AlignmentDirectional.centerStart,
-                                  child: Text(
+                                  child: MetaText(
                                     '${l.nextPrayerLabel} · ${l.nextPrayerAdhanAt(adhan)}',
                                     style: small,
                                     maxLines: 1,

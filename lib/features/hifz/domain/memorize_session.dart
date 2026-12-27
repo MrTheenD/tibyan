@@ -50,8 +50,8 @@ class MemorizeScope {
 
 /// One memorization session: which words are hidden by the style, which
 /// the reader revealed, and how the reader judged each verse. Pure state;
-/// the page draws [masksOn] over the word boxes. The Quran text itself is
-/// never touched: words are only covered.
+/// the page leaves out [hiddenOn]. The Quran text itself is never touched:
+/// words are only not drawn.
 class MemorizeSession {
   MemorizeSession({
     MaskStyle style = MaskStyle.all,
@@ -171,12 +171,20 @@ class MemorizeSession {
     revealVerse(v);
   }
 
-  /// The boxes to cover on a page (edition units), from its word boxes.
-  List<Rect> masksOn(Map<MemoWord, List<Rect>> boxes) => [
-    for (final MapEntry(key: w, value: rects) in boxes.entries)
-      if (isHidden(w))
-        if (isCue(w)) ...cueMasks(rects) else ...rects,
-  ];
+  /// The words to hide on a page, from its word boxes.
+  Set<MemoWord> hiddenOn(Map<MemoWord, List<Rect>> boxes) => {
+    for (final w in boxes.keys)
+      if (isHidden(w)) w,
+  };
+
+  /// Those of them whose cue stays ([isCue]).
+  Set<MemoWord> cuesOn(Map<MemoWord, List<Rect>> boxes) =>
+      _style != MaskStyle.firstLetter
+      ? const {}
+      : {
+          for (final w in boxes.keys)
+            if (isCue(w) && isHidden(w)) w,
+        };
 
   /// The verses on a page to cover whole: in scope, hidden by the style,
   /// and without word boxes on the page.
@@ -190,26 +198,6 @@ class MemorizeSession {
         if (!withWords.contains(v) && hidesWholeVerse(v)) v,
     };
   }
-}
-
-/// The cover of a cue word: all but its first [MemorizeSession.cueShare]
-/// from the right (Arabic reads right to left). A word in several pieces
-/// keeps the cue on its first (rightmost) piece only.
-List<Rect> cueMasks(List<Rect> rects) {
-  if (rects.isEmpty) return const [];
-  final first = rects.reduce((a, b) => a.right >= b.right ? a : b);
-  return [
-    for (final r in rects)
-      if (identical(r, first))
-        Rect.fromLTRB(
-          r.left,
-          r.top,
-          r.right - r.width * MemorizeSession.cueShare,
-          r.bottom,
-        )
-      else
-        r,
-  ];
 }
 
 /// The word at [p] (edition units): the box holding it, or else the
@@ -250,20 +238,15 @@ List<MemoWord> wordsBetween(MemoWord a, MemoWord b, Iterable<MemoWord> words) {
   ]..sort(compareWords);
 }
 
-/// A mask's box on screen from a word's box on screen: a little taller
-/// than the letters (their marks reach above and below the box) and
-/// a pixel wider, so no edge of a letter shows.
-Rect maskBox(Rect word) => Rect.fromLTRB(
-  word.left - 1,
-  word.top - word.height * 0.2,
-  word.right + 1,
-  word.bottom + word.height * 0.2,
-);
-
-/// The faint line drawn in a mask, where the hidden words sit: from 15 %
-/// to 85 % of its width, a little under its middle.
-(Offset, Offset) maskLine(Rect mask) {
-  final y = mask.top + mask.height * 0.62;
-  final inset = math.min(mask.width * 0.15, 6.0);
-  return (Offset(mask.left + inset, y), Offset(mask.right - inset, y));
+/// The part of a cue word left on the page: its first
+/// [MemorizeSession.cueShare] from the right (Arabic reads right to left),
+/// of its rightmost piece only.
+Rect cueRect(List<Rect> rects) {
+  final first = rects.reduce((a, b) => a.right >= b.right ? a : b);
+  return Rect.fromLTRB(
+    first.right - first.width * MemorizeSession.cueShare,
+    first.top,
+    first.right,
+    first.bottom,
+  );
 }

@@ -17,6 +17,7 @@ import 'package:tibyan/features/mushaf/data/mushaf_repository.dart';
 import 'package:tibyan/features/mushaf/data/tajweed.dart';
 import 'package:tibyan/features/mushaf/data/tajweed_index.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
+import 'package:tibyan/features/mushaf/presentation/verse_tajweed.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/tajweed_legend.dart';
 import 'package:tibyan/features/share_image/share_text_runs.dart';
 import 'package:tibyan/features/assistant/tajweed_marks_screen.dart';
@@ -276,6 +277,42 @@ void main() {
     expect(bodyLetters, greaterThan(0));
   });
 
+  test('a verse\'s rules are those of the index, and a place on two words '
+      'is one', () async {
+    // «شَىۡءٞ فِي»: the tanween's ikhfa is on the word after it too.
+    final verse = await repo.verseTajweed(3, 5);
+    final ikhfa = verse.singleWhere((r) => r.rule == TajweedRule.ikhfa);
+    expect(tajweedTokens(ikhfa.place), hasLength(2));
+    expect(tajweedPlaceTokens(ikhfa), hasLength(1));
+    final wasl = verse.singleWhere((r) => r.rule == TajweedRule.hamzatWasl);
+    expect(tajweedPlaceTokens(wasl), hasLength(3));
+
+    // Every verse the index has of a rule, by itself: the same letters and
+    // text, and no word lost or added when its places are put together.
+    for (final rule in TajweedRule.values) {
+      final places = await repo.tajweedPlaces(rule.key);
+      final step = places.length ~/ 40 + 1;
+      for (var i = 0; i < places.length; i++) {
+        final p = places[i];
+        final grouped = tajweedPlaceTokens((rule: rule, place: p));
+        expect({for (final g in grouped) ...g}, tajweedTokens(p).toSet());
+        expect(
+          grouped.every((g) => g.length <= 2),
+          isTrue,
+          reason: '${rule.key} ${p.surah}:${p.ayah}',
+        );
+        if (i % step != 0) continue;
+        final own = (await repo.verseTajweed(
+          p.surah,
+          p.ayah,
+        )).singleWhere((r) => r.rule == rule).place;
+        expect(own.text, p.text);
+        expect(own.letters.toSet(), p.letters.toSet());
+        expect(own.page1441, p.page1441);
+      }
+    }
+  });
+
   test('a verse is on its page in each Hafs edition', () {
     const p = TajweedPlace(
       surah: 1,
@@ -299,6 +336,7 @@ void main() {
     WidgetTester tester, {
     MushafEdition edition = MushafEdition.madina1441,
     Locale locale = const Locale('ar'),
+    String at = '/',
   }) async {
     SharedPreferences.setMockInitialValues({});
     final sp = await SharedPreferences.getInstance();
@@ -307,10 +345,18 @@ void main() {
       () => ThemeRegistry.load(rootBundle),
     ))!;
     final router = GoRouter(
+      initialLocation: at,
       routes: [
         GoRoute(
           path: '/',
           builder: (context, state) => const TajweedMarksScreen(),
+        ),
+        GoRoute(
+          path: '/assistant/tajweed/verse',
+          builder: (context, state) => VerseTajweedScreen(
+            surah: int.parse(state.uri.queryParameters['s']!),
+            ayah: int.parse(state.uri.queryParameters['a']!),
+          ),
         ),
         GoRoute(
           path: '/assistant/tajweed/rule',
@@ -360,6 +406,28 @@ void main() {
     expect(find.byType(TajweedRuleScreen), findsOneWidget);
     expect(findMeta('الفاتحة ٧ · الصفحة ١'), findsOneWidget);
     addTearDown(() => tester.binding.setSurfaceSize(null));
+  });
+
+  testWidgets('a verse shows its rules, and a rule opens its places', (
+    tester,
+  ) async {
+    await pumpIndex(tester, at: verseTajweedLocation(3, 5));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final l = lookupAppLocalizations(const Locale('ar'));
+    expect(find.byType(ListTile), findsNWidgets(5));
+    expect(find.text(l.tajweedMadd6), findsNothing);
+    expect(find.textContaining(l.tajweedSourceNote), findsOneWidget);
+    // The verse's number is with the verse alone.
+    final number = (await tester.runAsync(() => repo.ayah(3, 5)))!.displayText
+        .split(nbsp)
+        .last;
+    expect(find.textContaining(number, findRichText: true), findsOneWidget);
+    await tester.tap(find.textContaining(l.tajweedIkhfa));
+    await settle(tester);
+    expect(
+      tester.widget<TajweedRuleScreen>(find.byType(TajweedRuleScreen)).rule,
+      TajweedRule.ikhfa,
+    );
   });
 
   testWidgets('a riwaya edition shows the colours without Hafs places', (

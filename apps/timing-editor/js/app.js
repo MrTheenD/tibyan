@@ -120,7 +120,7 @@ async function prFile(n, slug, surah) {
   return { slug: m[1], surah: Number(m[2]), url: `https://raw.githubusercontent.com/${pr.head.repo.full_name}/${pr.head.sha}/${path}` };
 }
 
-const RIWAYA_AR = { hafs: 'حفص عن عاصم', warsh: 'ورش عن نافع', qalun: 'قالون عن نافع', douri: 'الدوري عن أبي عمرو', shubah: 'شعبة عن عاصم' };
+const RIWAYA_AR = { hafs: 'حفص عن عاصم', warsh: 'ورش عن نافع', qalun: 'قالون عن نافع', douri: 'الدوري عن أبي عمرو', sousi: 'السوسي عن أبي عمرو', shubah: 'شعبة عن عاصم' };
 
 /** Each verse's word count, or null per verse for a riwaya recitation (timed by verse only). */
 function countsNow() {

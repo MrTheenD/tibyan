@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/features/mushaf/presentation/study_preview.dart';
 
+import '../support/meta_finders.dart';
+
 void main() {
   test(
     'accepts the supported commands without opening on unrelated speech',
@@ -85,7 +87,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(services, isFalse);
-    expect(find.text('Al-Fatiha · Verse 2'), findsOneWidget);
+    expect(findMeta('Al-Fatiha · Verse 2'), findsOneWidget);
     expect(find.text('Compare tafsirs'), findsOneWidget);
     // The sheet takes the lower part; the page's top stays on screen.
     final sheetTop = tester.getTopLeft(find.text('Reflection space')).dy;

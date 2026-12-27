@@ -33,6 +33,13 @@ const bundledSources = [
     url: 'https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB',
     version: '39d422fb3e3a',
   ),
+  // I'rab and sarf in the word study (assets/word_grammar); the version is
+  // the start of quran.db's SHA-256.
+  (
+    key: 'tafsir-center-quran-db',
+    url: 'https://huggingface.co/datasets/tafsircenter/tafsir-mcp-data',
+    version: '10e61f615ab5',
+  ),
   (key: 'hisn-almuslim', url: 'https://www.hisnmuslim.com', version: '1436 AH'),
   // The tasmee's model (downloaded on first use, not bundled): credited
   // here, in one place, rather than on the tasmee screens.

@@ -30,11 +30,12 @@ Future<void> fixAdhanProblem(
 /// «حمِّل»: the muezzins an alert can play, downloaded now (with the
 /// download notification), then the check runs again.
 Future<void> downloadSelectedAdhan(WidgetRef ref) async {
-  final adhan = ref.read(adhanDownloadsProvider);
-  for (final slug in ref.read(prayerSettingsProvider).adhanMuezzins) {
+  final app = ref.container;
+  final adhan = app.read(adhanDownloadsProvider);
+  for (final slug in app.read(prayerSettingsProvider).adhanMuezzins) {
     if (!adhan.isInstalled(slug)) await adhan.download(slug);
   }
-  ref.invalidate(adhanHealthProvider);
+  app.invalidate(adhanHealthProvider);
 }
 
 GuideTopic? adhanGuideTopic(AdhanProblem p) => switch (p) {

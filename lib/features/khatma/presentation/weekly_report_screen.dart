@@ -434,9 +434,10 @@ class WeeklyReminderTiles extends ConsumerWidget {
       minute: s.weeklyReminderMinutes % 60,
     );
 
+    final app = ref.container;
     Future<void> resync() => syncWeeklyReminder(
-      ref.read(reminderSchedulerProvider),
-      ref.read(settingsProvider),
+      app.read(reminderSchedulerProvider),
+      app.read(settingsProvider),
     );
 
     return Column(
@@ -451,9 +452,9 @@ class WeeklyReminderTiles extends ConsumerWidget {
           value: s.weeklyReminder,
           onChanged: (on) async {
             if (on) {
-              await ref.read(reminderSchedulerProvider).requestPermission();
+              await app.read(reminderSchedulerProvider).requestPermission();
             }
-            await ref.read(settingsProvider.notifier).setWeeklyReminder(on);
+            await app.read(settingsProvider.notifier).setWeeklyReminder(on);
             await resync();
           },
         ),

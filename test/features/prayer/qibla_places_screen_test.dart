@@ -196,7 +196,7 @@ void main() {
     await settle(tester);
     final photo = (await tester.runAsync(() => repo.spot(room)))!.photo;
     expect(shared, [
-      (repo.photoFile(photo).path, 'اتجاه القبلة في غرفة المعيشة · المنزل'),
+      (repo.photoFile(photo).path, 'اتجاه القبلة في غرفة المعيشة – المنزل'),
     ]);
   });
 

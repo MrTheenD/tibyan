@@ -64,6 +64,8 @@ void main() {
       13,
       14,
       17,
+      18,
+      19,
     });
     for (final MapEntry(:key, :value) in wordTimingSpecs.entries) {
       final bytes = packFile(key).readAsBytesSync();

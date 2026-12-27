@@ -18,6 +18,7 @@ import 'package:tibyan/core/settings/settings_controller.dart';
 import 'package:tibyan/core/theme/interface_style.dart';
 import 'package:tibyan/core/theme/theme_registry.dart';
 import 'package:tibyan/features/home/whats_new.dart';
+import 'package:tibyan/features/home/whats_new_host.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/onboarding/onboarding_frame.dart';
 import 'package:tibyan/features/prayer/domain/prayer_settings.dart';
@@ -183,6 +184,9 @@ void main() {
       whatsNewId,
     );
     expect(location(tester), isNot(startsWith('/onboarding')));
+    await tester.pump(whatsNewDelay);
+    await settle(tester);
+    expect(find.byKey(const Key('whatsNewList')), findsNothing);
   });
 
   testWidgets('prayer times: the chosen city and its next prayer', (
@@ -256,6 +260,10 @@ void main() {
     final container = await launch(tester, {whatsNewSeenKey: 'older'});
     expect(container.read(settingsProvider).onboardingDone, isTrue);
     expect(find.byType(OnboardingFrame), findsNothing);
+    // Theirs is an update: «what's new» opens, through the splash and all.
+    await tester.pump(whatsNewDelay);
+    await settle(tester);
+    expect(find.byKey(const Key('whatsNewList')), findsOneWidget);
   });
 
   group('the desktop shortcut', () {

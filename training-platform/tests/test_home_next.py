@@ -151,3 +151,13 @@ class WordPackTests(unittest.TestCase):
             finally:
                 settings.quran_db_path = old
                 _clear()
+
+
+def test_a_surah_cut_on_the_mirror_plays_from_there():
+    r = {"id": 19, "folder_url": "https://cdn.mp3quran.net/audio/mahmoud-abdulhakam/r1/"}
+    assert quran_site.audio_url(r, 5) == (
+        "https://altibyan.app/mirror/sources/recitations/audio/mahmoud-abdulhakam/r1/005.mp3")
+    assert quran_site.audio_url(r, 6) == r["folder_url"] + "006.mp3"
+    naina = {"id": 18, "folder_url": "https://cdn.mp3quran.net/audio/ahmad-naina/r1/"}
+    assert quran_site.audio_url(naina, 12) == (
+        "https://altibyan.app/mirror/sources/recitations/audio/ahmad-naina/r1/012.mp3")

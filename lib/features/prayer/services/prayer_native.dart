@@ -36,7 +36,7 @@ class NativeAdhan {
   /// The prayer's own time: the alert's identity (it fires once).
   final DateTime prayerAt;
 
-  /// The short cut («حي على الصلاة»), for the phone in use.
+  /// The short adhan (under 30 seconds), for the phone in use.
   final List<String> shortFiles;
 
   /// Pairs a before-adhan recording with the adhan it belongs to.
@@ -184,7 +184,7 @@ class PrayerNative {
   /// Android: reads which file the service plays now (the scene may have
   /// opened after the service had already started).
   Future<void> syncPlayingPart() async {
-    if (!_android) return;
+    if (!isAndroid) return;
     final src = await _call<String>('playingPart');
     if (playingPart.value != src) playingPart.value = src;
   }
@@ -333,7 +333,7 @@ class PrayerNative {
     List<NativeAdhan> alerts, {
     bool adhanOn = false,
   }) async {
-    if (!Platform.isAndroid) return;
+    if (!isAndroid) return;
     await _call<void>('schedule', {
       'alerts': [for (final a in alerts) a.toMap()],
       'adhanOn': adhanOn,
@@ -352,19 +352,19 @@ class PrayerNative {
 
   /// Android: «جرّب الأذان» through the adhan alarm and service.
   Future<void> testAdhan(NativeAdhan a) async {
-    if (Platform.isAndroid) await _call<void>('test', a.toMap());
+    if (isAndroid) await _call<void>('test', a.toMap());
   }
 
   /// Android 12+: whether exact alarms are allowed (the adhan service
   /// may start from an exact alarm only).
   Future<bool> canScheduleExact() async {
-    if (!Platform.isAndroid) return false;
+    if (!isAndroid) return false;
     return await _call<bool>('canExact') ?? false;
   }
 
   /// Android 12+: opens the system page that allows exact alarms.
   Future<void> requestExact() async {
-    if (_android) await _call<void>('requestExact');
+    if (isAndroid) await _call<void>('requestExact');
   }
 
   /// Android: whether the adhan may show full screen over the lock screen
@@ -378,14 +378,14 @@ class PrayerNative {
   /// Android 14+: opens the system page that allows full-screen
   /// notifications for Tibyan.
   Future<void> requestFullScreen() async {
-    if (_android) await _call<void>('requestFullScreen');
+    if (isAndroid) await _call<void>('requestFullScreen');
   }
 
   /// Android: what can stop the adhan («صحة الأذان»): notifications,
   /// the adhan channel, exact alarms, full screen, battery. Null where
   /// there is nothing to check.
   Future<Map<String, bool>?> adhanHealth() async {
-    if (!_android) return null;
+    if (!isAndroid) return null;
     final m = await _call<Map<Object?, Object?>>('health');
     if (m == null) return null;
     return {for (final e in m.entries) '${e.key}': e.value == true};
@@ -393,13 +393,13 @@ class PrayerNative {
 
   /// Android: «هل صليت؟», replacing the ones set before.
   Future<void> schedulePrayedAsks(List<Map<String, Object?>> asks) async {
-    if (_android) await _call<void>('schedulePrayedAsks', {'asks': asks});
+    if (isAndroid) await _call<void>('schedulePrayedAsks', {'asks': asks});
   }
 
   /// Android: the prayers marked with «نعم، صليت» while the app was away
   /// (`[{day, prayer}]`), cleared once read.
   Future<List<({String day, String prayer})>> drainPrayed() async {
-    if (!_android) return const [];
+    if (!isAndroid) return const [];
     final s = await _call<String>('drainPrayed');
     return decodePrayedQueue(s);
   }
@@ -407,25 +407,26 @@ class PrayerNative {
   /// Android: posts «الأذان يحتاج إذنًا» if something stops the adhan and
   /// none was posted today (the native side keeps the day).
   Future<void> adhanHealthNotice() async {
-    if (_android) await _call<bool>('healthNotice');
+    if (isAndroid) await _call<bool>('healthNotice');
   }
 
   /// Android: the app's notification settings.
   Future<void> openNotificationSettings() async {
-    if (_android) await _call<void>('openNotificationSettings');
+    if (isAndroid) await _call<void>('openNotificationSettings');
   }
 
   /// Android 8+: the adhan channel's settings.
   Future<void> openChannelSettings() async {
-    if (_android) await _call<void>('openChannelSettings');
+    if (isAndroid) await _call<void>('openChannelSettings');
   }
 
   /// Android 6+: the battery optimization list.
   Future<void> openBatterySettings() async {
-    if (_android) await _call<void>('openBatterySettings');
+    if (isAndroid) await _call<void>('openBatterySettings');
   }
 
-  bool get _android => androidForTest ?? (!kIsWeb && Platform.isAndroid);
+  /// Whether this runs on Android.
+  bool get isAndroid => androidForTest ?? (!kIsWeb && Platform.isAndroid);
 
   /// Tests: act as Android.
   @visibleForTesting

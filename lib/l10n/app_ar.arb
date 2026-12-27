@@ -284,7 +284,7 @@
   "selectionStart": "بداية التحديد",
   "selectionEnd": "نهاية التحديد",
   "servicesTitle": "خدمات الآيات",
-  "servicesVerse": "{surah} · الآية {number}",
+  "servicesVerse": "{surah} · الآية {number}",
   "@servicesVerse": {"placeholders": {"surah": {"type": "String"}, "number": {"type": "String"}}},
   "servicesTafsir": "التفسير",
   "servicesShare": "مشاركة",
@@ -298,6 +298,8 @@
   "visitBackHint": "العودة إلى موضع القراءة المحفوظ",
   "visitContinue": "تابع من هنا",
   "visitContinueHint": "اجعل هذه الصفحة موضع «تابع القراءة»",
+  "visitClose": "أغلق",
+  "visitCloseHint": "إخفاء هذا الشريط والبقاء في هذه الصفحة، ويبقى موضعك محفوظًا",
   "markReading": "قراءة",
   "markReview": "مراجعة",
   "markHifz": "حفظ",
@@ -362,6 +364,8 @@
   "markerTintLabel": "لون الفواصل",
   "markerTintNone": "بلا لون",
   "reciteMode": "وضع التسميع",
+  "reciteLines": "أسطر مكان الآيات في وضع التسميع",
+  "reciteLinesHint": "عند إخفاء الآيات بزر العين في شاشة المصحف",
   "autoScroll": "التمرير التلقائي",
   "resume": "متابعة",
   "downloadsSectionMushaf": "المصاحف",
@@ -755,6 +759,16 @@
   "wordLemma": "المدخل المعجمي",
   "wordNoRoot": "لا جذر لهذه الكلمة في المدونة القرآنية.",
   "wordNoCorpusData": "لا بيانات لهذه الكلمة في المدونة القرآنية.",
+  "wordIrabTitle": "الإعراب",
+  "wordSarfTitle": "الصرف",
+  "wordNoIrab": "لا إعراب لهذه الكلمة في المصدر.",
+  "wordNoSarf": "لا صرف لهذه الكلمة في المصدر.",
+  "wordHafsOnly": "معنى الكلمة وجذرها وإعرابها وصرفها في المصادر على رواية حفص عن عاصم، وهذه الكلمة ليست مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض منها شيء هنا.",
+  "wordMeaningVerseDiffers": "تشرح المصادر هذه الكلمة ضمن عبارة على رواية حفص عن عاصم، وليست كلمات العبارة كلها مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض شرحها هنا.",
+  "wordVerseInHafs": "كلمات الآية هنا على رواية حفص عن عاصم، لا على الرواية التي تقرأ بها.",
+  "rootVersesInHafs": "الآيات الآتية بنصها وعدّها على رواية حفص عن عاصم.",
+  "wordGrammarFromHafs": "المصدر على رواية حفص عن عاصم، وهذه الكلمة مطابقة لها في الرواية التي تقرأ بها.",
+  "wordIrabVerseDiffers": "الإعراب في المصدر لرواية حفص عن عاصم، وليست كلمات هذه الآية وما يتصل بها كلها مطابقة لها يقينًا في الرواية التي تقرأ بها، وقد يتغير الإعراب تبعًا لذلك، فلا يُعرض هنا.",
   "rootOccurrencesTitle": "مواضع الجذر",
   "rootOccurrencesCount": "الكلمات: {words}، الآيات: {verses}",
   "@rootOccurrencesCount": {
@@ -768,6 +782,7 @@
     }
   },
   "verseNoMeanings": "لا شرح لكلمات هذه الآية في «الميسر في غريب القرآن».",
+  "verseMeaningsWithheld": "بعض شروح هذه الآية في المصدر على رواية حفص عن عاصم، وليست كلماتها مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض هنا.",
   "wordStudyVerse": "{surah}، الآية {ayah}",
   "@wordStudyVerse": {
     "placeholders": {
@@ -1016,8 +1031,86 @@
   "khatmaReminder": "تذكير يومي",
   "khatmaReminderOff": "بلا تذكير",
   "khatmaStart": "ابدأ الختمة",
-  "khatmaReplaceTitle": "ختمة مفتوحة",
-  "khatmaReplaceBody": "تُحذف الختمة الحالية وسجلها عند بدء ختمة جديدة.",
+  "khatmaPrimaryHint": "تتبع الصفحة الرئيسية والودجات ومؤشر الورد في المصحف ختمتك الأساسية. ومتابعة ختمة أخرى تجعلها الأساسية، وتبقى كل ختمة بخطتها وتقدمها.",
+  "khatmaSwitch": "تبديل الختمة",
+  "khatmaCardOf": "الختمة {n} من {total}",
+  "@khatmaCardOf": {
+    "placeholders": {
+      "n": {"type": "String"},
+      "total": {"type": "String"}
+    }
+  },
+  "khatmaCardNext": "الختمة التالية",
+  "khatmaCardPrevious": "الختمة السابقة",
+  "khatmaSwitched": "صارت «{name}» ختمتك الأساسية",
+  "@khatmaSwitched": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "khatmaMushafLabel": "مصحف الختمة",
+  "khatmaMushafOpen": "المصحف المفتوح",
+  "khatmaMushafHint": "تظهر صفحات الختمة بهذا المصحف، ومتابعتها تفتحه. وما قرأته محفوظ بالآيات، فلا يتغير بتغيير المصحف.",
+  "khatmaDeleteNamed": "تُحذف «{name}» وسجل قراءتها، ولا تتأثر ختماتك الأخرى.",
+  "@khatmaDeleteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "khatmaNumberedName": "ختمتي {number}",
+  "@khatmaNumberedName": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "repeatPattern": "طريقة التكرار",
+  "repeatPatternUsual": "معتاد",
+  "repeatPatternCumulative": "تراكمي",
+  "repeatCumulativeHint": "الآية الأولى، ثم الثانية وحدها، ثم الأولى والثانية معًا، ثم الثالثة وحدها، ثم من الأولى إلى الثالثة، وهكذا إلى آخر المقطع.",
+  "repeatToSurah": "إلى سورة",
+  "repeatNewVerse": "تكرار الآية الجديدة وحدها",
+  "repeatGathered": "تكرار ما سبق مجموعًا معها",
+  "repeatGatheredForeverHint": "«بلا توقف» للمقطع كاملًا في آخره، وما قبله يُقرأ مرة واحدة.",
+  "repeatProgressCumulative": "تراكمي {step} من {steps} · التكرار {done}/{total}",
+  "@repeatProgressCumulative": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "steps": {
+        "type": "String"
+      },
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "repeatProgressCumulativeShort": "الخطوة {step}/{steps} · المرة {done}/{total}",
+  "@repeatProgressCumulativeShort": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "steps": {
+        "type": "String"
+      },
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "khatmaToday": "ورد اليوم",
   "khatmaPagesRange": "من صفحة {from} إلى صفحة {to}",
   "@khatmaPagesRange": {
@@ -1452,7 +1545,7 @@
   "tajweedHueGrey": "رمادي",
   "tajweedHueViolet": "ليلكي",
   "tajweedHueAmber": "كهرماني",
-  "tajweedNoDataRiwaya": "لا تلوين للتجويد في مصاحف الروايات (ورش وقالون والدوري وشعبة): لا توجد بعد بيانات أحكام موثوقة لهذه الروايات، ولا نضع أحكاما بلا مصدر. التلوين يعمل في مصاحف حفص.",
+  "tajweedNoDataRiwaya": "لا تلوين للتجويد في مصاحف الروايات (ورش وقالون والدوري والسوسي وشعبة): لا توجد بعد بيانات أحكام موثوقة لهذه الروايات، ولا نضع أحكاما بلا مصدر. التلوين يعمل في مصاحف حفص.",
   "tajweedHamzatWasl": "همزة الوصل",
   "tajweedLamShamsiyyah": "اللام الشمسية",
   "tajweedSilent": "الحروف التي لا تُنطق",
@@ -1474,11 +1567,22 @@
   "editionWarsh": "مصحف المدينة برواية ورش عن نافع",
   "editionQalun": "مصحف المدينة برواية قالون عن نافع",
   "editionDouri": "مصحف المدينة برواية الدوري عن أبي عمرو",
+  "editionSousi": "مصحف المدينة برواية السوسي عن أبي عمرو",
   "editionShubah": "مصحف المدينة برواية شعبة عن عاصم",
+  "editionBazzi": "مصحف المدينة برواية البزي عن ابن كثير",
+  "editionQunbul": "مصحف المدينة برواية قنبل عن ابن كثير",
+  "editionKhalaf": "المصحف برواية خلف عن حمزة",
+  "editionHisham": "المصحف برواية هشام عن ابن عامر",
   "riwayaWarsh": "رواية ورش عن نافع",
   "riwayaQalun": "رواية قالون عن نافع",
   "riwayaDouri": "رواية الدوري عن أبي عمرو",
+  "riwayaSousi": "رواية السوسي عن أبي عمرو",
   "riwayaShubah": "رواية شعبة عن عاصم",
+  "riwayaBazzi": "رواية البزي عن ابن كثير",
+  "riwayaQunbul": "رواية قنبل عن ابن كثير",
+  "riwayaKhalaf": "رواية خلف عن حمزة",
+  "riwayaHisham": "رواية هشام عن ابن عامر",
+  "newBadge": "جديد",
   "riwayatTitle": "مصاحف الروايات",
   "riwayaEditionDesc": "صفحات مصحف المدينة لهذه الرواية من مجمع الملك فهد، بعدّ آياتها وترقيمها. التفسير والترجمة والفواصل تُربط بالآيات المقابلة في عدّ حفص.",
   "riwayaGaps": "في مصاحف الروايات: لا تظليل للكلمة أثناء التلاوة (تلاواتها موقّتة بالآيات وحدها). والأجزاء والأحزاب والأرباع بتقسيم المصحف المطبوع لكل رواية.",
@@ -1523,6 +1627,14 @@
   },
   "riwayaVerseText": "نص الآية في {riwaya}",
   "@riwayaVerseText": {
+    "placeholders": {
+      "riwaya": {
+        "type": "String"
+      }
+    }
+  },
+  "riwayaNoRecitation": "لا توجد في التطبيق بعد تلاوة لهذه الرواية: {riwaya}.",
+  "@riwayaNoRecitation": {
     "placeholders": {
       "riwaya": {
         "type": "String"
@@ -1803,7 +1915,7 @@
   "searchScopeJuz": "في جزء",
   "searchScopeSurah": "في سورة",
   "whatsNewTitle": "ما الجديد",
-  "whatsNewDone": "حسنا",
+  "whatsNewDone": "حسنًا",
   "newOneVerse": "آية آية",
   "newOneVerseBody": "زر تحت الصفحة يقلب الجهاز بالعرض ويعرض آية واحدة بخط كبير، مع انتقال تلقائي اختياري.",
   "newUnderVerse": "الترجمة تحت الآية",
@@ -1935,7 +2047,7 @@
     }
   },
   "khatmaContinueMine": "متابعة ختمتي",
-  "askCreditLine": "قراءتك الأخيرة تدخل في «{plan}». أتُحتسب لها؟",
+  "askCreditLine": "قراءة سابقة لك تدخل في «{plan}». أتُحتسب لها؟",
   "@askCreditLine": {
     "placeholders": {
       "plan": {
@@ -3667,41 +3779,97 @@
   },
   "fasilMoveUp": "قدّمها",
   "fasilMoveDown": "أخّرها",
-  "whatsNewBuild": "التحديث {build}",
   "whatsNewIntro": "ما أضفناه وحسّنّاه في التحديثات الأخيرة.",
-  "wn42Fawasil": "فواصل على ذوقك",
-  "wn42FawasilBody": "لكل فاصل شكله وخامته ولونه، وتتسع الصفحة لثمانية فواصل؛ فإن أضفت تاسعًا عرضنا عليك نقل أحدها أو حذفه.",
-  "wn42Index": "الفواصل في الفهرس",
-  "wn42IndexBody": "انقل أي فاصل إلى سورة وآية أو إلى صفحة، وأعد تسميته أو ترتيبه، واحذفه مع إمكان التراجع.",
-  "wn42Ribbons": "أشرطة في الهامش",
-  "wn42RibbonsBody": "تتدلى الأشرطة في هامش الصفحة بجوار النص كشريط المصحف، ولا تغطي سطرًا أبدًا.",
-  "wn42Speed": "تقليب أسلس",
-  "wn42SpeedBody": "صار تقليب الصفحات أخف وأسرع، وتنفتح الصفحة من الفهرس ومن الشاشة الرئيسية في الحال.",
-  "wn42Crash": "تقارير أعطال مجهولة الهوية",
-  "wn42CrashBody": "بإذنك وحده: تقارير لا تحمل اسمك ولا جهازك ولا ما تكتبه، تعيننا على إصلاح الأخطاء أسرع، ويمكنك تغييرها من الإعدادات.",
-  "wn41Hifz": "وضع الحفظ",
-  "wn41HifzBody": "يخفي المصحف الكلمات لتستظهرها، بخمسة أنماط للإخفاء، وتنكشف الكلمة بلمسة أو مع تلاوتك.",
-  "wn41Group": "الختمة الجماعية",
-  "wn41GroupBody": "أنشئ ختمة وشارك رابطها، فيختار كل مشارك جزءًا باسمه، بلا حساب ولا بريد.",
-  "wn41Report": "التقرير الأسبوعي",
-  "wn41ReportBody": "دقائق قراءتك واستماعك وصفحات أسبوعك وتقدّم ختماتك، بملاحظات هادئة لا تقارن بين الأسابيع.",
-  "wn41Sync": "المزامنة بين أجهزتك",
-  "wn41SyncBody": "تنتقل فواصلك وختماتك ومسبحتك وإعداداتك بين أجهزتك عبر iCloud أو Google Drive الخاص بك، دون خادم لتبيان.",
-  "wn41Watch": "الساعة",
-  "wn41WatchBody": "ورد اليوم والمسبحة على Apple Watch وWear OS، مع إضافات لواجهة الساعة.",
-  "wn41Video": "المشاركة مقطعًا مرئيًا",
-  "wn41VideoBody": "شارك آيات بتلاوة القارئ الذي تختاره في مقطع رأسي يُصنع على جهازك، بلا موسيقى ولا مؤثرات.",
-  "wn41A11y": "إمكانية الوصول",
-  "wn41A11yBody": "تقليل الحركة، وقراءة رقم الآية لقارئ الشاشة، ونص أكبر حتى الضعف دون تداخل.",
-  "wn40Tasbih": "المسبحة",
-  "wn40TasbihBody": "زر التصفير والضغط المطوّل يستجيبان كما ينبغي، ولكل ذكر من الأذكار المعدّة وصف قصير.",
-  "@whatsNewBuild": {
+  "whatsNewTry": "جرّبها",
+  "wn210RiwayatTitle": "{count, plural, one{رواية جديدة} two{روايتان جديدتان} other{روايات جديدة}}",
+  "@wn210RiwayatTitle": {
     "placeholders": {
-      "build": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wn210RiwayatBody": "{count, plural, one{مصحف رواية {names} متاح الآن في التطبيق. نزّله واختره من قائمة المصاحف.} two{مصحفا روايتي {names} متاحان الآن في التطبيق. نزّلهما واخترهما من قائمة المصاحف.} other{مصاحف روايات {names} متاحة الآن في التطبيق. نزّل ما تريده منها واختره من قائمة المصاحف.}}",
+  "@wn210RiwayatBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
         "type": "String"
       }
     }
   },
+  "wn210RiwayaSusi": "السوسي عن أبي عمرو",
+  "wn210RiwayaBazzi": "البزي عن ابن كثير",
+  "wn210RiwayaQunbul": "قنبل عن ابن كثير",
+  "wn210RiwayaBazziQunbul": "البزي وقنبل عن ابن كثير",
+  "wn210RiwayaKhalaf": "خلف عن حمزة",
+  "wn210RiwayaHisham": "هشام عن ابن عامر",
+  "wn210RecitersTitle": "{count, plural, one{قارئ جديد} two{قارئان جديدان} other{قرّاء جدد}}",
+  "@wn210RecitersTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wn210RecitersBody": "{count, plural, one{تلاوة مرتلة جديدة برواية حفص عن عاصم.} two{تلاوتان مرتلتان جديدتان برواية حفص عن عاصم.} other{تلاوات مرتلة جديدة برواية حفص عن عاصم.}}",
+  "@wn210RecitersBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wn210RecitersSheikh": "الشيخ {name}",
+  "@wn210RecitersSheikh": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wn210RecitersListen": "استمع الآن",
+  "wn210Hidden": "إخفاء كامل عند الحفظ",
+  "wn210HiddenBody": "عند الحفظ بإخفاء الكلمات لا يبقى من الكلمة المخفية أي أثر على الصفحة، في كل المصاحف.",
+  "wn210Writing": "أسطر للكتابة ونص باهت",
+  "wn210WritingBody": "في أوضاع الإخفاء: أسطر مكان الكلمات المخفية، أو نص باهت جدًا تكتب فوقه.",
+  "wn210Print": "الطباعة وملفات PDF",
+  "wn210PrintBody": "اطبع صفحة أو سورة أو جزءًا أو حزبًا، أو احفظها في ملف PDF.",
+  "wn210Hold": "مشاركة السورة والجزء والحزب",
+  "wn210Tajweed": "أحكام التجويد في خدمات الآية",
+  "wn210TajweedBody": "حدّد آية في مصاحف حفص لترى أحكامها بألوانها، واضغط عليها لتعرف كلمات كل حكم.",
+  "verseTajweedCard": "أحكام التجويد في الآية",
+  "verseTajweedTitle": "أحكام التجويد",
+  "verseTajweedError": "تعذرت قراءة أحكام هذه الآية.",
+  "wn210SearchServices": "خدمات الآية من نتائج البحث",
+  "wn210SearchServicesBody": "اضغط مطولًا على أي نتيجة لتفتح خدمات الآية دون أن تغادر البحث.",
+  "searchOpenVerseServices": "فتح خدمات الآية",
+  "searchServicesUnavailable": "تعذّر تحديد الآية في المصحف الحالي.",
+  "wn210HoldBody": "اضغط مطولًا على اسم السورة أو الجزء أو الحزب لمشاركته أو طباعته.",
+  "wn210Irab": "الإعراب والصرف",
+  "wn210IrabBody": "تعرض شاشة الكلمة الآن إعرابها وصرفها.",
+  "wn210Khatmas": "أكثر من ختمة معًا",
+  "wn210KhatmasBody": "ابدأ أكثر من ختمة، وتابعها كلها في وقت واحد.",
+  "wn210Cumulative": "تكرار تراكمي للحفظ",
+  "wn210CumulativeBody": "تُضاف إلى التكرار آية بعد آية، ويُعاد معها ما سبقها.",
+  "wn210AutoScroll": "التمرير التلقائي والهاتف بالعرض",
+  "wn210AutoScrollBody": "صارت الصفحة بعرض الشاشة وبخط واضح، بعد أن كان الخط يصغر جدًا. وإن أدرت الهاتف أثناء التمرير بقيت في موضعك.",
+  "wn205Quarter": "ربع الحزب أعلى الصفحة",
+  "wn205QuarterBody": "يظهر أعلى صفحة المصحف رقم الحزب والربع الذي تقرأ فيه، في كل المصاحف.",
+  "wn205Place": "موضع قراءتك محفوظ",
+  "wn205PlaceBody": "لا يغيّره البحث ولا الفهرس ولا الروابط. وبعد أي انتقال يظهر شريط فيه «ارجع لموضعي» و«تابع من هنا».",
+  "wn205Services": "خدمات الآية أقصر وأوضح",
+  "wn205ServicesBody": "الأهم أولًا في أزرار متجاورة، ثم الفواصل، والباقي في «المزيد» و«مشاركة».",
+  "wn205Glow": "إطار ذهبي حول الآية",
+  "wn205GlowBody": "الآية التي تصل إليها من البحث أو من رابط أو فاصل يحيط بها إطار ذهبي، ويزول بأول لمسة.",
+  "wn205Zoom": "أزرار تكبير الصفحة",
+  "wn205ZoomBody": "صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات.",
+  "wn205ZoomBodyMac": "صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات. والاختصارات: ⌘ مع + أو − أو 0، و⌘ مع W لإغلاق النافذة.",
+  "wn205ZoomBodyCtrl": "صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات. والاختصارات: Ctrl مع + أو − أو 0.",
+  "wn205Fixes": "إصلاحات وتحسينات",
+  "wn205FixesBody": "يكتمل تحميل السور كلها بعد مغادرة الشاشة، وصار الانتقال إلى صفحة أكثر ثباتًا، والرجوع من نتيجة البحث يعيدك إلى النتائج.",
   "khatmaPlansLoadFailed": "تعذّر تحميل الختمات. أعد المحاولة بعد قليل.",
   "fasilColorOption": "اللون {n} من {count}",
   "@fasilColorOption": {
@@ -3714,16 +3882,6 @@
       }
     }
   },
-  "wn42Night": "ليلي وأسود متمايزان",
-  "wn42NightBody": "صار الوضعان الليلي والأسود مختلفين بوضوح، والأسود أسود خالص يناسب شاشات OLED.",
-  "wn42Kahf": "تذكير سورة الكهف",
-  "wn42KahfBody": "تذكير يوم الجمعة بقراءة سورة الكهف، مفعّل افتراضيًا ويمكنك إيقافه من الإعدادات.",
-  "wn42Voice": "اختصارات Siri وGoogle Assistant",
-  "wn42VoiceBody": "افتح المصحف أو ورد اليوم أو المسبحة بصوتك.",
-  "wn42Live": "التلاوة على شاشة القفل",
-  "wn42LiveBody": "نشاط مباشر وجزيرة ديناميكية على iPhone يعرضان التلاوة وتقدّم السورة، مع الانتقال إلى الآية السابقة والتالية.",
-  "wn42Desktop": "تبيان على Windows وLinux",
-  "wn42DesktopBody": "تطبيقان لسطح المكتب، يُنزَّلان من موقع تبيان.",
   "widgetListen": "استمع",
   "widgetAyahWord": "آية",
   "widgetTimeLeft": "حتى الأذان",
@@ -4025,7 +4183,7 @@
   "prayerApplied": "طُبّق على كل الصلوات",
   "adhanLength": "طول الأذان",
   "adhanFull": "الأذان كاملًا",
-  "adhanShort": "حتى «حي على الصلاة»",
+  "adhanShort": "أذان مختصر (أقل من 30 ثانية)",
   "adhanAppleNote": "في آيفون وماك يُسمع في الإشعار مطلع الأذان فقط (٣٠ ثانية بحد أقصى)، والضغط على الإشعار يكمل الأذان في التطبيق.",
   "salawatAdhanTitle": "الصلاة على النبي مع الأذان",
   "salawatAdhanNote": "التسجيل الذي تختاره من المكتبة، ولا يتأخر الأذان عن وقته أبدًا",
@@ -4079,6 +4237,15 @@
   "adhanSelect": "اختيار",
   "adhanPreview": "معاينة {name}",
   "@adhanPreview": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adhanHasFajr": "له أذان فجر",
+  "adhanFajrPreview": "معاينة أذان الفجر بصوت {name}",
+  "@adhanFajrPreview": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -4164,7 +4331,7 @@
   "adhanInUseTitle": "عندما يكون الهاتف قيد الاستخدام",
   "adhanInUseNote": "أي عندما تكون الشاشة مفتوحة وغير مقفلة، أو يعمل فيديو أو صوت آخر. أثناء المكالمات يصل إشعار صامت فقط مع زر «تشغيل الأذان».",
   "adhanInUseNotify": "إشعار فقط",
-  "adhanInUseShort": "«حي على الصلاة» فقط",
+  "adhanInUseShort": "الأذان المختصر فقط",
   "adhanInUseFull": "الأذان كاملًا",
   "hijriCalendarTitle": "التقويم الهجري",
   "hijriOpenCalendar": "افتح التقويم الهجري",
@@ -5445,5 +5612,47 @@
   "adhanSalawatTitle": "الصلاة والسلام على رسول الله",
   "adhanVoiceShaarawy": "بصوت الشيخ الشعراوي",
   "adhanVoiceMinshawi": "بصوت الشيخ المنشاوي",
-  "duaAudioName": "دعاء الشيخ الشعراوي"
+  "duaAudioName": "دعاء الشيخ الشعراوي",
+  "memorizePlaceTitle": "مكان الكلمات المخفية",
+  "placeBlank": "فارغ",
+  "placeLines": "أسطر للكتابة",
+  "placeFaint": "نص باهت",
+  "printPdf": "طباعة / PDF",
+  "printTitle": "طباعة",
+  "printWhat": "ما يُطبع",
+  "printScopePage": "صفحة",
+  "printScopeQuarter": "ربع",
+  "printScopeHizb": "حزب",
+  "printScopeJuz": "جزء",
+  "printScopeSurah": "سورة",
+  "printScopeRange": "من – إلى",
+  "printFrom": "من صفحة",
+  "printTo": "إلى صفحة",
+  "printContent": "المحتوى",
+  "printAsIs": "كما في المصحف",
+  "printOriginal": "صفحة الأصل بعدها للتصحيح",
+  "printPaper": "الورق",
+  "printPaperTwo": "صفحتان على A4",
+  "printFrame": "الإطار",
+  "printFrameLine": "خط بسيط",
+  "printFrameTheme": "إطار المظهر",
+  "printFrameNone": "بلا إطار",
+  "printBlackWhite": "أبيض وأسود",
+  "printPages": "{count, plural, one{صفحة واحدة} two{صفحتان} few{{n} صفحات} other{{n} صفحة}}",
+  "@printPages": {"placeholders": {"count": {"type": "int"}, "n": {"type": "String"}}},
+  "printSheets": "{count, plural, one{ورقة واحدة} two{ورقتان} few{{n} ورقات} other{{n} ورقة}}",
+  "@printSheets": {"placeholders": {"count": {"type": "int"}, "n": {"type": "String"}}},
+  "printWithOriginal": "{sheets} مع الأصل",
+  "@printWithOriginal": {"placeholders": {"sheets": {"type": "String"}}},
+  "printSavePdf": "حفظ PDF",
+  "printPreparing": "جارٍ تجهيز الصفحة {n} من {total}",
+  "@printPreparing": {"placeholders": {"n": {"type": "String"}, "total": {"type": "String"}}},
+  "printFailed": "تعذر تجهيز الصفحات للطباعة",
+  "printUnavailable": "نافذة الطباعة غير متاحة على هذا الجهاز؛ احفظ ملف PDF واطبعه منه.",
+  "printTooLarge": "الملف كبير على نافذة الطباعة؛ احفظ ملف PDF واطبعه منه.",
+  "printSaved": "حُفظ ملف PDF",
+  "printOptions": "خيارات الطباعة",
+  "scopeShareImage": "صورة",
+  "scopeShareText": "نص",
+  "scopeShareVideo": "فيديو"
 }

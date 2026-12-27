@@ -24,8 +24,8 @@ android {
         targetSdk = 36
         // Play needs a code no phone build uses: the phone's codes are small
         // build numbers, so the watch counts from 900000 (docs/WATCH.md).
-        versionCode = 900005
-        versionName = "1.4"
+        versionCode = 900006
+        versionName = "1.5"
     }
 
     signingConfigs {
@@ -42,6 +42,10 @@ android {
 
     buildTypes {
         release {
+            // R8: Play asks for shrunk, optimised and obfuscated code.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfig = signingConfigs.findByName("upload")
                 ?: signingConfigs.getByName("debug")
         }

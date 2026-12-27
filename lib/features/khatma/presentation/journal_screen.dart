@@ -328,6 +328,8 @@ Future<void> removeReflectionsOn(
   required int ayah,
 }) async {
   final l = AppLocalizations.of(context);
+  // Before the wait: the caller may be gone when the dialog closes.
+  final repo = ref.read(activityRepositoryProvider);
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -348,7 +350,6 @@ Future<void> removeReflectionsOn(
     ),
   );
   if (ok != true) return;
-  final repo = ref.read(activityRepositoryProvider);
   final notes = await repo.watchReflectionsOn(surah, ayah).first;
   for (final n in notes) {
     await repo.deleteReflection(n.uuid);

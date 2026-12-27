@@ -144,19 +144,30 @@ final suggestionSignalsProvider = FutureProvider<SuggestionSignals>((
   KhatmaLate? late;
   int? wirdSurah;
   try {
-    final k = await ref.watch(khatmaStatusProvider.future);
+    final k = await ref.watch(readerKhatmaStatusProvider.future);
     final p = k?.todayPortion;
     if (k != null && p != null) {
       final w = k.wird!;
       final first = verses.of(w.from) ?? (surah: 1, ayah: 1);
       wirdSurah = first.surah;
       final frontier = k.ledger.frontier ?? w.from;
-      final juz = await reader.content
-          .customSelect(
-            'SELECT juz FROM ayah WHERE id = ?',
-            variables: [Variable.withInt(frontier)],
-          )
-          .getSingleOrNull();
+      // The juz as the mushaf open divides the Quran.
+      final riwaya = await ref.watch(
+        editionRiwayaDataProvider(k.edition).future,
+      );
+      final at = verses.of(frontier);
+      final own = riwaya == null || at == null
+          ? null
+          : riwaya.fromHafs(at.surah, at.ayah);
+      final juz = own != null
+          ? riwaya!.verse(own.surah, own.ayah)?.juz
+          : (await reader.content
+                    .customSelect(
+                      'SELECT juz FROM ayah WHERE id = ?',
+                      variables: [Variable.withInt(frontier)],
+                    )
+                    .getSingleOrNull())
+                ?.read<int>('juz');
       wird = WirdSignal(
         khatmaUuid: k.khatmah.uuid,
         title: k.khatmah.title,
@@ -165,7 +176,7 @@ final suggestionSignalsProvider = FutureProvider<SuggestionSignals>((
         pagesLeft: p.pages,
         nextPage: k.nextPage ?? p.range.from,
         first: first,
-        juz: juz?.read<int>('juz'),
+        juz: juz,
         minutesPerPage: SignalsReader.minutesPerPage(month),
       );
     }

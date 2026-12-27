@@ -129,10 +129,6 @@ class TodayNotifier extends Notifier<Day> {
 
 final todayProvider = NotifierProvider<TodayNotifier, Day>(TodayNotifier.new);
 
-final activeKhatmaProvider = StreamProvider<KhatmaRow?>(
-  (ref) => ref.watch(khatmaRepositoryProvider).watchActive(),
-);
-
 final completedKhatmasProvider = StreamProvider<List<KhatmaRow>>(
   (ref) => ref.watch(khatmaRepositoryProvider).watchCompleted(),
 );
@@ -173,8 +169,9 @@ final unitStartsProvider =
       (ref, k) => unitStartsOf(ref.watch(mushafRepositoryProvider), k.$1, k.$2),
     );
 
-/// A khatma's state as the screens show it: in the pages of the edition
-/// being read, from the engine's verse coverage and the planner's portion.
+/// A khatma's state as the screens show it: in the pages of its own mushaf
+/// (or, for one that follows it, the edition being read), from the engine's
+/// verse coverage and the planner's portion.
 class KhatmaStatus {
   KhatmaStatus({
     required this.row,
@@ -194,7 +191,7 @@ class KhatmaStatus {
   final Khatmah khatmah;
   final Ledger ledger;
 
-  /// The edition being read: pages are shown in it.
+  /// The edition its pages are shown in.
   final MushafEdition edition;
   final EditionPageMap pages;
   final Day today;
@@ -279,36 +276,84 @@ final khatmahBookProvider = FutureProvider<KhatmahBook>((ref) async {
   );
 });
 
-/// The primary khatma's state, in the edition being read.
+/// The edition [k] is shown in and continues in: its own mushaf when its
+/// pages are on the device, else the one being read ([open]).
+MushafEdition khatmaEdition(
+  Khatmah k,
+  MushafEdition open,
+  Set<MushafEdition> Function() installed,
+) {
+  if (!k.editionOwn || k.edition == open.name) return open;
+  final own = MushafEdition.values.asNameMap()[k.edition];
+  return own != null && installed().contains(own) ? own : open;
+}
+
+/// [k]'s state in its own mushaf ([khatmaEdition]).
+Future<KhatmaStatus?> _ownStatus(
+  Ref ref,
+  KhatmahBook book,
+  Day today,
+  Khatmah k,
+) async {
+  final open = ref.watch(editionProvider);
+  final own = khatmaEdition(
+    k,
+    open,
+    () => ref.watch(installedEditionsProvider),
+  );
+  final pages = await ref.watch(editionPagesProvider(own).future);
+  if (pages != null) return statusOf(book, today, own, pages, khatmah: k);
+  final shown = await ref.watch(editionPagesProvider(open).future);
+  return statusOf(
+    book,
+    today,
+    open,
+    shown ?? book.index.madina1441,
+    khatmah: k,
+  );
+}
+
+/// The primary khatma's state, in its own mushaf.
 final khatmaStatusProvider = FutureProvider<KhatmaStatus?>((ref) async {
   ref.watch(khatmahChangesProvider);
   final today = ref.watch(todayProvider);
-  final edition = ref.watch(editionProvider);
   final book = await ref.watch(khatmahBookProvider.future);
-  final pages =
-      await ref.watch(editionPagesProvider(edition).future) ??
-      book.index.madina1441;
-  return statusOf(book, today, edition, pages);
+  final k = await book.primary();
+  return k == null ? null : _ownStatus(ref, book, today, k);
 });
 
-/// Every active or paused khatma, with its state in the edition being read.
+/// The primary khatma's state in the edition being read, for the reader
+/// itself (its portion indicator and the pages map), whatever mushaf the
+/// khatma is in.
+final readerKhatmaStatusProvider = FutureProvider<KhatmaStatus?>((ref) async {
+  final own = await ref.watch(khatmaStatusProvider.future);
+  final open = ref.watch(editionProvider);
+  if (own == null || own.edition == open) return own;
+  final book = await ref.watch(khatmahBookProvider.future);
+  final pages =
+      await ref.watch(editionPagesProvider(open).future) ??
+      book.index.madina1441;
+  return statusOf(book, own.today, open, pages, khatmah: own.khatmah);
+});
+
+/// How many khatmas are open (active or paused).
+final openKhatmaCountProvider = FutureProvider<int>((ref) async {
+  ref.watch(khatmahChangesProvider);
+  return (await ref.watch(khatmahStoreProvider).khatmahs(open: true)).length;
+});
+
+/// Every active or paused khatma, the primary one first, each with its
+/// state in its own mushaf.
 final khatmaStatusesProvider = FutureProvider<List<KhatmaStatus>>((ref) async {
   ref.watch(khatmahChangesProvider);
   final today = ref.watch(todayProvider);
-  final edition = ref.watch(editionProvider);
   final book = await ref.watch(khatmahBookProvider.future);
-  final pages =
-      await ref.watch(editionPagesProvider(edition).future) ??
-      book.index.madina1441;
   final plans = await book.store.khatmahs(open: true);
   plans.sort((a, b) {
     if (a.isPrimary == b.isPrimary) return 0;
     return a.isPrimary ? -1 : 1;
   });
-  return [
-    for (final plan in plans)
-      ?await statusOf(book, today, edition, pages, khatmah: plan),
-  ];
+  return [for (final plan in plans) ?await _ownStatus(ref, book, today, plan)];
 });
 
 /// A completed khatma for its read-only statistics screen.
@@ -316,14 +361,10 @@ final completedKhatmaStatusProvider =
     FutureProvider.family<KhatmaStatus?, String>((ref, uuid) async {
       ref.watch(khatmahChangesProvider);
       final today = ref.watch(todayProvider);
-      final edition = ref.watch(editionProvider);
       final book = await ref.watch(khatmahBookProvider.future);
-      final pages =
-          await ref.watch(editionPagesProvider(edition).future) ??
-          book.index.madina1441;
       final plan = await book.store.byUuid(uuid);
       if (plan == null || plan.status != KhatmahStatus.completed) return null;
-      return statusOf(book, today, edition, pages, khatmah: plan);
+      return _ownStatus(ref, book, today, plan);
     });
 
 /// The primary khatma's state on [today], in [pages] of [edition].
@@ -468,23 +509,39 @@ class KhatmaService {
     }
   }
 
+  /// [k]'s state in its own mushaf, as [khatmaStatusProvider] shows it.
+  Future<KhatmaStatus?> _statusOf(KhatmahBook book, Khatmah k) async {
+    final open = _ref.read(editionProvider);
+    final own = _editionOf(k);
+    final pages = await _ref.read(editionPagesProvider(own).future);
+    if (pages != null) return statusOf(book, _today, own, pages, khatmah: k);
+    final shown = await _ref.read(editionPagesProvider(open).future);
+    return statusOf(
+      book,
+      _today,
+      open,
+      shown ?? book.index.madina1441,
+      khatmah: k,
+    );
+  }
+
+  MushafEdition _editionOf(Khatmah k) => khatmaEdition(
+    k,
+    _ref.read(editionProvider),
+    () => _ref.read(installedEditionsProvider),
+  );
+
+  /// The primary khatma's state.
   Future<KhatmaStatus?> status() async {
     final book = await _book;
     await _prepare(book);
-    final edition = _ref.read(editionProvider);
-    final pages =
-        await _ref.read(editionPagesProvider(edition).future) ??
-        book.index.madina1441;
-    return statusOf(book, _today, edition, pages);
+    final k = await book.primary();
+    return k == null ? null : _statusOf(book, k);
   }
 
   Future<List<KhatmaStatus>> openStatuses() async {
     final book = await _book;
     await _prepare(book);
-    final edition = _ref.read(editionProvider);
-    final pages =
-        await _ref.read(editionPagesProvider(edition).future) ??
-        book.index.madina1441;
     final plans = await book.store.khatmahs(open: true);
     plans.sort((a, b) {
       if (a.isPrimary == b.isPrimary) return 0;
@@ -492,13 +549,7 @@ class KhatmaService {
     });
     final statuses = <KhatmaStatus>[];
     for (final plan in plans) {
-      final status = await statusOf(
-        book,
-        _today,
-        edition,
-        pages,
-        khatmah: plan,
-      );
+      final status = await _statusOf(book, plan);
       if (status != null) statuses.add(status);
     }
     return statuses;
@@ -658,9 +709,9 @@ class KhatmaService {
     );
   }
 
-  /// Starts a khatma of the whole Quran as the primary one, setting aside
-  /// the one still open (the current screen asks first). [dailyPortion] is
-  /// in [unit]s of [edition].
+  /// Starts a khatma of the whole Quran in [edition], its own mushaf; the
+  /// others go on. It is the primary one unless [primary] is false.
+  /// [dailyPortion] is in [unit]s of [edition].
   Future<void> create({
     required String title,
     required MushafEdition edition,
@@ -669,6 +720,7 @@ class KhatmaService {
     required Day target,
     double? dailyPortion,
     int? reminderTime,
+    bool primary = true,
   }) async {
     final book = await _book;
     final pages =
@@ -698,15 +750,18 @@ class KhatmaService {
           PortionUnit.hizb => WirdUnit.hizb,
           PortionUnit.page => WirdUnit.page,
         },
-        isPrimary: true,
+        isPrimary: primary,
         counting: _ref.read(settingsProvider).khatmaCountingMode,
         edition: edition.name,
+        editionOwn: true,
         reminderTime: reminderTime,
         createdAt: DateTime.now(),
       ),
     );
   }
 
+  /// Adds a khatma beside the ones open; as the primary one it takes its
+  /// place from the one before, which keeps its plan and progress.
   Future<Khatmah> createPlan(Khatmah plan) async {
     final book = await _book;
     await _prepare(book);
@@ -772,11 +827,7 @@ class KhatmaService {
     await _prepare(book);
     final plan = await book.store.byUuid(uuid);
     if (plan == null || !plan.isOpen) return null;
-    final edition = _ref.read(editionProvider);
-    final pages =
-        await _ref.read(editionPagesProvider(edition).future) ??
-        book.index.madina1441;
-    return statusOf(book, _today, edition, pages, khatmah: plan);
+    return _statusOf(book, plan);
   }
 
   /// «تحديد كمقروء» of a page, a range or a portion for khatma [uuid].
@@ -1101,6 +1152,8 @@ class KhatmaService {
     } catch (error) {
       debugPrint('Hifz goal reminders failed: $error');
     }
+    // The app may have closed meanwhile.
+    if (!_ref.mounted) return;
 
     final completionPlans = completed.isNotEmpty && _inBackground()
         ? completed
@@ -1139,6 +1192,7 @@ class KhatmaService {
     } catch (error, stackTrace) {
       debugPrint('Khatma reminder scheduling failed: $error\n$stackTrace');
     }
+    if (!_ref.mounted) return;
 
     // Home screen widget.
     final surahs = await _ref.read(surahsProvider.future);
@@ -1223,6 +1277,11 @@ class KhatmaService {
     final page = int.tryParse(uri.queryParameters['page'] ?? '');
     if (page == null) return '/khatma';
     final from = editionNamed(uri.queryParameters['edition'] ?? '');
+    // The widget's page of a khatma read in its own mushaf opens there.
+    if (from != _ref.read(editionProvider)) {
+      final primary = await (await _book).primary();
+      if (primary != null && _editionOf(primary) == from) await _open(from);
+    }
     final now = _ref.read(editionProvider);
     final pages = await pagesIn(page, from, now);
     return mushafLocation(
@@ -1231,8 +1290,26 @@ class KhatmaService {
     );
   }
 
-  Future<String> _continueRoute(String uuid, EntryPoint entry) async =>
-      _readerRoute(planUuid: uuid, entry: entry);
+  /// Continuing a khatma makes it the primary one, so what is read counts
+  /// for it and not for the one read before.
+  Future<String> _continueRoute(String uuid, EntryPoint entry) async {
+    final book = await _book;
+    await _prepare(book);
+    final plan = await book.store.byUuid(uuid);
+    if (plan != null && plan.isOpen && !plan.isPrimary) {
+      await book.setPrimary(uuid);
+      unawaited(
+        refresh().catchError((Object e) => debugPrint('khatma switch: $e')),
+      );
+    }
+    return _readerRoute(planUuid: uuid, entry: entry);
+  }
+
+  /// Turns the reader to [edition], a khatma's own mushaf.
+  Future<void> _open(MushafEdition edition) async {
+    if (_ref.read(editionProvider) == edition) return;
+    await _ref.read(settingsProvider.notifier).setEdition(edition);
+  }
 
   Future<String> _readerRoute({
     String? planUuid,
@@ -1254,6 +1331,7 @@ class KhatmaService {
         : book.engine.resolveContinue(await book.ledger(plan));
     if (target == null) return '/khatma';
 
+    if (plan != null) await _open(_editionOf(plan));
     final edition = _ref.read(editionProvider);
     final pages = await _ref.read(editionPagesProvider(edition).future);
     // Navigation turns to the page; it never selects the verse.

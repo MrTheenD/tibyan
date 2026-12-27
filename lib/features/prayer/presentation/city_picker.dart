@@ -10,6 +10,7 @@ import '../../../l10n/app_localizations.dart';
 import '../domain/prayer_settings.dart';
 import '../prayer_providers.dart';
 import 'prayer_enable.dart';
+import '../../../core/ui/meta_separator.dart';
 
 /// Where the times are for: «حدّد موقعي» (one coarse fix) or a city from
 /// the offline list. Pops with the chosen [PrayerPlace].
@@ -109,7 +110,7 @@ class _CityPickerScreenState extends ConsumerState<CityPickerScreen> {
                         return ListTile(
                           minTileHeight: 56,
                           title: Text(c.label(arabic)),
-                          subtitle: Text(
+                          subtitle: MetaText(
                             arabic && c.arabicName.isNotEmpty
                                 ? '${c.name} · $country'
                                 : country,

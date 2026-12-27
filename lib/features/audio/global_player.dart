@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,8 +24,7 @@ class GlobalPlayer extends ConsumerStatefulWidget {
 }
 
 class _GlobalPlayerState extends ConsumerState<GlobalPlayer> {
-  /// The bar and the gap around it.
-  static const double _height = 76;
+  static const double _maxWidth = 720;
 
   // The location is read from the route information, which changes after
   // a navigation (the delegate's own notices come during a build).
@@ -40,7 +41,7 @@ class _GlobalPlayerState extends ConsumerState<GlobalPlayer> {
         bottom: 12 + bottom,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+            constraints: const BoxConstraints(maxWidth: _maxWidth),
             child: PlayerBar(
               sheetContext: () =>
                   widget.router.routerDelegate.navigatorKey.currentContext,
@@ -96,6 +97,9 @@ class _GlobalPlayerState extends ConsumerState<GlobalPlayer> {
     final active = ref.watch(recitationProvider.select((s) => s.active));
     final show = active && !_hidden(_path);
     final mq = MediaQuery.of(context);
+    // The bar and the gap around it.
+    final height =
+        8 + PlayerBar.roomFor(context, math.min(mq.size.width - 24, _maxWidth));
     // The same tree whether the bar shows or not, so the app below keeps
     // its state when listening starts or stops.
     return Stack(
@@ -104,10 +108,10 @@ class _GlobalPlayerState extends ConsumerState<GlobalPlayer> {
           data: show
               ? mq.copyWith(
                   padding: mq.padding.copyWith(
-                    bottom: mq.padding.bottom + _height,
+                    bottom: mq.padding.bottom + height,
                   ),
                   viewPadding: mq.viewPadding.copyWith(
-                    bottom: mq.viewPadding.bottom + _height,
+                    bottom: mq.viewPadding.bottom + height,
                   ),
                 )
               : mq,

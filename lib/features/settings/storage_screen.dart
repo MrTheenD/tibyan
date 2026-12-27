@@ -14,7 +14,6 @@ import '../audio/recitation.dart';
 import '../books/books_providers.dart';
 import '../content_extras/english_tafsir.dart';
 import '../books/presentation/book_section.dart' show bookKindTitle;
-import '../../core/settings/app_settings.dart';
 import '../mushaf/data/page_pack.dart';
 import '../mushaf/mushaf_providers.dart';
 import '../mushaf/presentation/widgets/illuminated_frame.dart'
@@ -64,8 +63,8 @@ class StorageScreen extends ConsumerWidget {
           for (final b in ref.read(englishTafsirSpecsProvider)) {
             if (b.id == e.id) return l.storageBook(b.title);
           }
-          for (final ed in MushafEdition.values) {
-            if (PagePackSpec.of(ed).id == e.id) return editionName(l, ed);
+          for (final ed in ref.read(availableEditionsProvider)) {
+            if (PagePackSpec.of(ed).isNamed(e.id)) return editionName(l, ed);
           }
           return e.id;
         case StorageKind.audio:
@@ -98,6 +97,8 @@ class StorageScreen extends ConsumerWidget {
 
     Future<void> remove(StorageEntry e) async {
       final messenger = ScaffoldMessenger.of(context);
+      // The screen may be left while the question is open.
+      final app = ProviderScope.containerOf(context, listen: false);
       final ok = await confirmDeleteDownload(
         context,
         name: name(e),
@@ -105,9 +106,9 @@ class StorageScreen extends ConsumerWidget {
       );
       if (ok != true) return;
       final freed = deleteEntry(e);
-      ref.read(audioFilesProvider).changes.value++;
-      ref.read(packInstallsProvider.notifier).changed();
-      ref.invalidate(_storageProvider);
+      app.read(audioFilesProvider).changes.value++;
+      app.read(packInstallsProvider.notifier).changed();
+      app.invalidate(_storageProvider);
       messenger.showSnackBar(
         appToast(content: Text(l.storageFreed(size(freed)))),
       );

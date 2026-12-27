@@ -105,7 +105,9 @@ class _OnboardingReciterScreenState
                                     digits(download.done),
                                     digits(114),
                                   )
-                                : l.onbReciterSize(digits(fullMushafAudioMb)),
+                                : l.onbReciterSize(
+                                    digits(fullMushafAudioMb(reciter.id)),
+                                  ),
                             style: TextStyle(color: look.sub, fontSize: 13),
                           ),
                         ],
