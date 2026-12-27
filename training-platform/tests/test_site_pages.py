@@ -96,7 +96,7 @@ class SitePagesTests(unittest.TestCase):
 
     def test_features_lists_editions_without_shubah(self):
         html = self.get("/features")
-        for name in ("الطبعة الحديثة", "الطبعة القديمة", "الشمرلي", "ورش", "قالون", "الدوري"):
+        for name in ("الطبعة الحديثة", "الطبعة القديمة", "الشمرلي", "ورش", "قالون", "الدوري", "السوسي"):
             self.assertIn(name, html)
 
     def test_sources_come_from_app_credits(self):
