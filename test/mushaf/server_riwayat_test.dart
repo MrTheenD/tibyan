@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tibyan/core/backup/backup.dart';
 import 'package:tibyan/core/db/content_database.dart';
+import 'package:tibyan/core/db/user_database.dart';
 import 'package:tibyan/core/downloads/background_downloads.dart';
 import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/settings/settings_controller.dart';
@@ -126,9 +127,12 @@ void main() {
     ServerRiwayat.reset();
     final web = client ?? mirror.client;
     final downloader = FakeDownloader();
+    final user = UserDatabase(NativeDatabase.memory());
+    addTearDown(user.close);
     final container = ProviderContainer(
       overrides: [
         contentDatabaseProvider.overrideWithValue(db),
+        userDatabaseProvider.overrideWithValue(user),
         themeRegistryProvider.overrideWithValue(themes),
         sharedPreferencesProvider.overrideWithValue(
           await SharedPreferences.getInstance(),

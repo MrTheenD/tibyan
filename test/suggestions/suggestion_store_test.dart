@@ -68,7 +68,7 @@ void main() {
     expect(deletes, containsAll([s.key, 'qibla']));
   });
 
-  test('schema 14 adds the tables to a version 13 database', () async {
+  test('schema 15 adds the tables to a version 13 database', () async {
     final raw = NativeDatabase.memory(
       setup: (d) {
         d.execute('PRAGMA user_version = 13');
@@ -77,7 +77,7 @@ void main() {
     final old = UserDatabase(raw);
     // A fresh file is created at 14; the upgrade path is guarded, so it
     // also runs on a database that already has the tables.
-    expect(old.schemaVersion, 14);
+    expect(old.schemaVersion, 15);
     await old.customSelect('SELECT 1').get();
     final tables =
         (await old

@@ -236,8 +236,8 @@ void main() {
     await idle(tester);
     final l = AppLocalizations.of(host(tester));
     expect(
-      tester.getSemantics(find.text(l.versionLabel('٢٫١٫٠'))),
-      matchesSemantics(label: 'الإصدار ٢٫١٫٠', isHeader: true),
+      tester.getSemantics(find.text(l.versionLabel('٢٫٢٫٠'))),
+      matchesSemantics(label: 'الإصدار ٢٫٢٫٠', isHeader: true),
     );
     final first = whatsNewGroups(l, large: false).first.items.first;
     expect(
