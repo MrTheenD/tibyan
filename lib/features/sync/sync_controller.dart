@@ -2,8 +2,11 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show SnackBarAction;
 import 'package:flutter/widgets.dart' show AppLifecycleListener, Text;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
 import 'package:drift/drift.dart' show TableUpdateQuery;
 
 import '../prayer/prayer_providers.dart' show iqamaProvider;
@@ -463,7 +466,13 @@ class CloudSyncController extends Notifier<CloudSyncState> {
     if (messenger == null || ctx == null || !ctx.mounted) return;
     final l = AppLocalizations.of(ctx);
     messenger.showSnackBar(
-      appToast(content: Text(l.downloadsFromDevicesNotice)),
+      appToast(
+        content: Text(l.downloadsFromDevicesNotice),
+        action: SnackBarAction(
+          label: l.downloadsOpen,
+          onPressed: () => GoRouter.maybeOf(ctx)?.push('/downloads'),
+        ),
+      ),
     );
     await prefs.setBool(otherDownloadsNoticeKey, true);
   }
