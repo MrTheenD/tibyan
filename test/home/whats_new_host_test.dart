@@ -435,6 +435,16 @@ void main() {
     ]) {
       unawaited(showWhatsNew(home(tester), reciters: ids));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text(
+          shown.isEmpty ? l.wn210Hidden : l.wn210RecitersTitle(shown.length),
+        ),
+        150,
+        scrollable: find
+            .descendant(of: sheet, matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.pumpAndSettle();
       final avatars = tester.widgetList<ReciterAvatar>(
         find.byType(ReciterAvatar),
       );
@@ -456,7 +466,13 @@ void main() {
       unawaited(showWhatsNew(home(tester), reciters: const [1, 9999]));
       await tester.pumpAndSettle();
       final button = find.text('استمع الآن').at(at);
-      await tester.ensureVisible(button);
+      await tester.scrollUntilVisible(
+        button,
+        150,
+        scrollable: find
+            .descendant(of: sheet, matching: find.byType(Scrollable))
+            .first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(button);
       await tester.pumpAndSettle();

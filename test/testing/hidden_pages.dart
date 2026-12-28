@@ -353,8 +353,7 @@ Future<HiddenPageData> hiddenPageData(ProviderContainer c, int page) async {
       for (final (:first, :count, :evenOdd) in pageContourPaths(markersSvg))
         if (count > 0)
           _markerPath([
-            for (var i = first; i < first + count; i++)
-              if (contours[i] case final contour?) contour,
+            for (var i = first; i < first + count; i++) ?contours[i],
           ], evenOdd),
     ];
     markers.addAll(svgMarkerBoxes(svg).map((r) => r.inflate(0.8)));

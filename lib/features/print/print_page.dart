@@ -287,8 +287,7 @@ class _SvgJob {
       for (final (:first, :count, evenOdd: _) in pageContourPaths(svg)) {
         if (count < 2) continue;
         final indices = [
-          for (var i = first; i < first + count; i++)
-            if (partForContour[i] case final part?) part,
+          for (var i = first; i < first + count; i++) ?partForContour[i],
         ];
         if (indices.length < 2 ||
             indices.every((i) => fixedParts[i] == fixedParts[indices.first])) {
