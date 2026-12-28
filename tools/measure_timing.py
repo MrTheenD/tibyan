@@ -522,7 +522,18 @@ def finish(mode, slug, shard_dirs, out):
         if (d / 'result.json').exists():
             results.append(json.loads((d / 'result.json').read_text(encoding='utf-8')))
         for p in sorted((d / 'timing' / slug).glob('[0-9][0-9][0-9].json')):
-            files[int(p.stem)] = p
+            s = int(p.stem)
+            # verses mode may split one surah's verses across shards; each
+            # shard writes the whole surah with only its own verses' words:
+            # merge per verse instead of letting the last shard win.
+            doc = tf.load_json(p)
+            if s not in files:
+                files[s] = doc
+                continue
+            have = {v[0]: v for v in files[s]['verses']}
+            for v in doc['verses']:
+                if len(v) > 3 and v[3] and v[0] in have and not have[v[0]][3]:
+                    have[v[0]][3] = [list(x) for x in v[3]]
         for p in sorted((d / 'peaks' / slug).glob('*.bin')):
             (out / 'peaks' / slug).mkdir(parents=True, exist_ok=True)
             shutil.copy2(p, out / 'peaks' / slug / p.name)
@@ -549,11 +560,10 @@ def finish(mode, slug, shard_dirs, out):
     durations = {int(k): v['duration_ms'] for k, v in merged.items()}
     # the timing files, checked as CI will check them
     issues = {}
-    for s, p in sorted(files.items()):
-        target = out / 'data' / 'timing' / slug / p.name
+    for s, doc in sorted(files.items()):
+        target = out / 'data' / 'timing' / slug / f'{s:03d}.json'
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(p, target)
-        doc = tf.load_json(target)
+        target.write_text(tf.dumps(doc), encoding='utf-8')
         issues[s] = tf.validate(doc, slug, s, tf.counts_for(slug, s), durations.get(s))
     if private:
         (out / 'private').mkdir(parents=True, exist_ok=True)
@@ -565,7 +575,7 @@ def finish(mode, slug, shard_dirs, out):
         for k, v in res.get('verses', {}).items():
             if v.get('words'):
                 verses.append(tuple(map(int, k.split(':'))))
-    words = any(v[3] for p in files.values() for v in tf.load_json(p)['verses'])
+    words = any(v[3] for doc in files.values() for v in doc['verses'])
     if (surahs or verses) and r['licence'] == 'publishable':
         doc = credit(tf.load_json(tf.DATA / 'reciters.json'), slug, mode, surahs, sorted(verses), words, today)
         (out / 'data' / 'timing').mkdir(parents=True, exist_ok=True)
