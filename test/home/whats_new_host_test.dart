@@ -465,14 +465,16 @@ void main() {
     for (final (at, r) in reciters.indexed) {
       unawaited(showWhatsNew(home(tester), reciters: const [1, 9999]));
       await tester.pumpAndSettle();
-      final button = find.text('استمع الآن').at(at);
+      final l = AppLocalizations.of(home(tester));
       await tester.scrollUntilVisible(
-        button,
+        find.text(l.wn210RecitersTitle(reciters.length)),
         150,
         scrollable: find
             .descendant(of: sheet, matching: find.byType(Scrollable))
             .first,
       );
+      final button = find.text(l.wn210RecitersListen).at(at);
+      await tester.ensureVisible(button);
       await tester.pumpAndSettle();
       await tester.tap(button);
       await tester.pumpAndSettle();
