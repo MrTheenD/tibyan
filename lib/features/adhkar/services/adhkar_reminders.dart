@@ -63,7 +63,13 @@ List<NativeAdhan> salawatNatives(
         id: salawatNativeIdBase + i,
         at: times[i],
         title: l.salawatNoticeTitle,
-        body: l.salawatAudioName,
+        body: l.salawatAudioName(
+          salawatReciterName(
+            l,
+            prayer.salawatReciter,
+            l.localeName == 'ar',
+          ),
+        ),
         files: [audio],
         payload: salawatPayload,
         volume: prayer.adhanVolume,
@@ -193,7 +199,9 @@ class AdhkarReminders {
           notificationDetails: _details(l.adhkarChannel, sound: sound),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           title: l.salawatNoticeTitle,
-          body: l.salawatAudioName,
+          body: l.salawatAudioName(
+            salawatReciterName(l, reciter, l.localeName == 'ar'),
+          ),
           payload: salawatPayload,
         );
       } catch (_) {}

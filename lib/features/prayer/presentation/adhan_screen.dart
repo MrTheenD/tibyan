@@ -19,7 +19,6 @@ import 'adhan_portrait.dart';
 import 'adhan_scene.dart';
 import 'prayer_times_screen.dart' show prayerTimesLocation;
 import 'prayer_widgets.dart';
-import 'salawat_reciter_tile.dart' show salawatReciterName;
 import '../../../core/ui/meta_separator.dart';
 
 export 'adhan_scene.dart' show AdhanScene, AdhanBackdrop;

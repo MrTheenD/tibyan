@@ -7002,7 +7002,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'يشغّل الصلاة على النبي بالمقرئ الذي تختاره، على الفترات التي تحددها';
 
   @override
-  String get salawatAudioName => 'الصلاة على النبي — محمد صديق المنشاوي';
+  String salawatAudioName(String name) {
+    return 'الصلاة على النبي — $name';
+  }
 
   @override
   String get salawatPlay => 'تشغيل الصلاة على النبي';

@@ -549,7 +549,9 @@ class PrayerAlarms {
             id: c.id,
             at: c.start,
             title: l.salawatNoticeTitle,
-            body: l.salawatAudioName,
+            body: l.salawatAudioName(
+              salawatReciterName(l, s.salawatReciter, l.localeName == 'ar'),
+            ),
             files: [salawat],
             payload: 'tibyan://prayer',
             volume: s.forPrayer(c.prayer).adhanVolume,
@@ -576,7 +578,9 @@ class PrayerAlarms {
             notificationDetails: NotificationDetails(iOS: darwin),
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
             title: l.salawatNoticeTitle,
-            body: l.salawatAudioName,
+            body: l.salawatAudioName(
+              salawatReciterName(l, s.salawatReciter, l.localeName == 'ar'),
+            ),
             payload: 'tibyan://prayer',
           );
         } catch (_) {}

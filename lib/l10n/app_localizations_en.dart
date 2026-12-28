@@ -6934,8 +6934,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Plays Salawat on the Prophet in the reciter you choose, at the intervals you set';
 
   @override
-  String get salawatAudioName =>
-      'Salawat on the Prophet — Muhammad Siddiq al-Minshawi';
+  String salawatAudioName(String name) {
+    return 'Salawat on the Prophet — $name';
+  }
 
   @override
   String get salawatPlay => 'Play the salawat';

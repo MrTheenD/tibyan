@@ -11618,8 +11618,8 @@ abstract class AppLocalizations {
   /// No description provided for @salawatAudioName.
   ///
   /// In ar, this message translates to:
-  /// **'الصلاة على النبي — محمد صديق المنشاوي'**
-  String get salawatAudioName;
+  /// **'الصلاة على النبي — {name}'**
+  String salawatAudioName(String name);
 
   /// No description provided for @salawatPlay.
   ///

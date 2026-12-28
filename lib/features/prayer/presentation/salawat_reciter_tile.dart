@@ -13,18 +13,6 @@ import 'adhan_library_screen.dart';
 import 'adhan_preview_button.dart';
 import '../../../core/ui/meta_separator.dart';
 
-/// The sheikh of a salawat reciter: Minshawi for his salawat, else the
-/// library's reciter (photo and name, as the adhan's muezzin).
-Muezzin salawatReciterOf(String slug) => slug == salawatSlug
-    ? muezzinOf('minshawi')
-    : dhikrReciters.firstWhere(
-        (m) => m.slug == slug,
-        orElse: () => dhikrReciters.first,
-      );
-
-/// The salawat reciter's name (the sheikh's) in the interface language.
-String salawatReciterName(AppLocalizations l, String slug, bool arabic) =>
-    salawatReciterOf(slug).name(arabic);
 
 /// «مقرئ الصلاة على النبي», as «المؤذن» in the adhan's settings: the
 /// sheikh's photo, name and download state; opens «أذكار وإبتهالات».

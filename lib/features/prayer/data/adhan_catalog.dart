@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../l10n/app_localizations.dart';
+
 /// Where the adhan recordings are kept: one folder per muezzin with
 /// `full.m4a`, `short.m4a` (under 30 s),
 /// `short.caf` (the same cut as PCM, the Apple notification sound) and
@@ -130,6 +132,19 @@ bool isDhikrSlug(String slug) => slug.startsWith(dhikrPrefix);
 /// The salawat's reciters the user can pick (with the adhan and the
 /// salawat reminder): Minshawi, then the library. The dua is never here.
 final salawatReciterSlugs = [salawatSlug, ...dhikrSlugs];
+
+/// The sheikh of a salawat reciter: Minshawi for his salawat, else the
+/// library's reciter (as the adhan's muezzin).
+Muezzin salawatReciterOf(String slug) => slug == salawatSlug
+    ? muezzinOf('minshawi')
+    : dhikrReciters.firstWhere(
+        (m) => m.slug == slug,
+        orElse: () => dhikrReciters.first,
+      );
+
+/// The chosen salawat reciter's name, as the alerts name him.
+String salawatReciterName(AppLocalizations l, String slug, bool arabic) =>
+    salawatReciterOf(slug).name(arabic);
 
 /// The recording of [slug] played as the salawat: Minshawi's clip, or the
 /// ≤30 s clip of a library reciter (its `short.m4a`).

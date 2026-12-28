@@ -2655,7 +2655,7 @@
   },
   "salawatTitle": "Repeated «Salawat on the Prophet»",
   "salawatNote": "Plays Salawat on the Prophet in the reciter you choose, at the intervals you set",
-  "salawatAudioName": "Salawat on the Prophet — Muhammad Siddiq al-Minshawi",
+  "salawatAudioName": "Salawat on the Prophet — {name}",
   "salawatPlay": "Play the salawat",
   "salawatNoticeTitle": "Salawat on the Prophet",
   "salawatReciterTitle": "Salawat reciter",

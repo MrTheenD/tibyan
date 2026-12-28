@@ -1605,7 +1605,9 @@ _Item _adhanItem(
   final st = adhan.stateOf(slug);
   final name =
       muezzin?.name(arabic) ??
-      (slug == duaSlug ? l.duaAudioName : l.salawatAudioName);
+      (slug == duaSlug
+          ? l.duaAudioName
+          : l.salawatAudioName(salawatReciterOf(salawatSlug).name(arabic)));
   return _Item(
     section: DownloadsSection.adhan,
     id: slug,

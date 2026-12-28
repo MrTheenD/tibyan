@@ -4646,7 +4646,14 @@
   },
   "salawatTitle": "تكرار «الصلاة على النبي»",
   "salawatNote": "يشغّل الصلاة على النبي بالمقرئ الذي تختاره، على الفترات التي تحددها",
-  "salawatAudioName": "الصلاة على النبي — محمد صديق المنشاوي",
+  "salawatAudioName": "الصلاة على النبي — {name}",
+  "@salawatAudioName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "salawatPlay": "تشغيل الصلاة على النبي",
   "salawatNoticeTitle": "الصلاة على النبي",
   "salawatReciterTitle": "مقرئ الصلاة على النبي",

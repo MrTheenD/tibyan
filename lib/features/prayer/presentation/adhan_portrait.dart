@@ -7,7 +7,6 @@ import '../data/adhan_catalog.dart';
 import '../data/adhan_downloads.dart';
 import '../prayer_providers.dart';
 import '../services/prayer_native.dart';
-import 'salawat_reciter_tile.dart' show salawatReciterOf;
 
 /// The photo of the sheikh sounding now, in a circle: the muezzin's while
 /// his adhan plays, Sheikh al-Sha'rawi for the dua (bundled, public

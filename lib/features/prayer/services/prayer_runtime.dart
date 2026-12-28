@@ -359,7 +359,13 @@ class PrayerRuntime {
     await native.play(
       [path],
       title: l.salawatNoticeTitle,
-      body: l.salawatAudioName,
+      body: l.salawatAudioName(
+        salawatReciterName(
+          l,
+          _c.read(prayerSettingsProvider).salawatReciter,
+          l.localeName == 'ar',
+        ),
+      ),
       volume: _c.read(prayerSettingsProvider).forPrayer(c.prayer).adhanVolume,
       quiet: true,
     );
@@ -410,7 +416,9 @@ class PrayerRuntime {
     await native.play(
       [file.path],
       title: l.salawatNoticeTitle,
-      body: l.salawatAudioName,
+      body: l.salawatAudioName(
+        salawatReciterName(l, reciter, l.localeName == 'ar'),
+      ),
       volume: _c.read(prayerSettingsProvider).adhanVolume,
     );
   }
