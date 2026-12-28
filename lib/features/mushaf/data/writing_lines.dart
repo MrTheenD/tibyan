@@ -365,7 +365,9 @@ List<WritingLine> writingLines({
 /// the words of a prostration, which goes with one word and is over others.
 bool _isLetter(Rect b, double pitch) =>
     b.longestSide >= pitch * 0.2 &&
-    !(b.width > pitch * 0.5 && b.height < pitch * 0.1);
+    // Or the thin line a tajweed print draws under a verse (Hisham, 55:12):
+    // wider than half a line and under a fifth of one high.
+    !(b.width > pitch * 0.5 && b.height < pitch * 0.2);
 
 /// The middles of the rows of [rects] on a page without a line grid, top to
 /// bottom. They are printed evenly, while the middle of a row's words moves

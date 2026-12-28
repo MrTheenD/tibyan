@@ -498,6 +498,22 @@ void main() {
     expect(_spans(out), [(1, 600.0, 100.0)]);
   });
 
+  test('a thin line of colour under a shown word is no letter of it: the '
+      'line still goes under a hidden word in its box', () {
+    // «وَالْحَبُّ ذَا» (Hisham, 55:12): the box of the shown word holds the
+    // hidden one, and a line of colour under the verse, 55 wide and 15 high.
+    final out = _write(
+      [_word(1, 1, 55, 110, 1), _word(1, 2, 56, 67, 1)],
+      hidden: (i) => i == 1,
+      ink: [
+        _letter(0, 1, const Rect.fromLTRB(73, 120, 110, 180)),
+        _letter(0, 1, const Rect.fromLTRB(55, 165, 110, 180)),
+        _letter(1, 1, const Rect.fromLTRB(56, 120, 67, 180)),
+      ],
+    );
+    expect(_spans(out), [(1, 73.0, 56.0)]);
+  });
+
   test('no line through a short letter of a word shown; one for a hidden word '
       'of short letters', () {
     // «إذ», whose second letter is no bigger than a mark, beside a hidden

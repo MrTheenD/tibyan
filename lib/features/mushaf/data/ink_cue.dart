@@ -94,9 +94,17 @@ InkCue? _cueOf(
     return least;
   }
 
+  // What sits over or beside the piece: a mark owned far from it (a speck
+  // that fell to it) is no mark of its cue, and would stretch the cue's box.
+  final piece = parts[first].bounds, beside = lines.height * 0.25;
+  bool over(int i) {
+    final b = parts[i].bounds;
+    return b.left < piece.right + beside && b.right > piece.left - beside;
+  }
+
   return InkCue(withHoles(first), [
     for (final i in solid)
-      if (!letters.contains(i))
+      if (!letters.contains(i) && over(i))
         if (far(i, first) case final d
             when letters.every((j) => j == first || far(i, j) >= d))
           withHoles(i),

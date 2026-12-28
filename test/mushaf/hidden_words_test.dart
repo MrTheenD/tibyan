@@ -447,6 +447,13 @@ void main() {
     expect(whole, {early});
     expect(cut, {long});
     expect(edge, cueRect([long]).left);
+    // A speck owned far from the piece is no mark of its cue: nothing of it
+    // stays, and the cue's box does not stretch to it (Hisham, page 50).
+    const speck = Rect.fromLTRB(271, 486, 273, 487);
+    final (whole2, cut2, edge2) = cueOf(parts(const [long, early, speck]));
+    expect(whole2, {early});
+    expect(cut2, {long});
+    expect(edge2, cueRect([long]).left);
     // A ۞ in its place is no letter; as big a letter, open in the middle, is.
     const box = Rect.fromLTRB(182, 450, 202, 470);
     const lam2 = Rect.fromLTRB(120, 420, 180, 470);

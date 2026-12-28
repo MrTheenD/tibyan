@@ -295,11 +295,13 @@ PageInk svgInk(
   final owner =
       known?.owners ??
       _owners([for (final (_, b) in raw) b], units, lines, 0.3);
-  // On a few pages a marker's number is printed with the text.
+  // On a few pages a marker's number is printed with the text. Inside the
+  // ring's round, not the corners of its box: a word's own mark can fall
+  // there beside a marker (Hisham, page 143).
   final rings = _markerRings(svg);
   for (final (i, (_, b)) in raw.indexed) {
     if (b.longestSide < 7.5 &&
-        rings.any((r) => r.deflate(1.2).contains(b.center))) {
+        rings.any((r) => (b.center - r.center).distance < r.width * 0.3)) {
       owner[i] = InkPart.fixed;
     }
   }
