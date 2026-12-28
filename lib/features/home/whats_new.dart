@@ -13,6 +13,7 @@ import '../../core/ui/responsive.dart';
 import '../../l10n/app_localizations.dart';
 import '../audio/recitation.dart' show allRecitersProvider;
 import '../audio/reciter_avatar.dart';
+import '../mushaf/data/server_riwayat.dart' show ServerRiwayat;
 import '../mushaf/presentation/widgets/illuminated_frame.dart'
     show NumberFormatter;
 
@@ -42,7 +43,7 @@ class WhatsNewItem {
 /// The notes of one version.
 typedef WhatsNewGroup = ({String version, List<WhatsNewItem> items});
 
-/// The riwayat that 2.1.0 may bring, in their order on the card.
+/// The riwayat shown in the release notes, in their order on the card.
 enum WhatsNewRiwaya { susi, bazzi, qunbul, khalaf, hisham }
 
 /// The riwayat that ARE in this build: list each one here when its mushaf
@@ -65,6 +66,7 @@ List<WhatsNewGroup> whatsNewGroups(
   AppLocalizations l, {
   required bool large,
   List<WhatsNewRiwaya> riwayat = whatsNewRiwayat,
+  List<WhatsNewRiwaya> serverRiwayat = const [],
   List<ReciterRow> reciters = const [],
 }) => [
   for (final group in <WhatsNewGroup>[
@@ -73,12 +75,27 @@ List<WhatsNewGroup> whatsNewGroups(
     (
       version: '2.2.0',
       items: [
-
+        ?_riwayatNote(l, serverRiwayat),
         WhatsNewItem(
           icon: Icons.sync_outlined,
           title: l.wn220Sync,
           body: l.wn220SyncBody,
           route: '/settings/sync',
+        ),
+        WhatsNewItem(
+          icon: Icons.graphic_eq,
+          title: l.wn220WordTiming,
+          body: l.wn220WordTimingBody,
+        ),
+        WhatsNewItem(
+          icon: Icons.print_outlined,
+          title: l.wn220RecitePrint,
+          body: l.wn220RecitePrintBody,
+        ),
+        WhatsNewItem(
+          icon: Icons.edit_outlined,
+          title: l.wn220WritingLines,
+          body: l.wn220WritingLinesBody,
         ),
         WhatsNewItem(
           icon: Icons.download_for_offline_outlined,
@@ -87,10 +104,17 @@ List<WhatsNewGroup> whatsNewGroups(
           route: '/downloads',
         ),
         WhatsNewItem(
-          icon: Icons.label_outline,
-          title: l.wn220Names,
-          body: l.wn220NamesBody,
+          icon: Icons.schedule_outlined,
+          title: l.wn220Prayer,
+          body: l.wn220PrayerBody,
         ),
+        if (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.macOS)
+          WhatsNewItem(
+            icon: Icons.widgets_outlined,
+            title: l.wn220Widgets,
+            body: l.wn220WidgetsBody,
+          ),
         WhatsNewItem(
           icon: Icons.headphones_outlined,
           title: l.wn220Surahs,
@@ -103,20 +127,14 @@ List<WhatsNewGroup> whatsNewGroups(
           body: l.wn220PercentBody,
         ),
         WhatsNewItem(
+          icon: Icons.label_outline,
+          title: l.wn220Names,
+          body: l.wn220NamesBody,
+        ),
+        WhatsNewItem(
           icon: Icons.handyman_outlined,
           title: l.wn220Fixes,
           body: l.wn220FixesBody,
-        ),
-
-        WhatsNewItem(
-          icon: Icons.print_outlined,
-          title: l.wn220RecitePrint,
-          body: l.wn220RecitePrintBody,
-        ),
-        WhatsNewItem(
-          icon: Icons.edit_outlined,
-          title: l.wn220WritingLines,
-          body: l.wn220WritingLinesBody,
         ),
         WhatsNewItem(
           icon: Icons.person_outline,
@@ -375,8 +393,16 @@ class _WhatsNewSheetState extends ConsumerState<_WhatsNewSheet> {
     final all = widget.reciters.isEmpty
         ? const <ReciterRow>[]
         : ref.watch(allRecitersProvider).value ?? const <ReciterRow>[];
+    final offered = {
+      for (final edition in ServerRiwayat.list?.riwayat.keys ?? [])
+        edition.name,
+    };
     final groups = whatsNewGroups(
       l,
+      serverRiwayat: [
+        for (final riwaya in WhatsNewRiwaya.values)
+          if (offered.contains(riwaya.name)) riwaya,
+      ],
       large: context.isLargeDevice,
       riwayat: widget.riwayat,
       reciters: [

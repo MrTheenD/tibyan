@@ -9636,6 +9636,42 @@ abstract class AppLocalizations {
   /// **'يكتمل تحميل السور كلها بعد مغادرة الشاشة، وصار الانتقال إلى صفحة أكثر ثباتًا، والرجوع من نتيجة البحث يعيدك إلى النتائج.'**
   String get wn205FixesBody;
 
+  /// No description provided for @wn220WordTiming.
+  ///
+  /// In ar, this message translates to:
+  /// **'تظليل الكلمات في ورش والدوري'**
+  String get wn220WordTiming;
+
+  /// No description provided for @wn220WordTimingBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تابع تلاوة الشيخ محمود خليل الحصري بروايتَي ورش عن نافع والدوري عن أبي عمرو مع تظليل الكلمات المتزامن في الآيات التي يتوفر توقيتها.'**
+  String get wn220WordTimingBody;
+
+  /// No description provided for @wn220Prayer.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغطية أطول للأذان ومواقيت الصلاة'**
+  String get wn220Prayer;
+
+  /// No description provided for @wn220PrayerBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'يُجدول التطبيق تنبيهات الصلاة لمدة تصل إلى ١٢ يومًا، ويجهّز مواقيت ويدجت الصلاة القادمة لمدة ١٤ يومًا، مع مراعاة تغيّر التوقيت الصيفي. ويعرض إشعار الصلاة على النبي اسم القارئ المختار.'**
+  String get wn220PrayerBody;
+
+  /// No description provided for @wn220Widgets.
+  ///
+  /// In ar, this message translates to:
+  /// **'معاينات الويدجت'**
+  String get wn220Widgets;
+
+  /// No description provided for @wn220WidgetsBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'معاينات مصوّرة لكل ويدجت ولكل مقاس متاح في معرض الويدجت.'**
+  String get wn220WidgetsBody;
+
   /// No description provided for @wn220Sync.
   ///
   /// In ar, this message translates to:

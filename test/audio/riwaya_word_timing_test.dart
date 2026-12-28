@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import 'package:tibyan/core/db/content_database.dart';
 import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/features/audio/recitation.dart';
 import 'package:tibyan/features/audio/timing_updates.dart';
+import 'package:tibyan/features/audio/word_timing_packs.dart';
 import 'package:tibyan/features/mushaf/data/mushaf_repository.dart';
 import 'package:tibyan/features/mushaf/data/riwaya_data.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
@@ -138,17 +140,33 @@ void main() {
     expect(await plain.wordTimings(121, 1), isEmpty);
   });
 
-  test('the shipped douri timing has verses only, no words', () {
-    final doc = jsonDecode(
-      File('data/timing/douri-husary-121/001.json').readAsStringSync(),
-    ) as Map<String, dynamic>;
-    final verses = doc['verses'] as List;
-    expect(verses, isNotEmpty);
-    expect(
-      verses.every((v) => (v as List)[3] is List && (v[3] as List).isEmpty),
-      isTrue,
-    );
-  });
+  for (final (reciter, slug) in [
+    (101, 'warsh-husary-101'),
+    (121, 'douri-husary-121'),
+  ]) {
+    test('$slug download preserves the published timings', () {
+      final spec = wordTimingSpecs[reciter]!;
+      final bytes = File('data/word_timing_packs/${spec.file}')
+          .readAsBytesSync();
+      expect(bytes, hasLength(spec.bytes));
+      expect(sha256.convert(bytes).toString(), spec.sha256);
+      final decoded = jsonDecode(utf8.decode(gzip.decode(bytes))) as Map;
+      expect(decoded['reciter_id'], reciter);
+      final surahs = decoded['surahs'] as Map;
+      expect(surahs, hasLength(114));
+      var timedVerses = 0;
+      for (var surah = 1; surah <= 114; surah++) {
+        final number = surah.toString().padLeft(3, '0');
+        final source = jsonDecode(
+          File('data/timing/$slug/$number.json').readAsStringSync(),
+        ) as Map;
+        final verses = surahs['$surah'] as List;
+        expect(verses, source['verses'], reason: 'surah $surah');
+        timedVerses += verses.where((v) => (v[3] as List).isNotEmpty).length;
+      }
+      expect(timedVerses, greaterThan(5000));
+    });
+  }
 
   test('wordAt gives the word being recited at each time', () {
     final rows = pack.wordRows(1);

@@ -174,6 +174,41 @@ void main() {
     await mirror.publish(change?.call(list) ?? list, key);
   }
 
+  final candidateDir = Platform.environment['TIBYAN_RIWAYA_CANDIDATES'];
+  if (candidateDir != null) {
+    for (final edition in [
+      MushafEdition.hisham,
+      MushafEdition.khalaf,
+      MushafEdition.bazzi,
+      MushafEdition.qunbul,
+    ]) {
+      test('installs the full ${edition.name} candidate', () async {
+        final id = edition.name;
+        final name = 'pages-$id-v1.zip';
+        final bytes = await File(p.join(candidateDir, name)).readAsBytes();
+        mirror.files['/mirror/packs/$name'] = bytes;
+        await mirror.publish(listOf(1, [offerOf(id, bytes)]), key);
+        final app = await start();
+        expect(app.shown, contains(edition));
+        expect(await app.download(edition), PackPhase.installed);
+        expect(app.installed, contains(edition));
+
+        final container = app.container;
+        await container.read(settingsProvider.notifier).setEdition(edition);
+        expect(app.reading, edition);
+        final store = container.read(pageStoreProvider);
+        expect(await store.svg(1), contains('<svg'));
+        expect(await store.svg(604), contains('<svg'));
+        final data = (await container.read(riwayaDataProvider.future))!;
+        expect(data.juzStarts(), hasLength(30));
+        expect(data.hizbStarts(), hasLength(60));
+        if (edition == MushafEdition.bazzi) {
+          expect(data.words(75, 1), hasLength(3));
+        }
+      }, timeout: const Timeout(Duration(minutes: 3)));
+    }
+  }
+
   test('a riwaya from the list, from its offer to its deletion', () async {
     await publish(1, ['bazzi']);
     var app = await start();

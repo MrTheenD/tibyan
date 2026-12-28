@@ -124,6 +124,19 @@ void main() {
       }
     });
 
+    test('2.2.0 presents the offered riwayat before the other highlights', () {
+      for (final l in languages) {
+        final notes = whatsNewGroups(
+          l,
+          large: false,
+          serverRiwayat: const [WhatsNewRiwaya.bazzi, WhatsNewRiwaya.qunbul],
+        ).first.items;
+        expect(notes.first.body, contains(l.wn210RiwayaBazziQunbul));
+        expect(notes[1].title, l.wn220Sync);
+        expect(notes[2].title, l.wn220WordTiming);
+      }
+    });
+
     test('the riwayat card reads right with one, two, three and all', () {
       const susi = WhatsNewRiwaya.susi, bazzi = WhatsNewRiwaya.bazzi;
       const qunbul = WhatsNewRiwaya.qunbul, khalaf = WhatsNewRiwaya.khalaf;
@@ -264,8 +277,13 @@ void main() {
         } else {
           expect(
             uri.path,
-            anyOf('/khatma', '/search', '/settings/sync', '/downloads',
-                '/mushaf/audio'),
+            anyOf(
+              '/khatma',
+              '/search',
+              '/settings/sync',
+              '/downloads',
+              '/mushaf/audio',
+            ),
           );
         }
       }

@@ -5748,6 +5748,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Downloading all the surahs now finishes after you leave the screen, going to a page is steadier, and Back from a search result returns to the results.';
 
   @override
+  String get wn220WordTiming => 'Word highlighting in Warsh and al-Duri';
+
+  @override
+  String get wn220WordTimingBody =>
+      'Follow Mahmoud Khalil al-Husary in Warsh from Nafi and al-Duri from Abu Amr with synchronized word highlighting where word timings are available.';
+
+  @override
+  String get wn220Prayer => 'Longer coverage for adhan alerts and prayer times';
+
+  @override
+  String get wn220PrayerBody =>
+      'Prayer alerts are scheduled up to 12 days ahead and the Next Prayer widget receives 14 days of times, accounting for daylight saving transitions. Salawat notifications show your selected reciter.';
+
+  @override
+  String get wn220Widgets => 'Widget previews';
+
+  @override
+  String get wn220WidgetsBody =>
+      'See a preview for every widget and available size in the widget gallery.';
+
+  @override
   String get wn220Sync => 'Sync across your devices';
 
   @override

@@ -66,6 +66,8 @@ void main() {
       17,
       18,
       19,
+      101, // al-Husary, Warsh
+      121, // al-Husary, al-Duri
     });
     for (final MapEntry(:key, :value) in wordTimingSpecs.entries) {
       final bytes = packFile(key).readAsBytesSync();
