@@ -150,12 +150,8 @@
 2. **Google:** تمت. Web Client ID في `~/.config/tibyan/google.env` (سطر `TIBYAN_GOOGLE_SERVER_CLIENT_ID=...`، خارج المستودع). كل بناء يمرّره بـ `--dart-define-from-file=$HOME/.config/tibyan/google.env` (فلاتر يقبل ملف ‎.env مباشرة)، مثلًا: `flutter build appbundle --release --build-number=N --dart-define-from-file=$HOME/.config/tibyan/google.env`. بدونه يبقى Google Drive «غير متاح في هذه النسخة».
 2ب. **Google Drive على Apple** (جديد، ٢٨ ديسمبر ٢٠٢٦): iCloud يبقى الأساسي، وGoogle Drive يظهر تحته كزر نصي ثانوي بشعار Google. يحتاج عميل OAuth من نوع **iOS** للحزمة `app.tibyan.tibyan`:
    - **Google Cloud Console → Google Auth Platform → Clients → Create client → Application type: iOS**، Name: `Tibyan iOS`، Bundle ID: `app.tibyan.tibyan`. لا يحتاج SHA‑1 ولا redirect URI.
-   - انسخ **Client ID** (عام، ليس سرًّا) وضعه في `~/.config/tibyan/google.env` سطرًا إضافيًّا:
-     ```
-     TIBYAN_GOOGLE_IOS_CLIENT_ID=...
-     ```
-     وحدّث سرّ `TIBYAN_GOOGLE_ENV` في GitHub بنفس الملف. عميل iOS نفسه يخدم iOS وmacOS.
-   - مرة واحدة عند وجود المعرّف: `tools/apple/set_google_client.sh <CLIENT_ID>` يضيف `GIDClientID` ونظام URL العكسي إلى `ios/Runner/Info.plist` و`macos/Runner/Info.plist` (قابل لإعادة التشغيل، ويستبدل القيمة القديمة).
+   - **تمت (٢٨ ديسمبر ٢٠٢٦):** العميل `529437425213-3l48h08gmpe94kg53drfe1g2ull55b3k.apps.googleusercontent.com` (نوع iOS، حزمة `app.tibyan.tibyan`، والـ reversed scheme `com.googleusercontent.apps.529437425213-3l48h08gmpe94kg53drfe1g2ull55b3k`). مضاف في `~/.config/tibyan/google.env` سطر `TIBYAN_GOOGLE_IOS_CLIENT_ID=...`، وفي `ios/Runner/Info.plist` و`macos/Runner/Info.plist` عبر `tools/apple/set_google_client.sh`. **مطلوب: أضف نفس السطر إلى سرّ `TIBYAN_GOOGLE_ENV` في GitHub**.
+   - مرة واحدة عند وجود المعرّف: `tools/apple/set_google_client.sh <CLIENT_ID>` يضيف `GIDClientID` ونظام URL العكسي إلى `ios/Runner/Info.plist` و`macos/Runner/Info.plist` (قابل لإعادة التشغيل، ويستبدل القيمة القديمة). تم تشغيله ٢٨ ديسمبر.
    - بناء Apple يأخذ نفس الملف: `flutter build ios|macos --release --config-only --dart-define-from-file=$HOME/.config/tibyan/google.env ...` قبل `xcodebuild archive`.
    - على macOS أُضيف `keychain-access-groups` (`$(AppIdentifierPrefix)com.google.GIDSignIn`) إلى `DebugProfile.entitlements` و`Release.entitlements` لأنه شرط مكتبة Google؛ يحتاج أول أرشيف macOS تجربة توقيع.
    - بلا هذا المعرّف يبقى الاختيار مخفيًّا على Apple، وiCloud وحده يعمل.
