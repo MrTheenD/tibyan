@@ -118,7 +118,7 @@ void main() {
                 'page': page,
                 'lines only': true,
                 'screen': [for (final mode in partly)
-                  for (final fault in _partly(mode, data)) '${mode.name}: $fault'],
+                  for (final fault in _partly(mode, data, regularGrid: edition.fromServer)) '${mode.name}: $fault'],
               })}\n',
               mode: FileMode.append,
             );
@@ -178,7 +178,7 @@ void main() {
             screen.add('${blank.length} words not drawn: ${blank.take(3)}');
           }
           for (final mode in partly) {
-            for (final fault in _partly(mode, data)) {
+            for (final fault in _partly(mode, data, regularGrid: edition.fromServer)) {
               screen.add('${mode.name}: $fault');
             }
             if (save) {
@@ -237,7 +237,7 @@ void main() {
                   ),
               ],
             }.entries) {
-              final found = _partly(HideMode.alternate, data, plant: plant);
+              final found = _partly(HideMode.alternate, data, regularGrid: edition.fromServer, plant: plant);
               File('${out.path}/planted.txt').writeAsStringSync(
                 '$name $page | $what | ${found.take(2).join('; ')}\n',
                 mode: FileMode.append,
@@ -487,6 +487,7 @@ List<double> _centresOf(InkLines lines) {
 Faults _partly(
   HideMode mode,
   HiddenPageData data, {
+  bool regularGrid = false,
   List<WritingLine> Function(List<WritingLine>)? plant,
 }) {
   final ink = debugLastInk!;
@@ -506,6 +507,7 @@ Faults _partly(
     pitch: pitch,
     markers: data.markers,
     ink: ink,
+    regularGrid: regularGrid,
   );
   if (plant != null) spans = plant(spans);
   // Of each its longest letter, not a wide mark over it (11:102:4, page 191 of
@@ -515,15 +517,26 @@ Faults _partly(
   // of one piece does not, in a word of short letters whose longest piece is
   // a mark (6:95:15 and 40:34:13 in the Shamarly).
   final whole = <int, Rect>{};
+  final held = <int, List<InkPart>>{};
   for (final p in ink.parts) {
     final size = p.bounds;
     if (p.unit < 0 || size.width > pitch * 0.5 && size.height < pitch * 0.1) {
       continue;
     }
-    whole[p.unit] = whole[p.unit]?.expandToInclude(size) ?? size;
+    (held[p.unit] ??= []).add(p);
     final b = biggest[p.unit];
     if (b == null || size.longestSide > b.bounds.longestSide) {
       biggest[p.unit] = p;
+    }
+  }
+  // A part a row or more from a word's biggest letter is no part of it: a
+  // stray outline given to the word beside (Khalaf, page 240) must not move
+  // its middle off its row.
+  for (final MapEntry(key: i, value: parts) in held.entries) {
+    final near = biggest[i]!.bounds.center.dy;
+    for (final p in parts) {
+      if ((p.bounds.center.dy - near).abs() > pitch * 0.6) continue;
+      whole[i] = whole[i]?.expandToInclude(p.bounds) ?? p.bounds;
     }
   }
   // Whether a hidden word is written at [x] on [row]: it can stand in the

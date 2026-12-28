@@ -3377,6 +3377,7 @@
   "printFrom": "From page",
   "printTo": "To page",
   "printContent": "Content",
+  "printHidden": "Hidden without lines",
   "printAsIs": "As in the mushaf",
   "printOriginal": "The original page after it, to check against",
   "printPaper": "Paper",

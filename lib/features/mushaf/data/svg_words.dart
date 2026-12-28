@@ -344,14 +344,35 @@ Map<(int, int), List<_Line>> _lines(
   for (final y in ys.skip(1)) {
     y - groups.last.last < 6 ? groups.last.add(y) : groups.add([y]);
   }
-  final centres = [
+  final found = [
     for (final g in groups)
       if (g.length >= 3)
-        g.length.isOdd
-            ? g[g.length ~/ 2]
-            : (g[g.length ~/ 2 - 1] + g[g.length ~/ 2]) / 2,
+        (
+          y: g.length.isOdd
+              ? g[g.length ~/ 2]
+              : (g[g.length ~/ 2 - 1] + g[g.length ~/ 2]) / 2,
+          n: g.length,
+        ),
   ];
-  if (centres.isEmpty) return const {};
+  if (found.isEmpty) return const {};
+  // A row's tall strokes can part into two groups (a letter's middle high, a
+  // tail low, more than 6 apart): centres closer than half the usual step
+  // between rows are one line (Hisham, page 91).
+  final gaps = [
+    for (var i = 1; i < found.length; i++) found[i].y - found[i - 1].y,
+  ]..sort();
+  final step = gaps[gaps.length ~/ 2];
+  final merged = <(double, int)>[];
+  for (final f in found) {
+    if (merged.isNotEmpty && f.y - merged.last.$1 < step * 0.5) {
+      final (y, n) = merged.removeLast();
+      final m = n + f.n;
+      merged.add(((y * n + f.y * f.n) / m, m));
+    } else {
+      merged.add((f.y, f.n));
+    }
+  }
+  final centres = [for (final (y, _) in merged) y];
   final onLine = List.generate(centres.length, (_) => <(int, (int, int))>[]);
   for (final (i, b) in bounds.indexed) {
     var line = 0;

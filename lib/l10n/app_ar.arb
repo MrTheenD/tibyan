@@ -5629,6 +5629,7 @@
   "printFrom": "من صفحة",
   "printTo": "إلى صفحة",
   "printContent": "المحتوى",
+  "printHidden": "إخفاء بلا أسطر",
   "printAsIs": "كما في المصحف",
   "printOriginal": "صفحة الأصل بعدها للتصحيح",
   "printPaper": "الورق",

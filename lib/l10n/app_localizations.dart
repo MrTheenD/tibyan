@@ -14453,6 +14453,12 @@ abstract class AppLocalizations {
   /// **'المحتوى'**
   String get printContent;
 
+  /// No description provided for @printHidden.
+  ///
+  /// In ar, this message translates to:
+  /// **'إخفاء بلا أسطر'**
+  String get printHidden;
+
   /// No description provided for @printAsIs.
   ///
   /// In ar, this message translates to:

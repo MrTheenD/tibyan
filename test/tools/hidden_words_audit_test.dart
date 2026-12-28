@@ -149,6 +149,14 @@ void main() {
               File('${out.path}/${name}_p${page}_${mode.name}.png'),
             );
           }
+          if (env['HIDE_SAVE_ISSUES'] == '1' && at != null) {
+            await saveShot(
+              tester,
+              shot,
+              at,
+              File('${out.path}/issue_${name}_p${page}_${mode.name}.png'),
+            );
+          }
         }
       }
       for (final MapEntry(key: mode, value: (_, shot, box, page))

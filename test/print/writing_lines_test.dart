@@ -39,6 +39,7 @@ List<WritingLine> _write(
   InkLines lines = _lines,
   List<InkPart>? ink,
   List<Rect> rings = const [],
+  bool regularGrid = false,
 }) => writingLines(
   ink: ink == null ? null : PageInk(units, ink, rings: rings),
   units: units,
@@ -48,6 +49,7 @@ List<WritingLine> _write(
   pitch: _pitch,
   markers: markers,
   cues: cues,
+  regularGrid: regularGrid,
 );
 
 List<(int, double, double)> _spans(List<WritingLine> lines) => [
@@ -82,6 +84,19 @@ void main() {
       [for (final l in out) l.from.dy - _centres[l.row]],
       [closeTo(22, 0.001), closeTo(16, 0.001), closeTo(10, 0.001)],
     );
+  });
+
+  test('an off-grid printed marker does not lift a writing line', () {
+    final out = _write(
+      [for (var row = 0; row < 3; row++) _word(1, row + 1, 100, 900, row)],
+      markers: [
+        _marker(100, 0),
+        _marker(100, 1).translate(0, -25),
+        _marker(100, 2),
+      ],
+      regularGrid: true,
+    );
+    expect([for (final line in out) line.from.dy], [62, 162, 262]);
   });
 
   test('broken at the markers, clear of them on both sides', () {
@@ -481,6 +496,22 @@ void main() {
       ],
     );
     expect(_spans(out), [(1, 600.0, 100.0)]);
+  });
+
+  test('a thin line of colour under a shown word is no letter of it: the '
+      'line still goes under a hidden word in its box', () {
+    // «وَالْحَبُّ ذَا» (Hisham, 55:12): the box of the shown word holds the
+    // hidden one, and a line of colour under the verse, 55 wide and 15 high.
+    final out = _write(
+      [_word(1, 1, 55, 110, 1), _word(1, 2, 56, 67, 1)],
+      hidden: (i) => i == 1,
+      ink: [
+        _letter(0, 1, const Rect.fromLTRB(73, 120, 110, 180)),
+        _letter(0, 1, const Rect.fromLTRB(55, 165, 110, 180)),
+        _letter(1, 1, const Rect.fromLTRB(56, 120, 67, 180)),
+      ],
+    );
+    expect(_spans(out), [(1, 73.0, 56.0)]);
   });
 
   test('no line through a short letter of a word shown; one for a hidden word '

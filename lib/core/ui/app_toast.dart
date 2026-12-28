@@ -19,11 +19,13 @@ SnackBar appToast({
   SnackBarAction? action,
   Duration? duration,
   SnackBarBehavior? behavior,
+  ShapeBorder? shape,
 }) => SnackBar(
   key: key,
   content: content,
   action: action,
   behavior: behavior,
+  shape: shape,
   duration:
       duration ?? (action == null ? kToastDuration : kToastActionDuration),
   persist: false,

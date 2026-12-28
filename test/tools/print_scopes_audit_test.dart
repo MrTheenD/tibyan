@@ -75,7 +75,14 @@ void main() {
                     as List<int>,
               ),
             ) as Map<String, dynamic>;
-            final starts = riwayaQuarterStarts(raw['id'] as String)!.toSet();
+            final starts =
+                (riwayaQuarterStarts(raw['id'] as String) ??
+                        [
+                          for (final pair
+                              in raw['quarters'] as List? ?? const [])
+                            ((pair as List)[0] as int, pair[1] as int),
+                        ])
+                    .toSet();
             if (starts.length != 240) faults.add('${starts.length} quarters');
             var q = 0;
             for (final v in order) {

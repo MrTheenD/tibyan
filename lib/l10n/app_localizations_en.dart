@@ -8749,6 +8749,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get printContent => 'Content';
 
   @override
+  String get printHidden => 'Hidden without lines';
+
+  @override
   String get printAsIs => 'As in the mushaf';
 
   @override

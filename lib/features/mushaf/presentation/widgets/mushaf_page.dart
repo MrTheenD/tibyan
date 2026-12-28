@@ -17,6 +17,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../hifz/domain/memorize_session.dart' show MemoWord;
 import '../../data/compiled_svg.dart';
 import '../../data/page_ink.dart';
+import '../../data/svg_contours.dart' show svgMarkerBoxes;
 import '../../data/tajweed.dart';
 import '../../data/writing_lines.dart';
 import '../../mushaf_providers.dart';
@@ -32,6 +33,8 @@ typedef _PageData = (
   SvgPageGeometry,
   Map<int, List<Path>>,
   PictureInfo?,
+  bool,
+  List<Rect>,
 
   /// The clip region of each line, built once per page by [pageLineClips].
   List<Path>,
@@ -784,11 +787,10 @@ class _MushafPageState extends ConsumerState<MushafPage> {
     // Compiling these on the main isolate cost a few hundred milliseconds a
     // page; see [compiledSvgPicture]. The page and its markers do not depend
     // on each other, so both are asked for at once.
+    final separate = _markersHidden || ref.read(editionProvider).fromServer;
+    final textSvg = separate ? withoutMarkers(svg) : svg;
     final (info, markers) = await (
-      compiledSvgPicture(
-        _markersHidden ? withoutMarkers(svg) : svg,
-        name: 'page ${widget.page}',
-      ),
+      compiledSvgPicture(textSvg, name: 'page ${widget.page}'),
       // The printed markers alone, drawn again over the hidden words.
       _markersHidden
           ? Future<PictureInfo?>.value(null)
@@ -830,6 +832,8 @@ class _MushafPageState extends ConsumerState<MushafPage> {
       geometry,
       overflow,
       markers,
+      markers != null && textSvg != svg,
+      separate && !_markersHidden ? svgMarkerBoxes(svg) : const <Rect>[],
       pageLineClips(
         viewBox,
         geometry.cuts,
@@ -864,6 +868,8 @@ class _MushafPageState extends ConsumerState<MushafPage> {
           geometry,
           overflow,
           markerPicture,
+          separateMarkers,
+          printedMarkerBounds,
           clips,
         ) = snap.data!;
         final cuts = geometry.cuts;
@@ -1147,11 +1153,14 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                       lines: inkLines!,
                       centres: lineGeometry.centres,
                       pitch: geometry.pitch,
-                      markers: [
-                        for (final v in verses)
-                          if (v.marker case final m?)
-                            Rect.fromCircle(center: m, radius: markerR),
-                      ],
+                      regularGrid: separateMarkers,
+                      markers: separateMarkers
+                          ? printedMarkerBounds
+                          : [
+                              for (final v in verses)
+                                if (v.marker case final m?)
+                                  Rect.fromCircle(center: m, radius: markerR),
+                            ],
                       ink: pageInk,
                     ),
                   );
@@ -1473,8 +1482,34 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                           // Hidden words are erased from the page's ink (and
                           // from what lies under it), in a layer of its own:
                           // nothing is painted over the page.
+                          // Render the original order without erasing pixels
+                          // where a marker and visible text overlap.
+                          if (separateMarkers) {
+                            drawEach(markerItems);
+                            if (markerArt != null) {
+                              canvas.drawImageRect(
+                                markerArt,
+                                _imageRect(markerArt),
+                                Offset.zero & layout.size,
+                                Paint(),
+                              );
+                            } else {
+                              layout.paintBands(
+                                canvas,
+                                emphasis: x.emphasisLines,
+                                (c, bold, line) => _paintMarkers(
+                                  c,
+                                  picture: markerPicture!.picture,
+                                  viewBox: viewBox,
+                                  ink: ink,
+                                ),
+                              );
+                            }
+                          }
                           if (states != null) canvas.saveLayer(null, Paint());
-                          drawEach(underItems);
+                          if (states != null || !separateMarkers) {
+                            drawEach(underItems);
+                          }
                           if (art != null) {
                             canvas.drawImageRect(
                               art,
@@ -1539,108 +1574,123 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                                   ? faintInk
                                   : 0,
                             );
-                            // The markers only at their places: the band of
-                            // a line can hold a sliver of a marker of the
-                            // one above.
-                            final places = Path();
-                            for (final v in verses) {
-                              final m = v.marker;
-                              if (m == null) continue;
-                              final r = Rect.fromCircle(
-                                center: m,
-                                radius: markerR * 1.8,
-                              );
-                              for (final line in inkLines.linesOfMarker(m)) {
-                                places.addRect(
-                                  Rect.fromPoints(
-                                    layout.toScreen(r.topLeft, line: line),
-                                    layout.toScreen(r.bottomRight, line: line),
+                            if (separateMarkers) {
+                              canvas.restore();
+                            } else {
+                              // The markers only at their places: the band of
+                              // a line can hold a sliver of a marker of the
+                              // one above.
+                              final places = Path();
+                              final markerRects = [
+                                for (final v in verses)
+                                  if (v.marker case final m?)
+                                    Rect.fromCircle(
+                                      center: m,
+                                      radius: markerR * 1.8,
+                                    ),
+                              ];
+                              for (final r in markerRects) {
+                                for (final line in inkLines.linesOfMarker(
+                                  r.center,
+                                )) {
+                                  places.addRect(
+                                    Rect.fromPoints(
+                                      layout.toScreen(r.topLeft, line: line),
+                                      layout.toScreen(
+                                        r.bottomRight,
+                                        line: line,
+                                      ),
+                                    ),
+                                  );
+                                }
+                              }
+                              // A verse number drawn with the text, not with
+                              // its marker (Qalun, page 141), stays whole.
+                              var edges = places;
+                              for (final p
+                                  in pageInk?.parts ?? const <InkPart>[]) {
+                                if (p.unit != InkPart.fixed ||
+                                    p.contour == null ||
+                                    p.bounds.isEmpty) {
+                                  continue;
+                                }
+                                final b = p.bounds;
+                                final on = Rect.fromPoints(
+                                  layout.toScreen(b.topLeft, line: p.line),
+                                  layout.toScreen(b.bottomRight, line: p.line),
+                                );
+                                if (!places.contains(on.center)) continue;
+                                edges = Path.combine(
+                                  PathOperation.difference,
+                                  edges,
+                                  p.contour!.toPath().transform(
+                                    (Matrix4.translationValues(
+                                            on.left,
+                                            on.top,
+                                            0,
+                                          )
+                                          ..scaleByDouble(
+                                            on.width / b.width,
+                                            on.height / b.height,
+                                            1,
+                                            1,
+                                          )
+                                          ..translateByDouble(
+                                            -b.left,
+                                            -b.top,
+                                            0,
+                                            1,
+                                          ))
+                                        .storage,
                                   ),
                                 );
                               }
-                            }
-                            // A verse number drawn with the text, not with
-                            // its marker (Qalun, page 141), stays whole.
-                            var edges = places;
-                            for (final p
-                                in pageInk?.parts ?? const <InkPart>[]) {
-                              if (p.unit != InkPart.fixed ||
-                                  p.contour == null ||
-                                  p.bounds.isEmpty) {
-                                continue;
-                              }
-                              final b = p.bounds;
-                              final on = Rect.fromPoints(
-                                layout.toScreen(b.topLeft, line: p.line),
-                                layout.toScreen(b.bottomRight, line: p.line),
-                              );
-                              if (!places.contains(on.center)) continue;
-                              edges = Path.combine(
-                                PathOperation.difference,
-                                edges,
-                                p.contour!.toPath().transform(
-                                  (Matrix4.translationValues(on.left, on.top, 0)
-                                        ..scaleByDouble(
-                                          on.width / b.width,
-                                          on.height / b.height,
-                                          1,
-                                          1,
-                                        )
-                                        ..translateByDouble(
-                                          -b.left,
-                                          -b.top,
-                                          0,
-                                          1,
-                                        ))
-                                      .storage,
-                                ),
-                              );
-                            }
-                            void drawMarkers(Paint paint, Path places) {
-                              canvas
-                                ..save()
-                                ..clipPath(places);
-                              if (markerArt != null) {
-                                canvas.drawImageRect(
-                                  markerArt,
-                                  _imageRect(markerArt),
-                                  Offset.zero & layout.size,
-                                  paint,
-                                );
-                              } else if (markerPicture != null) {
-                                canvas.saveLayer(null, paint);
-                                layout.paintBands(
-                                  canvas,
-                                  emphasis: x.emphasisLines,
-                                  (c, bold, line) => _paintMarkers(
-                                    c,
-                                    picture: markerPicture.picture,
-                                    viewBox: viewBox,
-                                    ink: ink,
-                                  ),
-                                );
+                              void drawMarkers(Paint paint, Path places) {
+                                canvas
+                                  ..save()
+                                  ..clipPath(places);
+                                if (markerArt != null) {
+                                  canvas.drawImageRect(
+                                    markerArt,
+                                    _imageRect(markerArt),
+                                    Offset.zero & layout.size,
+                                    paint,
+                                  );
+                                } else if (markerPicture != null) {
+                                  canvas.saveLayer(null, paint);
+                                  layout.paintBands(
+                                    canvas,
+                                    emphasis: x.emphasisLines,
+                                    (c, bold, line) => _paintMarkers(
+                                      c,
+                                      picture: markerPicture.picture,
+                                      viewBox: viewBox,
+                                      ink: ink,
+                                    ),
+                                  );
+                                  canvas.restore();
+                                }
                                 canvas.restore();
                               }
-                              canvas.restore();
-                            }
 
-                            // What is left of them goes, to their faintest
-                            // edge, so they are drawn once, as they were.
-                            drawMarkers(
-                              Paint()
-                                ..blendMode = BlendMode.dstOut
-                                ..colorFilter = const ColorFilter.matrix([
-                                  ...[1, 0, 0, 0, 0],
-                                  ...[0, 1, 0, 0, 0],
-                                  ...[0, 0, 1, 0, 0],
-                                  ...[0, 0, 0, 40, 0],
-                                ]),
-                              edges,
-                            );
-                            canvas.restore();
-                            // The printed markers again, on their own.
-                            drawEach(markerItems);
-                            drawMarkers(Paint(), places);
+                              // What is left of them goes, to their faintest
+                              // edge, so they are drawn once, as they were.
+                              drawMarkers(
+                                Paint()
+                                  ..blendMode = BlendMode.dstOut
+                                  ..colorFilter = const ColorFilter.matrix([
+                                    ...[1, 0, 0, 0, 0],
+                                    ...[0, 1, 0, 0, 0],
+                                    ...[0, 0, 1, 0, 0],
+                                    ...[0, 0, 0, 40, 0],
+                                  ]),
+                                edges,
+                              );
+                              canvas.restore();
+                              // The printed markers again, on their own.
+                              drawEach(markerItems);
+                              drawMarkers(Paint(), places);
+                            }
                           }
                           drawEach(overItems);
                           x.wordOverlay?.call(canvas, toScreen);

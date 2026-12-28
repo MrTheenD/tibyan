@@ -37,6 +37,7 @@ void main() {
     Future<PrintedPage> Function(int page)? page,
     bool Function()? cancelled,
     ValueChanged<int>? onPage,
+    bool realPage = false,
   }) async {
     final c = await pages.container(tester, MushafEdition.madina1441);
     late WidgetRef ref;
@@ -63,14 +64,15 @@ void main() {
         l: lookupAppLocalizations(const Locale('ar')),
         cancelled: cancelled,
         onPage: onPage,
-        make:
-            page ??
-            (n) async => (
-              original: _mark('$n whole'),
-              hidden: options.content == PrintContent.asIs
-                  ? null
-                  : _mark('$n hidden'),
-            ),
+        make: realPage
+            ? null
+            : page ??
+                  (n) async => (
+                    original: _mark('$n whole'),
+                    hidden: options.content == PrintContent.asIs
+                        ? null
+                        : _mark('$n hidden'),
+                  ),
       ),
     );
     // Null when it threw: the binding has the error.
@@ -108,6 +110,30 @@ void main() {
       for (final n in [7, 8, 9]) ...['$n hidden', '$n whole'],
     ]);
     expect(readPdf(file).first.width, 419.53);
+  });
+
+  testWidgets('hidden print keeps the artwork without writing lines', (
+    tester,
+  ) async {
+    Future<String> artwork(PrintContent content) async {
+      final (done, file) = await make(
+        tester,
+        PrintOptions(content: content, original: false),
+        of: const [7],
+        realPage: true,
+      );
+      expect(done, isTrue);
+      return readPdf(file).single.drawings['P0']!;
+    }
+
+    final hidden = await artwork(PrintContent.hidden);
+    final lined = await artwork(PrintContent.lines);
+    final original = await artwork(PrintContent.asIs);
+    expect(lined, contains('0.55 G'));
+    expect(lined, endsWith(hidden));
+    expect(hidden, isNot(contains('0.55 G')));
+    expect(hidden.length, greaterThan(100));
+    expect(hidden.length, lessThan(original.length));
   });
 
   testWidgets('two to a sheet: the first on the right, the last sheet with '
