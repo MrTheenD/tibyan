@@ -5543,6 +5543,27 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get wn220RecitePrint => 'طباعة صفحة التسميع';
+
+  @override
+  String get wn220RecitePrintBody =>
+      'اطبع الصفحة المفتوحة مباشرةً من وضع التسميع، مع أسطر للكتابة أو من دونها حسب اختيارك.';
+
+  @override
+  String get wn220WritingLines => 'أسطر كتابة أوضح';
+
+  @override
+  String get wn220WritingLinesBody =>
+      'تحسّن انتظام الأسطر حول فواصل الآيات، وطباعة الحروف في الصفحات ذات النص الباهت.';
+
+  @override
+  String get wn220ReciterPortraits => 'صور القرّاء';
+
+  @override
+  String get wn220ReciterPortraitsBody =>
+      'تظهر صورتا الشيخ أحمد نعينع والشيخ محمود عبد الحكم في قوائم القرّاء.';
+
+  @override
   String get wn210RiwayaSusi => 'السوسي عن أبي عمرو';
 
   @override

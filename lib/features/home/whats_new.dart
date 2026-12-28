@@ -69,6 +69,26 @@ List<WhatsNewGroup> whatsNewGroups(
 }) => [
   for (final group in <WhatsNewGroup>[
     (
+      version: '2.2.0',
+      items: [
+        WhatsNewItem(
+          icon: Icons.print_outlined,
+          title: l.wn220RecitePrint,
+          body: l.wn220RecitePrintBody,
+        ),
+        WhatsNewItem(
+          icon: Icons.edit_outlined,
+          title: l.wn220WritingLines,
+          body: l.wn220WritingLinesBody,
+        ),
+        WhatsNewItem(
+          icon: Icons.person_outline,
+          title: l.wn220ReciterPortraits,
+          body: l.wn220ReciterPortraitsBody,
+        ),
+      ],
+    ),
+    (
       version: '2.1.0',
       items: [
         // The new riwayat: driven by [whatsNewRiwayat].
