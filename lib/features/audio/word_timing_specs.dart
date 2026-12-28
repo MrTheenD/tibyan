@@ -75,6 +75,11 @@ const wordTimingSpecs = <int, WordTimingSpec>{
     sha256: '74be36f2d36b27db772f41ba956c4dcb558fa461cc0a2be318bf6558b55a8f7b',
     bytes: 506183,
   ),
+  102: WordTimingSpec(
+    file: 'words-102-1c162785cbf1.json.gz',
+    sha256: '1c162785cbf10772f01886ecb40788b9dbd52b423b59bbd67c4c66bc0ae6939b',
+    bytes: 494665,
+  ),
   121: WordTimingSpec(
     file: 'words-121-c78d4b5d7f6d.json.gz',
     sha256: 'c78d4b5d7f6de9d4fc53fd91c8582107ece3f07e6e5225f947490fb3d674ecf3',
