@@ -8862,6 +8862,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get printContent => 'المحتوى';
 
   @override
+  String get printHidden => 'إخفاء بلا أسطر';
+
+  @override
   String get printAsIs => 'كما في المصحف';
 
   @override

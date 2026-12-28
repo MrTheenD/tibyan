@@ -10,6 +10,8 @@ import 'package:tibyan/core/theme/app_theme.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
 import 'package:tibyan/features/mushaf/presentation/about_mushaf_screen.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
+import 'package:tibyan/features/print/print_page.dart';
+import 'package:tibyan/features/print/print_screen.dart';
 import 'package:tibyan/features/tasmee/data/model_auto_updater.dart';
 import 'package:tibyan/features/tasmee/data/model_update_checker.dart';
 import 'package:tibyan/features/tasmee/data/tasmee_backend.dart';
@@ -472,6 +474,21 @@ void main() {
       expect(find.text('إيقاف مؤقت'), findsOneWidget);
       final panel2 = tester.getRect(find.byKey(const ValueKey('tasmee-panel')));
       expect(panel2.top, greaterThanOrEqualTo(page.bottom - 0.5));
+    });
+
+    testWidgets('prints the displayed page when the microphone is idle', (
+      tester,
+    ) async {
+      await pumpSession(tester, prefs: {...seen, 'recite.lines': true});
+      final print = find.byTooltip('خيارات الطباعة');
+      expect(print, findsOneWidget);
+      await tester.tap(print);
+      await settle(tester);
+      final screen = tester.widget<PrintScreen>(find.byType(PrintScreen));
+      expect(screen.page, 604);
+      expect(screen.scope.number, 604);
+      expect(screen.content, PrintContent.lines);
+      expect(screen.start, isFalse);
     });
 
     testWidgets('words shown as recited; pause, resume, end, summary', (

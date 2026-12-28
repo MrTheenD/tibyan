@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart' show Icons, Switch;
+import 'package:flutter/material.dart' show Icons, SnackBar, Switch;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +20,9 @@ import 'package:tibyan/features/home/whats_new.dart';
 import 'package:tibyan/features/mushaf/data/writing_lines.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
+import 'package:tibyan/features/print/print_page.dart';
+import 'package:tibyan/features/print/print_scope.dart';
+import 'package:tibyan/features/print/print_screen.dart';
 
 import '../testing/bundled_pages.dart';
 
@@ -101,38 +104,74 @@ void main() {
     }
   }
 
-  testWidgets('recitation mode asks for lines, and keeps the answer', (
-    tester,
-  ) async {
-    final container = await start(tester);
-    await settle(tester, find.byType(MushafPage));
-    HiddenPlace place() => tester
-        .widget<MushafPage>(
-          find.byWidgetPredicate((w) => w is MushafPage && w.page == 604),
-        )
-        .interaction
-        .hiddenPlace;
-    final button = find.byIcon(Icons.visibility_off_outlined).first;
-    if (button.evaluate().isEmpty) {
-      await tester.tapAt(const Offset(300, 60));
-      await settle(tester, button);
-    }
-    await tester.tap(button);
-    await settle(tester, find.byType(Switch));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byType(Switch), findsOneWidget);
-    expect(place(), HiddenPlace.blank);
-    await tester.tap(find.byType(Switch));
-    await settle(tester);
-    expect(place(), HiddenPlace.lines);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
-    expect(
-      container.read(sharedPreferencesProvider).getBool('recite.lines'),
-      isTrue,
+  for (final toggle in [false, true]) {
+    testWidgets(
+      'recitation page print follows the writing lines switch: $toggle',
+      (tester) async {
+        final container = await start(tester);
+        await settle(tester, find.byType(MushafPage));
+        HiddenPlace place() => tester
+            .widget<MushafPage>(
+              find.byWidgetPredicate((w) => w is MushafPage && w.page == 604),
+            )
+            .interaction
+            .hiddenPlace;
+        final button = find.byIcon(Icons.visibility_off_outlined).first;
+        if (button.evaluate().isEmpty) {
+          await tester.tapAt(const Offset(300, 60));
+          await settle(tester, button);
+        }
+        await tester.tap(button);
+        await settle(tester, find.byType(Switch));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.byType(Switch), findsOneWidget);
+        expect(place(), HiddenPlace.blank);
+        if (toggle) {
+          await tester.tap(find.byType(Switch));
+          await tester.pump();
+          expect(place(), HiddenPlace.lines);
+          expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+          expect(
+            container.read(sharedPreferencesProvider).getBool('recite.lines'),
+            isTrue,
+          );
+        }
+        await tester.binding.setSurfaceSize(Size(toggle ? 360 : 412, 900));
+        await tester.pump(const Duration(milliseconds: 250));
+        final toast = find.byType(SnackBar);
+        final print = find.descendant(
+          of: toast,
+          matching: find.byIcon(Icons.print_outlined),
+        );
+        final close = find.descendant(
+          of: toast,
+          matching: find.byIcon(Icons.close),
+        );
+        final title = find.descendant(
+          of: toast,
+          matching: find.text('أسطر للكتابة'),
+        );
+        final center = tester.getCenter(print).dy;
+        for (final widget in [find.byType(Switch), close, title]) {
+          expect(tester.getCenter(widget).dy, closeTo(center, 1));
+        }
+        expect(tester.takeException(), isNull);
+        await tester.tap(print);
+        await settle(tester, find.byType(PrintScreen));
+        final screen = tester.widget<PrintScreen>(find.byType(PrintScreen));
+        expect(screen.page, 604);
+        expect(screen.scope.kind, PrintScopeKind.page);
+        expect(screen.scope.number, 604);
+        expect(
+          screen.content,
+          toggle ? PrintContent.lines : PrintContent.hidden,
+        );
+        expect(screen.start, isFalse);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 10));
+        // What the app still asks of the database is answered before it closes.
+        await settle(tester);
+      },
     );
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 10));
-    // What the app still asks of the database is answered before it closes.
-    await settle(tester);
-  });
+  }
 }

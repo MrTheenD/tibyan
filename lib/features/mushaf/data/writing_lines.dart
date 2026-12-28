@@ -46,6 +46,7 @@ List<WritingLine> writingLines({
   required double pitch,
   required Iterable<Rect> markers,
   Iterable<Rect> cues = const [],
+  bool regularGrid = false,
   PageInk? ink,
 }) {
   final boxes = [
@@ -106,8 +107,9 @@ List<WritingLine> writingLines({
     for (final MapEntry(key: (unit, row), value: r) in letters.entries)
       (unit: unit, row: row, at: r, hidden: hidden(unit)),
     for (final (i, u) in units.indexed)
-      if (!inked.contains(i))
-        for (final r in u.rects)
+      for (final r in u.rects)
+        if (!inked.contains(i) ||
+            (regularGrid && u.word > 0 && !letters.containsKey((i, rowOf(r)))))
           (unit: i, row: rowOf(r), at: r, hidden: hidden(i)),
   ];
 
@@ -198,7 +200,13 @@ List<WritingLine> writingLines({
     return (own - beside[1]).abs() > apart * 0.1 ? beside[1] : own;
   }
 
+  // On the regular SVG grid, an unusually high marker must not pull its
+  // row (and the rows interpolated around it) away from the writing grid.
+  final gridOffsets = regularGrid && !lines.whole
+      ? ([for (final row in known) mean(row)]..sort())
+      : const <double>[];
   double offset(int row) {
+    if (gridOffsets.isNotEmpty) return gridOffsets[gridOffsets.length ~/ 2];
     if (known.isEmpty) return apart * _markerDrop;
     final above = known.lastWhere((r) => r <= row, orElse: () => known.first);
     final below = known.firstWhere((r) => r >= row, orElse: () => known.last);

@@ -13,11 +13,13 @@ import '../../../core/theme/interface_style.dart';
 import '../../../core/ui/look_kit.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../hifz/data/hifz_repository.dart';
+import '../../hifz/data/memorize_prefs.dart';
 import '../../hifz/data/recitation_service.dart';
 import '../../hifz/presentation/mastery_line.dart';
 import '../../khatma/khatma_providers.dart' show quranIndexProvider;
 import '../../hifz/presentation/hifz_screen.dart' show openHifzTest;
 import '../../mushaf/mushaf_providers.dart';
+import '../../print/print_screen.dart';
 import '../data/model_auto_updater.dart';
 import '../data/tasmee_backend.dart';
 import '../data/tasmee_settings.dart';
@@ -389,6 +391,17 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
         progress: s.progress,
         onClose: () => context.pop(),
         onHelp: () => _showNotice(firstTime: false),
+        showPrint: edition == MushafEdition.madina1441,
+        onPrint:
+            s.phase == TasmeePhase.listening || s.phase == TasmeePhase.finishing
+            ? null
+            : () => unawaited(
+                showRecitePagePrint(
+                  context,
+                  page: page,
+                  lines: ref.read(memorizePrefsProvider).reciteLines,
+                ),
+              ),
       ),
     );
     return PopScope(
@@ -450,6 +463,8 @@ class _TopBar extends StatelessWidget {
     required this.progress,
     required this.onClose,
     required this.onHelp,
+    required this.showPrint,
+    required this.onPrint,
   });
 
   final String title;
@@ -457,6 +472,8 @@ class _TopBar extends StatelessWidget {
   final double progress;
   final VoidCallback onClose;
   final VoidCallback onHelp;
+  final bool showPrint;
+  final VoidCallback? onPrint;
 
   @override
   Widget build(BuildContext context) {
@@ -509,6 +526,12 @@ class _TopBar extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (showPrint)
+                    IconButton(
+                      onPressed: onPrint,
+                      icon: const Icon(Icons.print_outlined),
+                      tooltip: l.printOptions,
+                    ),
                   IconButton(
                     onPressed: onHelp,
                     icon: Icon(Icons.help_outline, color: t.ink),

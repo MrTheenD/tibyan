@@ -56,6 +56,18 @@ Future<void> showPrintScreen(
   );
 }
 
+/// Opens the current recitation page with the reader's writing-line choice.
+Future<void> showRecitePagePrint(
+  BuildContext context, {
+  required int page,
+  required bool lines,
+}) => showPrintScreen(
+  context,
+  page: page,
+  scope: PrintScope(PrintScopeKind.page, page),
+  content: lines ? PrintContent.lines : PrintContent.hidden,
+);
+
 /// The paper and look last chosen, kept between sessions.
 class PrintPrefs extends Notifier<PrintOptions> {
   static const _kPaper = 'print.paper', _kFrame = 'print.frame';

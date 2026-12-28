@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/settings/settings_controller.dart';
 import '../hifz/domain/memorize_session.dart' show MemoWord;
+import '../mushaf/data/ink_cue.dart' show holesOf;
 import '../mushaf/data/pack_ink_fixes.dart';
 import '../mushaf/data/page_ink.dart';
 import '../mushaf/data/svg_contours.dart';
@@ -31,6 +32,9 @@ enum PrintContent {
 
   /// Every word very faint, to write over.
   faint,
+
+  /// Hidden words with no writing lines. The page and its markers stay.
+  hidden,
 }
 
 /// A page's artwork as a PDF drawing in edition units, y downwards.
@@ -104,14 +108,17 @@ Future<PrintedPage> printedPage(
       ),
       centres: lines.centres,
       pitch: geometry.pitch,
-      markers: [
-        for (final p in geometry.polygons)
-          if (p.markerX != null)
-            Rect.fromCircle(
-              center: Offset(p.markerX!, p.markerY!),
-              radius: opening ? 6.6 : 8.4,
-            ),
-      ],
+      regularGrid: edition.fromServer,
+      markers: edition.fromServer
+          ? svgMarkerBoxes(svg)
+          : [
+              for (final p in geometry.polygons)
+                if (p.markerX != null)
+                  Rect.fromCircle(
+                    center: Offset(p.markerX!, p.markerY!),
+                    radius: opening ? 6.6 : 8.4,
+                  ),
+            ],
       content: content,
       original: original,
       tajweed: tajweed,
@@ -175,8 +182,9 @@ String _writingOperators(
   List<double> centres,
   double pitch,
   List<Rect> markers,
-  PageInk ink,
-) {
+  PageInk ink, {
+  bool regularGrid = false,
+}) {
   final out = StringBuffer('$_lineGrey G ${pdfNumber(pitch * _lineWidth)} w\n');
   for (final (row: _, :from, :to) in writingLines(
     units: units,
@@ -186,6 +194,7 @@ String _writingOperators(
     pitch: pitch,
     markers: markers,
     ink: ink,
+    regularGrid: regularGrid,
   )) {
     out.write(
       '${pdfNumber(from.dx)} ${pdfNumber(from.dy)} m '
@@ -198,6 +207,7 @@ String _writingOperators(
 class _SvgJob {
   _SvgJob({
     required this.name,
+    required this.regularGrid,
     required this.svg,
     required this.box,
     required this.units,
@@ -213,6 +223,7 @@ class _SvgJob {
   });
 
   final String name;
+  final bool regularGrid;
   final String svg;
   final Rect box;
   final List<InkUnit> units;
@@ -264,15 +275,61 @@ class _SvgJob {
     // Whose each outline is; a page's outlines are numbered in order, as
     // the ink's pieces are.
     final ink = svgInk(svg, units, lines, page: name, pack: pack);
-    bool fixed(int i) => ink.parts[i].unit < 0;
+    final contourIndices = [
+      for (final entry in text.entries)
+        if (entry.value.points.isNotEmpty) entry.key,
+    ];
+    final partForContour = {
+      for (final (part, contour) in contourIndices.indexed) contour: part,
+    };
+    final fixedParts = [for (final part in ink.parts) part.unit < 0];
+    if (regularGrid) {
+      for (final (:first, :count, evenOdd: _) in pageContourPaths(svg)) {
+        if (count < 2) continue;
+        final indices = [
+          for (var i = first; i < first + count; i++)
+            if (partForContour[i] case final part?) part,
+        ];
+        if (indices.length < 2 ||
+            indices.every((i) => fixedParts[i] == fixedParts[indices.first])) {
+          continue;
+        }
+        final holes = holesOf(indices, ink.parts, lines);
+        for (final MapEntry(key: hole, value: parent) in holes.entries) {
+          // Paint both outlines in the same pass so the hole stays empty.
+          var outer = parent;
+          var next = holes[outer];
+          while (next != null &&
+              ink.parts[next].bounds.longestSide >
+                  ink.parts[outer].bounds.longestSide) {
+            outer = next;
+            next = holes[outer];
+          }
+          fixedParts[hole] = fixedParts[outer];
+        }
+      }
+    }
+    bool fixed(int i) {
+      final part = partForContour[i];
+      return part != null && fixedParts[part];
+    }
+
     final hidden = StringBuffer();
     if (content == PrintContent.faint) {
       hidden
         ..write('$_faintGrey g\n')
         ..write(_paths(svg, (i) => !fixed(i), text: text));
-    } else {
+    } else if (content == PrintContent.lines) {
       hidden.write(
-        _writingOperators(units, lines, centres, pitch, markers, ink),
+        _writingOperators(
+          units,
+          lines,
+          centres,
+          pitch,
+          markers,
+          ink,
+          regularGrid: regularGrid,
+        ),
       );
     }
     hidden
@@ -467,9 +524,9 @@ class _ImageJob {
       original: original ? whole : null,
       hidden: art(
         paper,
-        lines: faint
-            ? ''
-            : _writingOperators(units, lines, centres, pitch, markers, ink),
+        lines: content == PrintContent.lines
+            ? _writingOperators(units, lines, centres, pitch, markers, ink)
+            : '',
         // Sixteen greys are too few for the edges of faint letters.
         fine: faint,
       ),
