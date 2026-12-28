@@ -8787,7 +8787,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncWhat.
   ///
   /// In ar, this message translates to:
-  /// **'يُزامَن: الفواصل والعلامات، والختمات وتقدمها، والمسبحة، وسجل الحفظ، وإعدادات المظهر وقلب الصفحات والقارئ. لا تُزامَن التنزيلات ولا إعدادات الجهاز.'**
+  /// **'يُزامَن: الفواصل والعلامات، والختمات وتقدمها، والمسبحة، وسجل الحفظ، والمواقيت والأذان والقبلة، والأذكار وتقدمها، والاقتراحات، وسجل البحث، وإعدادات المظهر والقراءة والتلاوة والتفسير والرئيسية، وأسماء ما نزّلته على أجهزتك. لا تُزامَن ملفات التنزيل نفسها ولا إعدادات الجهاز الخاصة (اللغة والنافذة وتقارير الأعطال).'**
   String get syncWhat;
 
   /// No description provided for @syncPrivacy.
@@ -8939,6 +8939,30 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تم التبديل إلى {name} ومزامنة بياناتك معه.'**
   String syncSwitched(String name);
+
+  /// No description provided for @downloadsFromDevicesTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'منزَّل على أجهزتك الأخرى'**
+  String get downloadsFromDevicesTitle;
+
+  /// No description provided for @downloadsFromDevicesHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'عناصر نزّلتها على جهاز آخر بـ «المزامنة». نزّلها هنا لتعمل بلا إنترنت.'**
+  String get downloadsFromDevicesHint;
+
+  /// No description provided for @downloadsFromDevicesDownload.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنزيل'**
+  String get downloadsFromDevicesDownload;
+
+  /// No description provided for @downloadsFromDevicesNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'عندك عناصر منزّلة على أجهزتك الأخرى؛ تجدها في مركز التنزيلات لتنزيلها هنا.'**
+  String get downloadsFromDevicesNotice;
 
   /// No description provided for @shareVerseVideo.
   ///

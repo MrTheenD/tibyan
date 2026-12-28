@@ -16,6 +16,7 @@ import '../mushaf/mushaf_providers.dart';
 import '../mushaf/presentation/mushaf_screen.dart';
 import '../mushaf/presentation/widgets/illuminated_frame.dart';
 import '../../core/downloads/background_downloads.dart';
+import '../../core/downloads/download_registry.dart';
 import 'background_recitations.dart';
 import 'player_bar.dart';
 import 'recitation.dart';
@@ -312,6 +313,12 @@ class _AudioDownloadsScreenState extends ConsumerState<AudioDownloadsScreen> {
             return;
           }
           if (mounted) setState(() => files.delete(reciter.id, n));
+          await ref
+              .read(downloadRegistryProvider)
+              .remove(
+                DownloadKind.recitation,
+                BackgroundRecitations.taskIdFor(reciter.id, n),
+              );
         },
       );
     }

@@ -1940,7 +1940,11 @@ class KhatmaRow extends DataClass implements Insertable<KhatmaRow> {
   /// yet), `finishEarly` or `lighter`.
   final String? aheadChoice;
 
-  /// Notification kinds on for this khatma, comma separated.
+  /// Marks on this khatma, comma separated. Named in v5 for notification
+  /// kinds, which were never written; it holds [ownMushafMark] now. Every
+  /// version since v5 keeps, syncs and backs up this column without reading
+  /// it, so a device on an older version does not lose the mark, and no
+  /// stored khatma had to be changed for it.
   final String reminderKinds;
 
   /// A catch-up the reader chose (JSON), or null.
@@ -15532,6 +15536,403 @@ class FeatureUsagesCompanion extends UpdateCompanion<FeatureUsageRow> {
   }
 }
 
+class $DownloadItemsTable extends DownloadItems
+    with TableInfo<$DownloadItemsTable, DownloadItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DownloadItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  @override
+  late final GeneratedColumn<String> itemId = GeneratedColumn<String>(
+    'item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: DateTime.now,
+  );
+  static const VerificationMeta _deviceMeta = const VerificationMeta('device');
+  @override
+  late final GeneratedColumn<String> device = GeneratedColumn<String>(
+    'device',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    itemId,
+    title,
+    updatedAt,
+    device,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'download_item';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DownloadItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('item_id')) {
+      context.handle(
+        _itemIdMeta,
+        itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('device')) {
+      context.handle(
+        _deviceMeta,
+        device.isAcceptableOrUnknown(data['device']!, _deviceMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {kind, itemId, device},
+  ];
+  @override
+  DownloadItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DownloadItemRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      itemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}item_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      device: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device'],
+      )!,
+    );
+  }
+
+  @override
+  $DownloadItemsTable createAlias(String alias) {
+    return $DownloadItemsTable(attachedDatabase, alias);
+  }
+}
+
+class DownloadItemRow extends DataClass implements Insertable<DownloadItemRow> {
+  final int id;
+
+  /// `pack`, `book`, `tafsir`, `recitation`, `adhan` or `model`.
+  final String kind;
+
+  /// The item's own id (a pack id, `rec-<reciter>-<surah>`, a muezzin's
+  /// slug, a model id).
+  final String itemId;
+
+  /// The item's name as its device showed it, for the offer on another
+  /// device.
+  final String title;
+  final DateTime updatedAt;
+  final String device;
+  const DownloadItemRow({
+    required this.id,
+    required this.kind,
+    required this.itemId,
+    required this.title,
+    required this.updatedAt,
+    required this.device,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['kind'] = Variable<String>(kind);
+    map['item_id'] = Variable<String>(itemId);
+    map['title'] = Variable<String>(title);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['device'] = Variable<String>(device);
+    return map;
+  }
+
+  DownloadItemsCompanion toCompanion(bool nullToAbsent) {
+    return DownloadItemsCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      itemId: Value(itemId),
+      title: Value(title),
+      updatedAt: Value(updatedAt),
+      device: Value(device),
+    );
+  }
+
+  factory DownloadItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DownloadItemRow(
+      id: serializer.fromJson<int>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      itemId: serializer.fromJson<String>(json['itemId']),
+      title: serializer.fromJson<String>(json['title']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      device: serializer.fromJson<String>(json['device']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kind': serializer.toJson<String>(kind),
+      'itemId': serializer.toJson<String>(itemId),
+      'title': serializer.toJson<String>(title),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'device': serializer.toJson<String>(device),
+    };
+  }
+
+  DownloadItemRow copyWith({
+    int? id,
+    String? kind,
+    String? itemId,
+    String? title,
+    DateTime? updatedAt,
+    String? device,
+  }) => DownloadItemRow(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    itemId: itemId ?? this.itemId,
+    title: title ?? this.title,
+    updatedAt: updatedAt ?? this.updatedAt,
+    device: device ?? this.device,
+  );
+  DownloadItemRow copyWithCompanion(DownloadItemsCompanion data) {
+    return DownloadItemRow(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      title: data.title.present ? data.title.value : this.title,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      device: data.device.present ? data.device.value : this.device,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadItemRow(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('itemId: $itemId, ')
+          ..write('title: $title, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('device: $device')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, kind, itemId, title, updatedAt, device);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DownloadItemRow &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.itemId == this.itemId &&
+          other.title == this.title &&
+          other.updatedAt == this.updatedAt &&
+          other.device == this.device);
+}
+
+class DownloadItemsCompanion extends UpdateCompanion<DownloadItemRow> {
+  final Value<int> id;
+  final Value<String> kind;
+  final Value<String> itemId;
+  final Value<String> title;
+  final Value<DateTime> updatedAt;
+  final Value<String> device;
+  const DownloadItemsCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.itemId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.device = const Value.absent(),
+  });
+  DownloadItemsCompanion.insert({
+    this.id = const Value.absent(),
+    required String kind,
+    required String itemId,
+    this.title = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.device = const Value.absent(),
+  }) : kind = Value(kind),
+       itemId = Value(itemId);
+  static Insertable<DownloadItemRow> custom({
+    Expression<int>? id,
+    Expression<String>? kind,
+    Expression<String>? itemId,
+    Expression<String>? title,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? device,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (itemId != null) 'item_id': itemId,
+      if (title != null) 'title': title,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (device != null) 'device': device,
+    });
+  }
+
+  DownloadItemsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? kind,
+    Value<String>? itemId,
+    Value<String>? title,
+    Value<DateTime>? updatedAt,
+    Value<String>? device,
+  }) {
+    return DownloadItemsCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      itemId: itemId ?? this.itemId,
+      title: title ?? this.title,
+      updatedAt: updatedAt ?? this.updatedAt,
+      device: device ?? this.device,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (itemId.present) {
+      map['item_id'] = Variable<String>(itemId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (device.present) {
+      map['device'] = Variable<String>(device.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DownloadItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('itemId: $itemId, ')
+          ..write('title: $title, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('device: $device')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$UserDatabase extends GeneratedDatabase {
   _$UserDatabase(QueryExecutor e) : super(e);
   $UserDatabaseManager get managers => $UserDatabaseManager(this);
@@ -15577,6 +15978,7 @@ abstract class _$UserDatabase extends GeneratedDatabase {
     this,
   );
   late final $FeatureUsagesTable featureUsages = $FeatureUsagesTable(this);
+  late final $DownloadItemsTable downloadItems = $DownloadItemsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -15609,6 +16011,7 @@ abstract class _$UserDatabase extends GeneratedDatabase {
     qiblaSpots,
     suggestionStates,
     featureUsages,
+    downloadItems,
   ];
 }
 
@@ -23577,6 +23980,232 @@ typedef $$FeatureUsagesTableProcessedTableManager =
       FeatureUsageRow,
       PrefetchHooks Function()
     >;
+typedef $$DownloadItemsTableCreateCompanionBuilder =
+    DownloadItemsCompanion Function({
+      Value<int> id,
+      required String kind,
+      required String itemId,
+      Value<String> title,
+      Value<DateTime> updatedAt,
+      Value<String> device,
+    });
+typedef $$DownloadItemsTableUpdateCompanionBuilder =
+    DownloadItemsCompanion Function({
+      Value<int> id,
+      Value<String> kind,
+      Value<String> itemId,
+      Value<String> title,
+      Value<DateTime> updatedAt,
+      Value<String> device,
+    });
+
+class $$DownloadItemsTableFilterComposer
+    extends Composer<_$UserDatabase, $DownloadItemsTable> {
+  $$DownloadItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get itemId => $composableBuilder(
+    column: $table.itemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get device => $composableBuilder(
+    column: $table.device,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DownloadItemsTableOrderingComposer
+    extends Composer<_$UserDatabase, $DownloadItemsTable> {
+  $$DownloadItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get itemId => $composableBuilder(
+    column: $table.itemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get device => $composableBuilder(
+    column: $table.device,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DownloadItemsTableAnnotationComposer
+    extends Composer<_$UserDatabase, $DownloadItemsTable> {
+  $$DownloadItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get itemId =>
+      $composableBuilder(column: $table.itemId, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get device =>
+      $composableBuilder(column: $table.device, builder: (column) => column);
+}
+
+class $$DownloadItemsTableTableManager
+    extends
+        RootTableManager<
+          _$UserDatabase,
+          $DownloadItemsTable,
+          DownloadItemRow,
+          $$DownloadItemsTableFilterComposer,
+          $$DownloadItemsTableOrderingComposer,
+          $$DownloadItemsTableAnnotationComposer,
+          $$DownloadItemsTableCreateCompanionBuilder,
+          $$DownloadItemsTableUpdateCompanionBuilder,
+          (
+            DownloadItemRow,
+            BaseReferences<
+              _$UserDatabase,
+              $DownloadItemsTable,
+              DownloadItemRow
+            >,
+          ),
+          DownloadItemRow,
+          PrefetchHooks Function()
+        > {
+  $$DownloadItemsTableTableManager(_$UserDatabase db, $DownloadItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DownloadItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DownloadItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DownloadItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> itemId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> device = const Value.absent(),
+              }) => DownloadItemsCompanion(
+                id: id,
+                kind: kind,
+                itemId: itemId,
+                title: title,
+                updatedAt: updatedAt,
+                device: device,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String kind,
+                required String itemId,
+                Value<String> title = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> device = const Value.absent(),
+              }) => DownloadItemsCompanion.insert(
+                id: id,
+                kind: kind,
+                itemId: itemId,
+                title: title,
+                updatedAt: updatedAt,
+                device: device,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DownloadItemsTable, DownloadItemRow>(table),
+                  BaseReferences<
+                    _$UserDatabase,
+                    $DownloadItemsTable,
+                    DownloadItemRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DownloadItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$UserDatabase,
+      $DownloadItemsTable,
+      DownloadItemRow,
+      $$DownloadItemsTableFilterComposer,
+      $$DownloadItemsTableOrderingComposer,
+      $$DownloadItemsTableAnnotationComposer,
+      $$DownloadItemsTableCreateCompanionBuilder,
+      $$DownloadItemsTableUpdateCompanionBuilder,
+      (
+        DownloadItemRow,
+        BaseReferences<_$UserDatabase, $DownloadItemsTable, DownloadItemRow>,
+      ),
+      DownloadItemRow,
+      PrefetchHooks Function()
+    >;
 
 class $UserDatabaseManager {
   final _$UserDatabase _db;
@@ -23635,4 +24264,6 @@ class $UserDatabaseManager {
       $$SuggestionStatesTableTableManager(_db, _db.suggestionStates);
   $$FeatureUsagesTableTableManager get featureUsages =>
       $$FeatureUsagesTableTableManager(_db, _db.featureUsages);
+  $$DownloadItemsTableTableManager get downloadItems =>
+      $$DownloadItemsTableTableManager(_db, _db.downloadItems);
 }

@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/downloads/background_downloads.dart';
+import '../../../core/downloads/download_registry.dart';
 import '../../../core/net/server.dart';
 import 'model_downloader.dart';
 import 'model_manifest.dart';
@@ -26,6 +27,7 @@ class BackgroundModelDownload implements DownloadHandler {
   BackgroundModelDownload({
     required BackgroundDownloads downloads,
     required this.modelStore,
+    this.registry,
     Future<Directory> Function()? supportDir,
   }) : _downloads = downloads,
        _supportDir = supportDir ?? getApplicationSupportDirectory {
@@ -42,6 +44,9 @@ class BackgroundModelDownload implements DownloadHandler {
 
   final BackgroundDownloads _downloads;
   final Future<ModelStore> Function() modelStore;
+
+  /// «التحميلات» across devices: which models this one has.
+  final DownloadRegistry? registry;
   final Future<Directory> Function() _supportDir;
 
   /// Bumped when a model is installed, for screens to follow.
@@ -301,6 +306,7 @@ class BackgroundModelDownload implements DownloadHandler {
     final store = await modelStore();
     final installed =
         await store.installedFor(m) ?? await store.markInstalled(m);
+    await registry?.note(DownloadKind.model, m.id, title: displayName);
     for (final id in retiredRecitationModelIds) {
       if (id != m.id) await store.delete(id);
     }
@@ -318,5 +324,6 @@ final backgroundModelDownloadProvider = Provider<BackgroundModelDownload>(
   (ref) => BackgroundModelDownload(
     downloads: ref.watch(backgroundDownloadsProvider),
     modelStore: ModelStore.inAppSupport,
+    registry: ref.watch(downloadRegistryProvider),
   ),
 );

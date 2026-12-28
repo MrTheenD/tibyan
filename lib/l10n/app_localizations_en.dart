@@ -5190,7 +5190,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncWhat =>
-      'Synced: bookmarks and marks, khatmas and their progress, the misbaha, the hifz record, and look, page turn and reciter settings. Downloads and device settings are not synced.';
+      'Synced: bookmarks and marks, khatmas and their progress, the misbaha, the hifz record, prayer times, adhan and qibla, adhkar and their progress, suggestions, search history, and look, reading, recitation, tafsir and home settings, plus the names of what you downloaded on your devices. Download files themselves and device-specific settings (language, window, crash reports) are not synced.';
 
   @override
   String get syncPrivacy =>
@@ -5303,6 +5303,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String syncSwitched(String name) {
     return 'Switched to $name and synced your data with it.';
   }
+
+  @override
+  String get downloadsFromDevicesTitle => 'Downloaded on your other devices';
+
+  @override
+  String get downloadsFromDevicesHint =>
+      'Items you downloaded on another device with Sync. Download them here to use them without internet.';
+
+  @override
+  String get downloadsFromDevicesDownload => 'Download';
+
+  @override
+  String get downloadsFromDevicesNotice =>
+      'You have items downloaded on your other devices; find them in the Downloads Center to download them here.';
 
   @override
   String get shareVerseVideo => 'Share as video';

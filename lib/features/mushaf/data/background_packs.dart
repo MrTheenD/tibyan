@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:background_downloader/background_downloader.dart';
 
 import '../../../core/downloads/background_downloads.dart';
+import '../../../core/downloads/download_registry.dart';
 import '../../books/data/book_pack.dart';
 import '../../content_extras/english_tafsir.dart';
 import '../../content_extras/tafsir_library.dart' show tafsirLibraryPacks;
@@ -32,10 +33,25 @@ PagePackSpec? downloadablePackSpec(String id) {
 /// the reader leaves the app, with a notification while it runs and when
 /// it ends. The app checks and installs a finished pack when it next runs.
 class BackgroundPacks implements DownloadHandler {
-  BackgroundPacks({required this.root, required BackgroundDownloads downloads})
-    : _downloads = downloads,
-      _dl = downloads.dl {
+  BackgroundPacks({
+    required this.root,
+    required BackgroundDownloads downloads,
+    this.registry,
+  }) : _downloads = downloads,
+       _dl = downloads.dl {
     downloads.register(this);
+  }
+
+  /// «التحميلات» across devices: which packs this one has.
+  final DownloadRegistry? registry;
+
+  /// The kind of download [spec] is for the cross-device registry.
+  static DownloadKind kindOf(PagePackSpec spec) {
+    if (BookPackSpec.all.any((b) => b.pack.id == spec.id)) {
+      return DownloadKind.book;
+    }
+    if (spec.id.startsWith('pages-')) return DownloadKind.pack;
+    return DownloadKind.tafsir;
   }
 
   static const kGroup = 'packs';
@@ -151,6 +167,7 @@ class BackgroundPacks implements DownloadHandler {
   /// «available to download» and a new download starts from zero.
   Future<void> remove(PagePackSpec spec) async {
     _installer(spec).uninstall();
+    await registry?.remove(kindOf(spec), spec.id);
     // Cancelling also forgets the task's record (a finished one too).
     await _downloads.cancel([spec.id]);
     _progress.add((spec.id, const PackProgress(PackPhase.idle)));
@@ -263,6 +280,7 @@ class BackgroundPacks implements DownloadHandler {
         await installer.installFrom(file);
       }
       await _downloads.forget(spec.id);
+      await registry?.note(kindOf(spec), spec.id, title: task.displayName);
       _progress.add((spec.id, const PackProgress(PackPhase.installed)));
     } on DamagedDownload catch (e) {
       // A wrong copy on one of our hosts: the other's.

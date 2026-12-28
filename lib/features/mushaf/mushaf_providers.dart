@@ -13,6 +13,7 @@ import '../../core/settings/app_settings.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../core/db/user_database.dart';
 import '../../core/downloads/background_downloads.dart';
+import '../../core/downloads/download_registry.dart';
 import '../../l10n/app_localizations.dart';
 import '../audio/timing_updates.dart';
 import '../audio/word_timing_packs.dart';
@@ -390,6 +391,7 @@ final backgroundPacksProvider = Provider<BackgroundPacks>((ref) {
   final packs = BackgroundPacks(
     root: ref.watch(packsDirProvider),
     downloads: ref.watch(backgroundDownloadsProvider),
+    registry: ref.watch(downloadRegistryProvider),
   );
   // Whichever pack lands, and whatever screen is open: an update moves the
   // folder the pages are read from.

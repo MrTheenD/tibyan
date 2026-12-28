@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'download_tables.dart';
 import 'habit_tables.dart';
 import 'hifz_tables.dart';
 import 'prayer_log_tables.dart';
@@ -151,6 +152,7 @@ class ReadingPositions extends Table {
     QiblaSpots,
     SuggestionStates,
     FeatureUsages,
+    DownloadItems,
   ],
 )
 class UserDatabase extends _$UserDatabase {
@@ -159,7 +161,7 @@ class UserDatabase extends _$UserDatabase {
   UserDatabase.open() : super(driftDatabase(name: 'user'));
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -292,6 +294,19 @@ class UserDatabase extends _$UserDatabase {
         }
         if (!have.contains('feature_usage')) {
           await m.createTable(featureUsages);
+        }
+      }
+      if (from < 15) {
+        // «التحميلات»: what each device downloaded. New table only, created
+        // only if missing.
+        final have = {
+          for (final r in await customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'table'",
+          ).get())
+            r.read<String>('name'),
+        };
+        if (!have.contains('download_item')) {
+          await m.createTable(downloadItems);
         }
       }
     },

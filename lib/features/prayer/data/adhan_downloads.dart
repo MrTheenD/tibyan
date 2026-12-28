@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/downloads/background_downloads.dart';
+import '../../../core/downloads/download_registry.dart';
 import '../../../core/net/server.dart';
 import 'adhan_catalog.dart';
 import 'm4a_duration.dart';
@@ -56,6 +57,7 @@ class AdhanDownloads implements DownloadHandler {
     Future<List<int>> Function(Uri url)? fetchBytes,
     bool? apple,
     Set<String>? fajrSlugs,
+    this.registry,
   }) : _downloads = downloads,
        _fajrSlugs = fajrSlugs ?? fajrMuezzinSlugs,
        _supportDir = supportDir ?? getApplicationSupportDirectory,
@@ -65,6 +67,9 @@ class AdhanDownloads implements DownloadHandler {
     downloads.register(this);
     downloads.register(_QuietAdhan(this));
   }
+
+  /// «التحميلات» across devices: which muezzins this one has.
+  final DownloadRegistry? registry;
 
   static const kGroup = 'adhan-download';
 
@@ -556,6 +561,7 @@ class AdhanDownloads implements DownloadHandler {
     _ensureTimers.remove(slug)?.cancel();
     _ensureTries.remove(slug);
     await cancel(slug);
+    await registry?.remove(DownloadKind.adhan, slug);
     await refresh();
   }
 
@@ -621,6 +627,7 @@ class AdhanDownloads implements DownloadHandler {
         if (_isFajrFile(d.file)) {
           await File(_sealOf(target.path)).writeAsString(d.hash, flush: true);
         }
+        await registry?.note(DownloadKind.adhan, d.slug, title: d.slug);
       }
       await _downloads.forget(task.taskId);
       await refresh();
@@ -655,7 +662,10 @@ class _QuietAdhan implements DownloadHandler {
 
 /// The app's one [AdhanDownloads].
 final adhanDownloadsProvider = Provider<AdhanDownloads>((ref) {
-  final a = AdhanDownloads(downloads: ref.watch(backgroundDownloadsProvider));
+  final a = AdhanDownloads(
+    downloads: ref.watch(backgroundDownloadsProvider),
+    registry: ref.watch(downloadRegistryProvider),
+  );
   unawaited(a.refresh().catchError((_) {}));
   return a;
 });

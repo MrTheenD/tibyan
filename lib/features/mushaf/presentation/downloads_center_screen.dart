@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/db/content_database.dart';
 import '../../../core/downloads/background_downloads.dart';
+import '../../../core/downloads/download_registry.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/interface_style.dart';
@@ -32,6 +33,7 @@ import '../../tasmee/data/background_model_download.dart';
 import '../../tasmee/data/tasmee_backend.dart';
 import '../../tasmee/presentation/tasmee_settings_screen.dart'
     show tasmeeModelInfoProvider;
+import '../data/background_packs.dart';
 import '../data/page_pack.dart';
 import '../mushaf_providers.dart';
 import '../../../core/settings/settings_controller.dart';
@@ -261,6 +263,7 @@ class _HubState extends State<_Hub> {
                   children: [
                     _StorageCard(catalog: catalog),
                     const SizedBox(height: 12),
+                    const _OtherDevicesCard(),
                     _ActiveBanner(catalog: catalog),
                     if (q.isEmpty)
                       _Tiles(catalog: catalog)
@@ -292,6 +295,141 @@ class _HubState extends State<_Hub> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// What the reader's other devices downloaded, not on this one yet: one
+/// row an item with a download button. Nothing shows when there is none.
+class _OtherDevicesCard extends ConsumerStatefulWidget {
+  const _OtherDevicesCard();
+
+  @override
+  ConsumerState<_OtherDevicesCard> createState() => _OtherDevicesCardState();
+}
+
+class _OtherDevicesCardState extends ConsumerState<_OtherDevicesCard> {
+  List<RemoteDownload> _items = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final items = await ref.read(downloadRegistryProvider).remote();
+    if (mounted) setState(() => _items = items);
+  }
+
+  Future<void> _start(RemoteDownload item) async {
+    switch (item.kind) {
+      case DownloadKind.pack || DownloadKind.book || DownloadKind.tafsir:
+        final spec = downloadablePackSpec(item.itemId);
+        if (spec == null) return;
+        await ref
+            .read(backgroundPacksProvider)
+            .enqueue(spec, item.title.isEmpty ? spec.id : item.title);
+      case DownloadKind.recitation:
+        final parts = item.itemId.split('-');
+        final reciterId = parts.length >= 3 ? int.tryParse(parts[1]) : null;
+        final surah = parts.length >= 3 ? int.tryParse(parts[2]) : null;
+        final all = ref.read(allRecitersProvider).value ?? const <ReciterRow>[];
+        final r = all.where((r) => r.id == reciterId).firstOrNull;
+        if (r == null || surah == null) return;
+        await ref
+            .read(backgroundRecitationsProvider)
+            .enqueue(
+              r,
+              surah,
+              urls: ref.read(audioHostsProvider.notifier).urls(r, surah),
+              displayName: item.title.isEmpty ? '${r.id}:$surah' : item.title,
+            );
+      case DownloadKind.adhan:
+        await ref
+            .read(adhanDownloadsProvider)
+            .ensure(item.itemId, label: item.title);
+      case DownloadKind.model:
+        if (mounted) unawaited(context.push('/settings/tasmee'));
+    }
+    await _load();
+  }
+
+  static String _label(AppLocalizations l, RemoteDownload item) {
+    switch (item.kind) {
+      case DownloadKind.pack || DownloadKind.book || DownloadKind.tafsir:
+        final spec = downloadablePackSpec(item.itemId);
+        return item.title.isNotEmpty ? item.title : (spec?.id ?? item.itemId);
+      case DownloadKind.recitation:
+        return item.title.isNotEmpty ? item.title : item.itemId;
+      case DownloadKind.adhan:
+        final arabic = l.localeName == 'ar';
+        for (final m in muezzins) {
+          if (m.slug == item.itemId) return m.name(arabic);
+        }
+        return item.itemId;
+      case DownloadKind.model:
+        return item.title.isNotEmpty ? item.title : item.itemId;
+    }
+  }
+
+  static IconData _icon(DownloadKind kind) => switch (kind) {
+    DownloadKind.pack => Icons.menu_book_outlined,
+    DownloadKind.book => Icons.book_outlined,
+    DownloadKind.tafsir => Icons.auto_stories_outlined,
+    DownloadKind.recitation => Icons.headphones_outlined,
+    DownloadKind.adhan => Icons.mosque_outlined,
+    DownloadKind.model => Icons.mic_none_outlined,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    if (_items.isEmpty) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    final look = context.look;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        key: const ValueKey('downloads-other-devices'),
+        padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+        decoration: BoxDecoration(
+          color: look.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: look.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l.downloadsFromDevicesTitle,
+              style: TextStyle(
+                color: look.ink,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: Text(
+                l.downloadsFromDevicesHint,
+                style: TextStyle(color: look.sub, fontSize: 13),
+              ),
+            ),
+            const SizedBox(height: 4),
+            for (final item in _items)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(_icon(item.kind)),
+                title: Text(_label(l, item)),
+                trailing: TextButton(
+                  onPressed: () => unawaited(_start(item)),
+                  child: Text(l.downloadsFromDevicesDownload),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

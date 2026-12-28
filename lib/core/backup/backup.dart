@@ -87,6 +87,7 @@ class Backup {
     'qada_count',
     'suggestion_state',
     'feature_usage',
+    'download_item',
   ];
 
   /// The backup as JSON text.
@@ -326,6 +327,15 @@ class Backup {
         if (v['feature'] is! String) return null;
         return _Where('feature = ?', [
           Variable.withString(v['feature']! as String),
+        ]);
+      // «التحميلات»: one row an item a device.
+      case 'download_item':
+        if (v['kind'] is! String || v['item_id'] is! String) return null;
+        final device = v['device'];
+        return _Where('kind = ? AND item_id = ? AND device = ?', [
+          Variable.withString(v['kind']! as String),
+          Variable.withString(v['item_id']! as String),
+          Variable.withString(device is String ? device : ''),
         ]);
       default:
         final uuid = v['uuid'];

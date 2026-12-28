@@ -5256,7 +5256,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syncWhat =>
-      'يُزامَن: الفواصل والعلامات، والختمات وتقدمها، والمسبحة، وسجل الحفظ، وإعدادات المظهر وقلب الصفحات والقارئ. لا تُزامَن التنزيلات ولا إعدادات الجهاز.';
+      'يُزامَن: الفواصل والعلامات، والختمات وتقدمها، والمسبحة، وسجل الحفظ، والمواقيت والأذان والقبلة، والأذكار وتقدمها، والاقتراحات، وسجل البحث، وإعدادات المظهر والقراءة والتلاوة والتفسير والرئيسية، وأسماء ما نزّلته على أجهزتك. لا تُزامَن ملفات التنزيل نفسها ولا إعدادات الجهاز الخاصة (اللغة والنافذة وتقارير الأعطال).';
 
   @override
   String get syncPrivacy =>
@@ -5354,6 +5354,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String syncSwitched(String name) {
     return 'تم التبديل إلى $name ومزامنة بياناتك معه.';
   }
+
+  @override
+  String get downloadsFromDevicesTitle => 'منزَّل على أجهزتك الأخرى';
+
+  @override
+  String get downloadsFromDevicesHint =>
+      'عناصر نزّلتها على جهاز آخر بـ «المزامنة». نزّلها هنا لتعمل بلا إنترنت.';
+
+  @override
+  String get downloadsFromDevicesDownload => 'تنزيل';
+
+  @override
+  String get downloadsFromDevicesNotice =>
+      'عندك عناصر منزّلة على أجهزتك الأخرى؛ تجدها في مركز التنزيلات لتنزيلها هنا.';
 
   @override
   String get shareVerseVideo => 'مشاركة كمقطع فيديو';

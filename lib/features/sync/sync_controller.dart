@@ -2,13 +2,17 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleListener;
+import 'package:flutter/widgets.dart' show AppLifecycleListener, Text;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' show TableUpdateQuery;
 
 import '../prayer/prayer_providers.dart' show iqamaProvider;
 import '../../core/db/habit_tables.dart' show newUuid;
+import '../../core/downloads/download_notices_host.dart' show appMessengerKey;
+import '../../core/downloads/download_registry.dart';
 import '../../core/settings/settings_controller.dart';
+import '../../core/ui/app_toast.dart';
+import '../../l10n/app_localizations.dart';
 import '../../core/sync/cloud/cloud_store.dart';
 import '../../core/sync/cloud/cloud_sync_engine.dart';
 import '../../core/sync/cloud/desktop_google_auth.dart';
@@ -165,6 +169,9 @@ class CloudSyncController extends Notifier<CloudSyncState> {
   static const enabledKey = 'sync.cloud.enabled';
   static const lastSyncKey = 'sync.cloud.lastSync';
   static const deviceIdKey = 'sync.deviceId';
+
+  /// The one-time «there are downloads on your other devices» notice.
+  static const otherDownloadsNoticeKey = 'downloads.fromDevices.noticed';
 
   /// How long after a change the sync waits for more changes.
   static const debounce = Duration(seconds: 20);
@@ -415,6 +422,11 @@ class CloudSyncController extends Notifier<CloudSyncState> {
         'applied=${report.applied}',
       );
       await _afterApply(report.changedEntities);
+      try {
+        await _noticeOtherDownloads();
+      } on Object catch (e) {
+        debugPrint('downloads notice: $e');
+      }
       // «أماكني»: the rooms' photos, after their records. A failure here
       // leaves the records synced; the photos go next time.
       try {
@@ -437,6 +449,23 @@ class CloudSyncController extends Notifier<CloudSyncState> {
       // Writes made by the sync itself are not changes to sync again.
       Future.delayed(const Duration(milliseconds: 50), () => _applying = false);
     }
+  }
+
+  /// Once: tells the reader their other devices have downloads this one
+  /// lacks, to find in the Downloads Center.
+  Future<void> _noticeOtherDownloads() async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs.getBool(otherDownloadsNoticeKey) ?? false) return;
+    final items = await ref.read(downloadRegistryProvider).remote();
+    if (items.isEmpty) return;
+    final messenger = appMessengerKey.currentState;
+    final ctx = appMessengerKey.currentContext;
+    if (messenger == null || ctx == null || !ctx.mounted) return;
+    final l = AppLocalizations.of(ctx);
+    messenger.showSnackBar(
+      appToast(content: Text(l.downloadsFromDevicesNotice)),
+    );
+    await prefs.setBool(otherDownloadsNoticeKey, true);
   }
 
   /// What shows the synced records is worked out again, without a restart.

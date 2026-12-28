@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/db/content_database.dart';
 import '../../core/downloads/background_downloads.dart';
+import '../../core/downloads/download_registry.dart';
 import '../../core/net/server.dart';
 import '../mushaf/mushaf_providers.dart';
 import 'recitation.dart';
@@ -25,11 +26,15 @@ class BackgroundRecitations implements DownloadHandler {
     required BackgroundDownloads downloads,
     required this.files,
     this.words,
+    this.registry,
     Future<Directory> Function()? supportDir,
   }) : _downloads = downloads,
        _supportDir = supportDir ?? getApplicationSupportDirectory {
     downloads.register(this);
   }
+
+  /// «التحميلات» across devices: what this one has.
+  final DownloadRegistry? registry;
 
   static const kGroup = 'recitations';
 
@@ -281,6 +286,13 @@ class BackgroundRecitations implements DownloadHandler {
           tmp.deleteSync();
         }
       }
+      if (target.existsSync()) {
+        await registry?.note(
+          DownloadKind.recitation,
+          task.taskId,
+          title: task.displayName,
+        );
+      }
       await _downloads.forget(task.taskId);
     } catch (_) {
       // Fetched again when it is played or downloaded next.
@@ -298,5 +310,6 @@ final backgroundRecitationsProvider = Provider<BackgroundRecitations>(
     downloads: ref.watch(backgroundDownloadsProvider),
     files: ref.watch(audioFilesProvider),
     words: ref.watch(wordTimingPacksProvider),
+    registry: ref.watch(downloadRegistryProvider),
   ),
 );
