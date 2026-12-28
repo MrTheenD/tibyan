@@ -57,10 +57,16 @@ class BackgroundRecitations implements DownloadHandler {
 
   @override
   get notifications => (
-    running: TaskNotification(title, '{numFinished}/{numTotal}'),
-    complete: TaskNotification(title, '{numFinished}/{numTotal}'),
-    error: TaskNotification(title, '{numFailed}'),
-    paused: TaskNotification(title, '{numFinished}/{numTotal}'),
+    running: TaskNotification(
+      title,
+      '{displayName} · {numFinished}/{numTotal}',
+    ),
+    complete: TaskNotification(
+      title,
+      '{displayName} · {numFinished}/{numTotal}',
+    ),
+    error: TaskNotification(title, '{displayName} · {numFailed}'),
+    paused: TaskNotification(title, '{displayName} · {numFinished}/{numTotal}'),
     groupNotificationId: kGroup,
   );
 
@@ -132,14 +138,22 @@ class BackgroundRecitations implements DownloadHandler {
     );
   }
 
-  /// Queues every surah of [reciter] not yet on the device.
+  /// Queues every surah of [reciter] not yet on the device. [displayNameFor]
+  /// names each surah (as «سورة … – الراوي»); without it every task carries
+  /// [displayName].
   Future<void> enqueueAll(
     ReciterRow reciter, {
     required List<Uri> Function(int surah) urls,
     required String displayName,
+    String Function(int surah)? displayNameFor,
   }) async {
     for (var s = 1; s <= 114; s++) {
-      await enqueue(reciter, s, urls: urls(s), displayName: displayName);
+      await enqueue(
+        reciter,
+        s,
+        urls: urls(s),
+        displayName: displayNameFor?.call(s) ?? displayName,
+      );
     }
   }
 

@@ -46,13 +46,24 @@ class AudioDownloadsScreen extends ConsumerStatefulWidget {
 class _AudioDownloadsScreenState extends ConsumerState<AudioDownloadsScreen> {
   // Downloads run on the system's background downloader: they go on when
   // the reader leaves this screen or the app, and show in Downloads.
+  /// «سورة الروم – محمد صديق المنشاوي - مرتل»: the surah first, so a notice
+  /// or a download from another device names what the file is.
+  String _label(ReciterRow r, int surah) {
+    final l = AppLocalizations.of(context);
+    final surahs = ref.read(surahsProvider).value;
+    final head = surahs == null || surah < 1 || surah > surahs.length
+        ? ''
+        : '${l.surahWord(surahName(context, surahs[surah - 1]))} – ';
+    return '$head${plainMeta(reciterLabel(context, r))}';
+  }
+
   Future<void> _download(ReciterRow r, int surah) => ref
       .read(backgroundRecitationsProvider)
       .enqueue(
         r,
         surah,
         urls: ref.read(audioHostsProvider.notifier).urls(r, surah),
-        displayName: plainMeta(reciterLabel(context, r)),
+        displayName: _label(r, surah),
       );
 
   Future<void> _downloadAll(ReciterRow r) {
@@ -65,6 +76,7 @@ class _AudioDownloadsScreenState extends ConsumerState<AudioDownloadsScreen> {
           r,
           urls: (s) => hosts.urls(r, s),
           displayName: plainMeta(reciterLabel(context, r)),
+          displayNameFor: (s) => _label(r, s),
         );
   }
 

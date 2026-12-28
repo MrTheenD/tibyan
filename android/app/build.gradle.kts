@@ -89,6 +89,11 @@ android {
     sourceSets["main"].java.srcDir(if (huaweiBuild) "src/huawei/kotlin" else "src/gms/kotlin")
 
     buildTypes {
+        debug {
+            // A separate id/label so a debug build sits beside the store app.
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "تبيان تجريبي"
+        }
         release {
             signingConfig = signingConfigs.findByName("upload")
                 ?: signingConfigs.getByName("debug")

@@ -38,6 +38,7 @@ import '../data/page_pack.dart';
 import '../mushaf_providers.dart';
 import '../../../core/settings/settings_controller.dart';
 import 'background_downloads_list.dart';
+import 'mushaf_screen.dart' show surahName;
 import 'widgets/illuminated_frame.dart';
 import 'widgets/new_badge.dart';
 
@@ -344,7 +345,9 @@ class _OtherDevicesCardState extends ConsumerState<_OtherDevicesCard> {
               r,
               surah,
               urls: ref.read(audioHostsProvider.notifier).urls(r, surah),
-              displayName: item.title.isEmpty ? '${r.id}:$surah' : item.title,
+              displayName: item.title.isEmpty
+                  ? '${r.id}:$surah'
+                  : _recitationLabel(context, r, surah),
             );
       case DownloadKind.adhan:
         await ref
@@ -356,12 +359,30 @@ class _OtherDevicesCardState extends ConsumerState<_OtherDevicesCard> {
     await _load();
   }
 
-  static String _label(AppLocalizations l, RemoteDownload item) {
+  /// «سورة الروم – محمد صديق المنشاوي - مرتل».
+  String _recitationLabel(BuildContext context, ReciterRow r, int surah) {
+    final l = AppLocalizations.of(context);
+    final surahs = ref.read(surahsProvider).value;
+    final head = surahs == null || surah < 1 || surah > surahs.length
+        ? ''
+        : '${l.surahWord(surahName(context, surahs[surah - 1]))} – ';
+    return '$head${plainMeta(reciterLabel(context, r))}';
+  }
+
+  String _label(BuildContext context, AppLocalizations l, RemoteDownload item) {
     switch (item.kind) {
       case DownloadKind.pack || DownloadKind.book || DownloadKind.tafsir:
         final spec = downloadablePackSpec(item.itemId);
         return item.title.isNotEmpty ? item.title : (spec?.id ?? item.itemId);
       case DownloadKind.recitation:
+        final parts = item.itemId.split('-');
+        final reciterId = parts.length >= 3 ? int.tryParse(parts[1]) : null;
+        final surah = parts.length >= 3 ? int.tryParse(parts[2]) : null;
+        final all = ref.read(allRecitersProvider).value ?? const <ReciterRow>[];
+        final r = all.where((r) => r.id == reciterId).firstOrNull;
+        if (r != null && surah != null) {
+          return _recitationLabel(context, r, surah);
+        }
         return item.title.isNotEmpty ? item.title : item.itemId;
       case DownloadKind.adhan:
         final arabic = l.localeName == 'ar';
@@ -422,7 +443,7 @@ class _OtherDevicesCardState extends ConsumerState<_OtherDevicesCard> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(_icon(item.kind)),
-                title: Text(_label(l, item)),
+                title: Text(_label(context, l, item)),
                 trailing: TextButton(
                   onPressed: () => unawaited(_start(item)),
                   child: Text(l.downloadsFromDevicesDownload),
@@ -1268,10 +1289,17 @@ class _CatalogBuilder extends ConsumerWidget {
         }
         // Read now: queuing goes on after the reader leaves the screen.
         final hosts = ref.read(audioHostsProvider.notifier);
+        final surahNames = ref.read(surahsProvider).value;
+        String surahHead(int s) =>
+            surahNames == null || s < 1 || s > surahNames.length
+            ? ''
+            : '${l.surahWord(surahName(context, surahNames[s - 1]))} – ';
         Future<void> download(ReciterRow r) => bg.enqueueAll(
           r,
           urls: (s) => hosts.urls(r, s),
           displayName: plainMeta(reciterLabel(context, r)),
+          displayNameFor: (s) =>
+              '${surahHead(s)}${plainMeta(reciterLabel(context, r))}',
         );
         final recitations = <_Item>[];
         for (final r in reciters) {

@@ -133,6 +133,7 @@ class PrayerRuntime {
   void start() {
     instance = this;
     AdhanDownloads.displayName = _l.adhanLibraryTitle;
+    AdhanDownloads.fajrLabel = _l.prayerFajr;
     _c.read(prayerNativeProvider).stopLabel = _l.adhanStop;
     _c.listen(prayerSettingsProvider, (_, _) => schedule());
     _c.listen(adhkarSettingsProvider, (_, _) => schedule());

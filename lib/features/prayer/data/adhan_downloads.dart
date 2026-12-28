@@ -81,6 +81,9 @@ class AdhanDownloads implements DownloadHandler {
   /// The notification title, in the interface language.
   static String displayName = 'الأذان';
 
+  /// The Fajr recording's suffix in notifications: «… – الفجر».
+  static String fajrLabel = 'الفجر';
+
   final BackgroundDownloads _downloads;
   final Future<Directory> Function() _supportDir;
   final Future<String> Function(Uri url) _fetchText;
@@ -425,7 +428,11 @@ class AdhanDownloads implements DownloadHandler {
           updates: Updates.statusAndProgress,
           allowPause: true,
           retries: 3,
-          displayName: label ?? slug,
+          displayName: label == null
+              ? slug
+              : _isFajrFile(f)
+              ? '$label – $fajrLabel'
+              : label,
           metaData: jsonEncode({'s': slug, 'f': f, 'h': hash}),
           transferHints: quiet ? const {} : {TransferHint.userInitiated},
         ),
@@ -627,7 +634,11 @@ class AdhanDownloads implements DownloadHandler {
         if (_isFajrFile(d.file)) {
           await File(_sealOf(target.path)).writeAsString(d.hash, flush: true);
         }
-        await registry?.note(DownloadKind.adhan, d.slug, title: d.slug);
+        await registry?.note(
+          DownloadKind.adhan,
+          d.slug,
+          title: task.displayName.isEmpty ? d.slug : task.displayName,
+        );
       }
       await _downloads.forget(task.taskId);
       await refresh();
