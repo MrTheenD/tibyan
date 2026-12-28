@@ -104,6 +104,13 @@ DateTime placeToday(PrayerPlace place, DateTime now) {
   return DateTime(local.year, local.month, local.day);
 }
 
+/// The calendar day [days] after [date] (or before it, when negative).
+/// Added on a UTC date: `DateTime(y, m, d).add(Duration(days: 1))` lands on
+/// 23:00 of the same day when the device's clock falls back for winter
+/// time, repeating a day and skipping the next.
+DateTime addDays(DateTime date, int days) =>
+    DateTime.utc(date.year, date.month, date.day).add(Duration(days: days));
+
 /// The next of the five prayers after [now], looking into tomorrow.
 ({PrayerKind prayer, tz.TZDateTime at})? nextPrayer(
   PrayerPlace place,
@@ -112,7 +119,7 @@ DateTime placeToday(PrayerPlace place, DateTime now) {
 ) {
   final today = placeToday(place, now);
   for (var d = 0; d < 2; d++) {
-    final day = computeDay(place, today.add(Duration(days: d)), s);
+    final day = computeDay(place, addDays(today, d), s);
     for (final p in obligatoryPrayers) {
       if (day[p].isAfter(now)) return (prayer: p, at: day[p]);
     }
@@ -122,7 +129,7 @@ DateTime placeToday(PrayerPlace place, DateTime now) {
 
 /// The Umm al-Qura date of [date], moved by the reader's ±days.
 HijriCalendar hijriOf(DateTime date, int offset) =>
-    HijriCalendar.fromDate(date.add(Duration(days: offset)));
+    HijriCalendar.fromDate(addDays(date, offset));
 
 /// Whether [date] falls in Ramadan (with the reader's adjustment).
 bool isRamadan(DateTime date, int offset) => hijriOf(date, offset).hMonth == 9;

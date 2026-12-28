@@ -137,7 +137,23 @@ class PrayedAsks {
         await fln.cancel(id: id);
       } catch (_) {}
     }
-    for (final a in asks) {
+    // Apple keeps the app's 64 soonest pending notifications and drops the
+    // rest. The prayer alerts are scheduled first and take up to
+    // [appleMaxPrayerAlerts]; the asks get only the slots left, so they
+    // cannot push the end of the prayer plan out of the system's window.
+    var room = asks.length;
+    if (Platform.isMacOS || Platform.isIOS) {
+      try {
+        final pending = await fln.pendingNotificationRequests();
+        final others = pending
+            .where((r) => r.id < prayedAskIdBase || r.id >= prayedAskIdLimit)
+            .length;
+        room = (64 - others).clamp(0, asks.length);
+      } catch (_) {
+        room = 0;
+      }
+    }
+    for (final a in asks.take(room)) {
       try {
         await fln.zonedSchedule(
           id: a.id,

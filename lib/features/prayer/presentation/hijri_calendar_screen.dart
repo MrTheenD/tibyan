@@ -236,7 +236,7 @@ String _gregorian(AppLocalizations l, DateTime d) =>
 /// «نوفمبر – ديسمبر ٢٠٢٦»: the Gregorian months a Hijri month spans.
 String _gregorianSpan(AppLocalizations l, HijriMonth m, int offset) {
   final first = gregorianOf(m.year, m.month, 1, offset);
-  final last = first.add(Duration(days: hijriMonthLength(m) - 1));
+  final last = addDays(first, hijriMonthLength(m) - 1);
   final digits = NumberFormatter(Locale(l.localeName));
   final f = DateFormat('MMMM', l.localeName);
   final y = DateFormat('MMMM y', l.localeName);

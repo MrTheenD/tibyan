@@ -18,7 +18,7 @@ PrayerWindow prayerWindow(PrayerPlace place, DateTime now, PrayerSettings s) {
   final times = <(PrayerKind, tz.TZDateTime)>[
     for (var d = -1; d <= 1; d++)
       for (final p in obligatoryPrayers)
-        (p, computeDay(place, today.add(Duration(days: d)), s)[p]),
+        (p, computeDay(place, addDays(today, d), s)[p]),
   ];
   final i = times.indexWhere((e) => e.$2.isAfter(now));
   // Yesterday's Isha always precedes now, so i >= 1.

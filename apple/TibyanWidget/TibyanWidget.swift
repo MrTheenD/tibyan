@@ -462,9 +462,12 @@ struct PrayerWidgetView: View {
   @ViewBuilder private var liveBody: some View {
     let data = WidgetStore.defaults
     let url = URL(string: "tibyan://prayer?homeWidget")
+    let hasPlace = !(data?.string(forKey: "pt_place") ?? "").isEmpty
     let name =
       entry.next?.name
-      ?? data?.string(forKey: "pt_setup") ?? WidgetStore.text("اختر المدينة", "Choose your city")
+      ?? (hasPlace
+        ? WidgetStore.text("افتح تبيان", "Open Tibyan")
+        : data?.string(forKey: "pt_setup") ?? WidgetStore.text("اختر المدينة", "Choose your city"))
     // The scene before the next prayer; without a city, the night's.
     if let spec = LookSpec.load(
       face: "prayer", shape: family == .systemMedium ? .medium : .small,

@@ -32,10 +32,10 @@ void main() {
     );
   });
 
-  test('seven days ahead, five prayers a day, only after now', () {
+  test('twelve days ahead, five prayers a day, only after now', () {
     final plan = planAlerts(settings: on, now: now, adhanReady: true);
-    // Today's Fajr has passed (10:00): 4 today + 6 × 5.
-    expect(plan.length, 4 + 6 * 5);
+    // Today's Fajr has passed (10:00): 4 today + the rest of the days.
+    expect(plan.length, 4 + (prayerDaysAhead - 1) * 5);
     expect(plan.every((a) => a.at.isAfter(now)), isTrue);
     expect(plan.first.prayer, PrayerKind.dhuhr);
     final last = plan.last.at;
@@ -100,7 +100,7 @@ void main() {
     );
     expect(isha.every((a) => a.sound == AlertSound.silent), isTrue);
     final before = plan.where((a) => a.kind == AlertKind.before).toList();
-    expect(before, hasLength(7));
+    expect(before, hasLength(prayerDaysAhead));
     for (final b in before) {
       expect(b.prayer, PrayerKind.maghrib);
       expect(b.prayerAt.difference(b.at), const Duration(minutes: 10));
@@ -116,8 +116,14 @@ void main() {
       now: now,
       adhanReady: true,
     );
-    expect(withThem.where((a) => a.prayer == PrayerKind.shuruq).length, 6);
-    expect(withThem.where((a) => a.prayer == PrayerKind.duha).length, 6);
+    expect(
+      withThem.where((a) => a.prayer == PrayerKind.shuruq).length,
+      prayerDaysAhead - 1,
+    );
+    expect(
+      withThem.where((a) => a.prayer == PrayerKind.duha).length,
+      prayerDaysAhead - 1,
+    );
   });
 
   test('Ramadan: suhoor and iftar reminders, Maghrib announces iftar', () {
@@ -126,8 +132,8 @@ void main() {
     final plan = planAlerts(settings: on, now: ramadanNow, adhanReady: true);
     final suhoor = plan.where((a) => a.kind == AlertKind.suhoor).toList();
     final iftar = plan.where((a) => a.kind == AlertKind.iftar).toList();
-    expect(suhoor.length, 6); // today's Fajr has passed
-    expect(iftar.length, 7);
+    expect(suhoor.length, prayerDaysAhead - 1); // today's Fajr has passed
+    expect(iftar.length, prayerDaysAhead);
     expect(suhoor.first.prayerAt.difference(suhoor.first.at).inMinutes, 10);
     expect(iftar.first.prayerAt.difference(iftar.first.at).inMinutes, 15);
     final maghrib = plan.firstWhere(
@@ -174,6 +180,23 @@ void main() {
     );
     expect(later.first.prayer, PrayerKind.asr);
     expect(later.length, first.length - 1);
+  });
+
+  test('winter time starting does not repeat a day in the plan', () {
+    // Egypt's summer time ends at 24:00 on Thursday 29 October 2026.
+    final plan = planAlerts(
+      settings: const PrayerSettings(enabled: true, place: cairo),
+      now: DateTime.utc(2026, 10, 29, 0),
+      adhanReady: true,
+    );
+    final loc = locationOf(cairo);
+    final days = <String>{};
+    for (final a in plan) {
+      if (a.prayer != PrayerKind.dhuhr) continue;
+      final d = tz.TZDateTime.from(a.prayerAt, loc);
+      days.add('${d.year}-${d.month}-${d.day}');
+    }
+    expect(days.length, prayerDaysAhead);
   });
 
   test('summer time inside the window keeps clock times', () {

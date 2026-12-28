@@ -217,6 +217,22 @@ void main() {
   });
 
   group('next prayer and hijri', () {
+    test('the day after winter time begins is the next day', () {
+      // Egypt's summer time ends at 24:00 on Thursday 29 October 2026:
+      // adding a day to a local DateTime would land at 23:00 the same day.
+      const s = PrayerSettings(place: cairo);
+      final day = computeDay(cairo, DateTime(2026, 10, 29), s);
+      final next = nextPrayer(
+        cairo,
+        day[PrayerKind.isha].add(const Duration(minutes: 1)),
+        s,
+      )!;
+      expect(next.prayer, PrayerKind.fajr);
+      expect(next.at.day, 30);
+      expect(addDays(DateTime(2026, 10, 29), 1), DateTime.utc(2026, 10, 30));
+      expect(addDays(DateTime(2026, 10, 30), -1), DateTime.utc(2026, 10, 29));
+    });
+
     test('after Isha the next prayer is tomorrow\'s Fajr', () {
       const s = PrayerSettings(place: cairo);
       final day = computeDay(cairo, DateTime(2026, 4, 10), s);
