@@ -84,9 +84,7 @@ void main() {
             device: const Value('device-a'),
           ),
         );
-    expect((await reg.remote()).map((r) => r.itemId).toList(), [
-      'ali_mahmoud',
-    ]);
+    expect((await reg.remote()).map((r) => r.itemId).toList(), ['ali_mahmoud']);
 
     await reg.noteIfMissing(DownloadKind.adhan, 'ali_mahmoud');
     expect(await reg.remote(), isEmpty);

@@ -178,7 +178,11 @@ void main() {
             screen.add('${blank.length} words not drawn: ${blank.take(3)}');
           }
           for (final mode in partly) {
-            for (final fault in _partly(mode, data, regularGrid: edition.fromServer)) {
+            for (final fault in _partly(
+              mode,
+              data,
+              regularGrid: edition.fromServer,
+            )) {
               screen.add('${mode.name}: $fault');
             }
             if (save) {
@@ -237,7 +241,12 @@ void main() {
                   ),
               ],
             }.entries) {
-              final found = _partly(HideMode.alternate, data, regularGrid: edition.fromServer, plant: plant);
+              final found = _partly(
+                HideMode.alternate,
+                data,
+                regularGrid: edition.fromServer,
+                plant: plant,
+              );
               File('${out.path}/planted.txt').writeAsStringSync(
                 '$name $page | $what | ${found.take(2).join('; ')}\n',
                 mode: FileMode.append,

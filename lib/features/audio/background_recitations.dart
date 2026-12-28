@@ -127,9 +127,9 @@ class BackgroundRecitations implements DownloadHandler {
 
   Future<void> _noteExisting(int reciter, int surah) =>
       registry?.noteIfMissing(
-            DownloadKind.recitation,
-            taskIdFor(reciter, surah),
-          ) ??
+        DownloadKind.recitation,
+        taskIdFor(reciter, surah),
+      ) ??
       Future.value();
 
   /// Queues one surah unless it is on the device or already queued; one

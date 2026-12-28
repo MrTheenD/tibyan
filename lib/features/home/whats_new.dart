@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/db/content_database.dart' show ReciterRow;
+import '../../core/settings/app_settings.dart' show MushafEdition;
 import '../../core/theme/interface_style.dart';
 import '../../core/theme/ornaments.dart';
 import '../../core/ui/look_kit.dart';
@@ -394,7 +395,8 @@ class _WhatsNewSheetState extends ConsumerState<_WhatsNewSheet> {
         ? const <ReciterRow>[]
         : ref.watch(allRecitersProvider).value ?? const <ReciterRow>[];
     final offered = {
-      for (final edition in ServerRiwayat.list?.riwayat.keys ?? [])
+      for (final edition
+          in ServerRiwayat.list?.riwayat.keys ?? const <MushafEdition>[])
         edition.name,
     };
     final groups = whatsNewGroups(
