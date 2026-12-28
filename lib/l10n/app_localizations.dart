@@ -8958,6 +8958,12 @@ abstract class AppLocalizations {
   /// **'تنزيل'**
   String get downloadsFromDevicesDownload;
 
+  /// No description provided for @downloadsReciterHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط على اسم القارئ لعرض سورِه وتحميلها منفردة بدلًا من تحميل المصحف كاملًا.'**
+  String get downloadsReciterHint;
+
   /// No description provided for @downloadsFromDevicesNotice.
   ///
   /// In ar, this message translates to:

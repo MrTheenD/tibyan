@@ -32,11 +32,19 @@ void resetListenChoice() => _AudioDownloadsScreenState._last = null;
 /// while listening are listed as downloaded. The player's controls show
 /// at the foot of the screen while a surah plays (GlobalPlayer).
 class AudioDownloadsScreen extends ConsumerStatefulWidget {
-  const AudioDownloadsScreen({super.key, this.reciter});
+  const AudioDownloadsScreen({
+    super.key,
+    this.reciter,
+    this.onlyReciter = false,
+  });
 
   /// The reciter whose list it opens on. Only browsed: the reader's own
   /// choice of reciter stays as it is.
   final int? reciter;
+
+  /// Opened from a reciter's downloads card: only [reciter]'s surahs show,
+  /// without the strip of every reciter.
+  final bool onlyReciter;
 
   @override
   ConsumerState<AudioDownloadsScreen> createState() =>
@@ -140,13 +148,14 @@ class _AudioDownloadsScreenState extends ConsumerState<AudioDownloadsScreen> {
         child: Column(
           children: [
             LookTopBar(title: l.sectionListen),
-            _ReciterPicker(
-              all: all,
-              chosen: reciter,
-              // Choosing a reciter only browses its list: what is playing
-              // carries on, untouched, until a surah of this list is played.
-              onChoose: (r) => setState(() => _chosen = _last = r.id),
-            ),
+            if (!widget.onlyReciter)
+              _ReciterPicker(
+                all: all,
+                chosen: reciter,
+                // Choosing a reciter only browses its list: what is playing
+                // carries on, untouched, until a surah of this list is played.
+                onChoose: (r) => setState(() => _chosen = _last = r.id),
+              ),
             // The reciter's line scrolls with the surahs, so large text
             // keeps the list on the screen.
             Expanded(

@@ -5315,6 +5315,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadsFromDevicesDownload => 'Download';
 
   @override
+  String get downloadsReciterHint =>
+      'Tap a reciter\'s name to see their surahs and download them one by one instead of the whole mushaf.';
+
+  @override
   String get downloadsFromDevicesNotice =>
       'You have items downloaded on your other devices; find them in the Downloads Center to download them here.';
 

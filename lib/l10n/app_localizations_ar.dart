@@ -5366,6 +5366,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get downloadsFromDevicesDownload => 'تنزيل';
 
   @override
+  String get downloadsReciterHint =>
+      'اضغط على اسم القارئ لعرض سورِه وتحميلها منفردة بدلًا من تحميل المصحف كاملًا.';
+
+  @override
   String get downloadsFromDevicesNotice =>
       'عندك عناصر منزّلة على أجهزتك الأخرى؛ تجدها في مركز التنزيلات لتنزيلها هنا.';
 

@@ -2026,6 +2026,7 @@
   "downloadsFromDevicesTitle": "Downloaded on your other devices",
   "downloadsFromDevicesHint": "Items you downloaded on another device with Sync. Download them here to use them without internet.",
   "downloadsFromDevicesDownload": "Download",
+  "downloadsReciterHint": "Tap a reciter's name to see their surahs and download them one by one instead of the whole mushaf.",
   "downloadsFromDevicesNotice": "You have items downloaded on your other devices; find them in the Downloads Center to download them here.",
   "shareVerseVideo": "Share as video",
   "shareVideoTitle": "Recitation video",

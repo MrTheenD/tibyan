@@ -755,7 +755,10 @@ final appRouterProvider = Provider<GoRouter>(
             path: 'audio',
             // `?reciter=`: opens on that reciter's list.
             builder: (context, state) => LookTheme(
-              child: AudioDownloadsScreen(reciter: _int(state, 'reciter')),
+              child: AudioDownloadsScreen(
+                reciter: _int(state, 'reciter'),
+                onlyReciter: state.uri.queryParameters['only'] == '1',
+              ),
             ),
           ),
           GoRoute(

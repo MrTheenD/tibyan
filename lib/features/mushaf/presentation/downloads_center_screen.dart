@@ -1145,6 +1145,21 @@ class _DownloadsSectionScreenState
                       here,
                       installed: true,
                     ),
+                    if (section == DownloadsSection.recitations) ...[
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                        sliver: SliverToBoxAdapter(
+                          child: Text(
+                            l.downloadsReciterHint,
+                            key: const ValueKey('downloads-reciter-hint'),
+                            style: TextStyle(
+                              color: context.look.sub,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                     if (!_onDeviceOnly)
                       ...group(
                         l.downloadsHeaderAvailable,
@@ -1372,8 +1387,9 @@ class _CatalogBuilder extends ConsumerWidget {
                         name: arabic ? r.nameAr : r.nameEn,
                       ),
                       title: label,
-                      onTap: () =>
-                          context.push('/mushaf/audio?reciter=${r.id}'),
+                      onTap: () => context.push(
+                        '/mushaf/audio?reciter=${r.id}&only=1',
+                      ),
                       fraction: have.length / 114,
                       done: true,
                       status: have.isEmpty
