@@ -142,6 +142,7 @@ void main() {
 
   for (final (reciter, slug) in [
     (101, 'warsh-husary-101'),
+    (102, 'warsh-yasin-102'),
     (121, 'douri-husary-121'),
   ]) {
     test('$slug download preserves the published timings', () {

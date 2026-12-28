@@ -67,6 +67,7 @@ void main() {
       18,
       19,
       101, // al-Husary, Warsh
+      102, // Yassine al-Jazairi, Warsh
       121, // al-Husary, al-Duri
     });
     for (final MapEntry(:key, :value) in wordTimingSpecs.entries) {
