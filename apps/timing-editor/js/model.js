@@ -82,7 +82,7 @@ export function validate(doc, slug, surah, counts, durationMs = null) {
     }
     prevVerseEnd = Math.max(end, prevVerseEnd ?? 0);
     if (a === 0 || counts[a - 1] === null) {
-      if (words.length) out.push(issue('error', 'schema', a, null, 'this verse has no word numbering (the opening, or a riwaya recitation)'));
+      if (words.length) out.push(issue('error', 'schema', a, null, 'this verse has no word numbering (the opening, or a riwaya whose words are not counted)'));
       continue;
     }
     if (!words.length) {

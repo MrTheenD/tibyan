@@ -37,6 +37,25 @@ class ValidateTest(unittest.TestCase):
                     case['doc'], CASES['slug'], CASES['surah'], case.get('counts', CASES['counts']), case['duration_ms']))
                 self.assertEqual(got, case['expect'])
 
+    def test_riwaya_words_are_counted_as_the_riwaya(self):
+        counts = tf.counts_for('douri-husary-121', 1)
+        self.assertEqual(counts, [4, 2, 3, 4, 3, 4, 5])
+        verses = []
+        start = 0
+        for a, n in enumerate(counts, start=1):
+            words = [[k, start + (k - 1) * 200, start + (k - 1) * 200 + 150] for k in range(1, n + 1)]
+            verses.append([a, start, start + n * 200, words])
+            start += n * 200
+        doc = {'format': 1, 'reciter': 'douri-husary-121', 'surah': 1, 'verses': verses}
+        got = [i for i in tf.validate(doc, 'douri-husary-121', 1, counts) if i['level'] == 'error']
+        self.assertEqual(got, [])
+        # A riwaya's words must be that riwaya's own count: a Hafs-flavoured
+        # 7-word first verse is rejected for al-Duri (4 words).
+        bad = json.loads(json.dumps(doc))
+        bad['verses'][0][3].append([5, 800, 950])
+        got = [i for i in tf.validate(bad, 'douri-husary-121', 1, counts) if i['level'] == 'error']
+        self.assertEqual([i['code'] for i in got], ['words_partial'])
+
 
 class FilesTest(unittest.TestCase):
     def test_every_published_file_is_canonical_and_valid(self):

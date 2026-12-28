@@ -76,6 +76,7 @@ async function init() {
   S.surahs = surahs;
   words.surahs.forEach((c, i) => { S.counts[i + 1] = c; });
   S.riwayat = words.riwayat || {};
+  S.riwayaWords = words.riwaya_words || {};
   // Errors that came with the source data: shown, flagged, not blocking.
   S.known = new Set(known.errors.map(([r, s, a, k, code]) => `${r}|${s}|${a}|${k ?? ''}|${code}`));
   const q = new URLSearchParams(location.search);
@@ -122,10 +123,13 @@ async function prFile(n, slug, surah) {
 
 const RIWAYA_AR = { hafs: 'حفص عن عاصم', warsh: 'ورش عن نافع', qalun: 'قالون عن نافع', douri: 'الدوري عن أبي عمرو', sousi: 'السوسي عن أبي عمرو', shubah: 'شعبة عن عاصم' };
 
-/** Each verse's word count, or null per verse for a riwaya recitation (timed by verse only). */
+/** Each verse's word count: Hafs, or the riwaya's own count for a riwaya
+ * recitation (null per verse while that riwaya's words are not counted). */
 function countsNow() {
   const riwaya = S.reciter?.riwaya || 'hafs';
   if (riwaya === 'hafs') return S.counts[S.surah];
+  const counted = S.riwayaWords?.[riwaya]?.[S.surah - 1];
+  if (counted) return counted;
   return Array(S.riwayat[riwaya]?.[S.surah - 1] ?? 0).fill(null);
 }
 
@@ -150,7 +154,8 @@ async function loadSurah(slug, surah, { srcUrl = null, verse = null } = {}) {
   audio.pause();
   S.reciter = S.reciters.find((r) => r.slug === slug);
   S.surah = surah;
-  // A riwaya recitation has verses only: no words to tap or select.
+  // A riwaya recitation's words are not drawn (the editor has no riwaya
+  // text): no words to tap or select.
   if (isRiwaya() && S.tap) setTap(false);
   $('tap').disabled = isRiwaya();
   document.querySelector('input[name=target][value=word]').disabled = isRiwaya();
@@ -306,11 +311,11 @@ function renderWords() {
   const box = $('words');
   const frag = document.createDocumentFragment();
   if (isRiwaya()) {
-    // A riwaya recitation is timed by verse, and numbered by its riwaya:
-    // its verses are shown by number only (the Hafs text would not match).
+    // A riwaya recitation is numbered by its riwaya: its verses are shown
+    // by number only (the Hafs text would not match).
     const note = document.createElement('p');
     note.className = 'note';
-    note.textContent = `تلاوة برواية ${RIWAYA_AR[S.reciter.riwaya] || S.reciter.riwaya}: التوقيت للآيات فقط، والآيات مرقمة بعدّ الرواية.`;
+    note.textContent = `تلاوة برواية ${RIWAYA_AR[S.reciter.riwaya] || S.reciter.riwaya}: الآيات مرقمة بعدّ الرواية، وكلماتها غير معروضة هنا.`;
     frag.append(note);
     for (const v of S.doc.verses) {
       const mark = document.createElement('button');

@@ -9,14 +9,14 @@ Nothing here publishes anything: the output is files to review in the
 editor and merge by a pull request (docs/TIMING.md).
 
 Modes:
-  surahs   whole surahs: verse timing and, for a Hafs recitation, word
-           timing, as build_aligned_timing.py measures them. A riwaya
-           recitation (Warsh, Qalun, al-Duri, Shu'bah) gets verse timing
-           only, its verses numbered by the riwaya's own count: the verses
-           and text of the app's own riwaya pack (pages-<riwaya>-v1.zip,
-           checked against the SHA-256 in lib/features/mushaf/data/
-           page_pack.dart; build_riwaya_packs.py), which are the verses
-           the app shows and data/timing/verse_words.json counts.
+  surahs   whole surahs: verse timing and word timing, as
+           build_aligned_timing.py measures them. A riwaya recitation
+           (Warsh, Qalun, al-Duri, Shu'bah) is numbered by its riwaya's own
+           count: the verses, text and words of the app's own riwaya pack
+           (pages-<riwaya>-vN.zip, checked against the SHA-256 in
+           lib/features/mushaf/data/page_pack.dart; build_riwaya_packs.py),
+           which are the verses and words the app shows and
+           data/timing/verse_words.json counts.
   verses   the words of single verses, inside their verse windows as they
            are (verse boundaries unchanged): the window is cut from the
            surah file and aligned alone, with the same model, stars and
@@ -166,12 +166,8 @@ def fetch_audio(r, surah):
 # ---------------------------------------------------------------- the text
 
 def pack_sha(riwaya):
-    """The SHA-256 the app expects of pages-<riwaya>-v1.zip (page_pack.dart)."""
-    text = PAGE_PACK_DART.read_text(encoding='utf-8')
-    m = re.search(r"_riwaya\(\s*'" + re.escape(riwaya) + r"',\s*'([0-9a-f]{64})'", text)
-    if not m:
-        raise SystemExit(f'{riwaya}: no pack hash in {PAGE_PACK_DART}')
-    return m.group(1)
+    """The SHA-256 the app expects of its riwaya page pack (page_pack.dart)."""
+    return tf.pack_spec(riwaya)[1]
 
 
 def riwaya_verses(riwaya):
@@ -180,12 +176,12 @@ def riwaya_verses(riwaya):
     verse_words.json. The text is only read."""
     import lzma
     import zipfile
-    path = CACHE / 'riwayat' / 'packs' / f'pages-{riwaya}-v1.zip'
-    want = pack_sha(riwaya)
+    name, want = tf.pack_spec(riwaya)
+    path = CACHE / 'riwayat' / 'packs' / name
     if not path.exists() or sha256(path) != want:
-        download([f'{PACKS}/pages-{riwaya}-v1.zip'], path)
+        download([f'{PACKS}/{name}'], path)
     got = sha256(path)
-    assert got == want, f'pages-{riwaya}-v1.zip: {got}, the app expects {want}'
+    assert got == want, f'{name}: {got}, the app expects {want}'
     with zipfile.ZipFile(path) as z:
         data = json.loads(lzma.decompress(z.read('riwaya.json.xz')))
     out = {}
@@ -276,9 +272,10 @@ def spec_items(mode, r, spec):
 
 def plan(mode, r, spec, shards):
     """The spec split into at most [shards] parts of about the same work
-    (Hafs words per surah as the measure; a surah stays in one part)."""
+    (the recitation's words per surah as the measure; a surah stays in one
+    part)."""
     items = spec_items(mode, r, spec)
-    size = {s: sum(c) for s, c in tf.verse_words().items()}
+    size = {s: sum(c or 0 for c in (tf.counts_for(r['slug'], s) or [])) for s in range(1, 115)}
     if mode == 'surahs':
         groups = {s: [s] for s in items}
         weight = {s: size[s] for s in items}
@@ -314,13 +311,15 @@ def audio_facts(path, host):
                 'host': host}
 
 
-def doc_of(slug, surah, rows, words, riwaya):
+def doc_of(slug, surah, rows, words, riwaya=False):
+    """A timing file from aligned rows. [riwaya] is kept for callers; a
+    riwaya's words are numbered as its own mushaf numbers them, so they stay."""
     by = {}
     for a, w, start, end in words:
         by.setdefault(a, []).append([w, start, end])
     verses = []
     for a, start, end in rows:
-        verses.append([a, start, end, [] if (riwaya or a == 0) else sorted(by.get(a, []))])
+        verses.append([a, start, end, [] if a == 0 else sorted(by.get(a, []))])
     return {'format': tf.FORMAT, 'reciter': slug, 'surah': surah, 'verses': verses}
 
 
@@ -397,8 +396,6 @@ def run_verses(r, verses, out):
     out.mkdir(parents=True, exist_ok=True)
     import torch
     torch.set_num_threads(os.cpu_count() or 2)
-    if r['riwaya'] != 'hafs':
-        raise SystemExit('verses: riwaya recitations are timed by verse only')
     text, _ = text_for(r)
     win = windows(r)
     ids = al.vocab()

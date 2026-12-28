@@ -79,8 +79,10 @@ class SpecTest(unittest.TestCase):
     def test_doc_of(self):
         doc = mt.doc_of('sudais', 112, [(0, 0, 900), (1, 900, 2000)], [(1, 1, 950, 1500), (1, 2, 1500, 1990)], False)
         self.assertEqual(doc['verses'], [[0, 0, 900, []], [1, 900, 2000, [[1, 950, 1500], [2, 1500, 1990]]]])
-        riwaya = mt.doc_of('x', 1, [(1, 0, 900)], [(1, 1, 0, 800)], True)
-        self.assertEqual(riwaya['verses'], [[1, 0, 900, []]])
+        # A riwaya's words stay, numbered as its own mushaf numbers them; the
+        # opening (verse 0) never has words.
+        riwaya = mt.doc_of('x', 1, [(0, 0, 100), (1, 100, 900)], [(0, 1, 0, 50), (1, 1, 100, 800)], True)
+        self.assertEqual(riwaya['verses'], [[0, 0, 100, []], [1, 100, 900, [[1, 100, 800]]]])
 
     def test_credit(self):
         today = '2026-10-05'
