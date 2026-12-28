@@ -313,18 +313,38 @@ class _OtherDevicesCard extends ConsumerStatefulWidget {
 class _OtherDevicesCardState extends ConsumerState<_OtherDevicesCard> {
   List<RemoteDownload> _items = const [];
 
+  late final DownloadRegistry _registry;
+
   @override
   void initState() {
     super.initState();
+    _registry = ref.read(downloadRegistryProvider);
+    _registry.changes.addListener(_reload);
     unawaited(_load());
   }
+
+  @override
+  void dispose() {
+    _registry.changes.removeListener(_reload);
+    super.dispose();
+  }
+
+  void _reload() => unawaited(_load());
 
   Future<void> _load() async {
     final items = await ref.read(downloadRegistryProvider).remote();
     if (mounted) setState(() => _items = items);
   }
 
-  Future<void> _start(RemoteDownload item) async {
+  /// Downloads every offered item, one after the other.
+  Future<void> _startAll() async {
+    for (final item in [..._items]) {
+      await _start(item, reload: false);
+    }
+    await _load();
+  }
+
+  Future<void> _start(RemoteDownload item, {bool reload = true}) async {
     switch (item.kind) {
       case DownloadKind.pack || DownloadKind.book || DownloadKind.tafsir:
         final spec = downloadablePackSpec(item.itemId);
@@ -356,7 +376,7 @@ class _OtherDevicesCardState extends ConsumerState<_OtherDevicesCard> {
       case DownloadKind.model:
         if (mounted) unawaited(context.push('/settings/tasmee'));
     }
-    await _load();
+    if (reload) await _load();
   }
 
   /// «سورة الروم – محمد صديق المنشاوي - مرتل».
@@ -422,13 +442,25 @@ class _OtherDevicesCardState extends ConsumerState<_OtherDevicesCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l.downloadsFromDevicesTitle,
-              style: TextStyle(
-                color: look.ink,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.downloadsFromDevicesTitle,
+                    style: TextStyle(
+                      color: look.ink,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (_items.length > 1)
+                  TextButton(
+                    key: const ValueKey('downloads-other-devices-all'),
+                    onPressed: () => unawaited(_startAll()),
+                    child: Text(l.downloadAll),
+                  ),
+              ],
             ),
             const SizedBox(height: 4),
             Padding(

@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,6 +37,10 @@ class DownloadRegistry {
 
   static const deviceIdKey = 'sync.deviceId';
 
+  /// Bumped whenever a row of this device is noted or removed, for screens
+  /// that list the other devices' downloads.
+  final changes = ValueNotifier<int>(0);
+
   String _deviceId() {
     final have = prefs.getString(deviceIdKey);
     if (have != null) return have;
@@ -57,6 +62,7 @@ class DownloadRegistry {
             device: const Value(''),
           ),
         );
+    changes.value++;
   }
 
   /// Notes that this device no longer has [itemId] of [kind].
@@ -68,6 +74,7 @@ class DownloadRegistry {
               t.device.equals(''),
         ))
         .go();
+    changes.value++;
   }
 
   /// What the reader's other devices have that this one does not, one
