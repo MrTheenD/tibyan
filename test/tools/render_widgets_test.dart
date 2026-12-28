@@ -223,32 +223,118 @@ void main() {
       });
       File('${res.path}/widget_preview_$name.png').writeAsBytesSync(png!);
     }
+
+    // iOS's widget gallery (WidgetKit): the system asks the extension for a
+    // snapshot with `isPreview`, and there is no still-picture setting like
+    // Android's `previewImage`. Each extension therefore bundles a picture
+    // per widget and home-screen size, shown for that snapshot before the
+    // app has written anything to the App Group.
+    final iosPreviews = <String, ({String dir, Widget cell})>{
+      for (final face in const [
+        WidgetFace.khatma,
+        WidgetFace.verse,
+        WidgetFace.tasbih,
+        WidgetFace.actions,
+      ])
+        for (final shape in widgetShapesFor(face))
+          'widget_preview_${face.name}_${shape.name}': (
+            dir: face == WidgetFace.tasbih || face == WidgetFace.actions
+                ? 'apple/TibyanActions/Assets.xcassets'
+                : 'apple/TibyanWidget/Assets.xcassets',
+            cell: _Filled(
+              art: buildWidgetArt(face, shape, night, l),
+              clip: false,
+            ),
+          ),
+      for (final shape in widgetShapesFor(WidgetFace.prayer))
+        'widget_preview_prayer_${shape.name}': (
+          dir: 'apple/TibyanWidget/Assets.xcassets',
+          cell: _Filled(
+            art: buildPrayerArt(PrayerKind.asr, shape, l, hijriDay: 9),
+            texts: {
+              ..._texts,
+              'prayer': _prayers[PrayerKind.asr]!.$1,
+              'adhan': _prayers[PrayerKind.asr]!.$2,
+              'rest': _prayers[PrayerKind.asr]!.$3,
+            },
+            clip: false,
+          ),
+        ),
+    };
+    for (final MapEntry(key: name, value: preview) in iosPreviews.entries) {
+      final k = GlobalKey();
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.rtl,
+          child: Center(
+            child: RepaintBoundary(key: k, child: preview.cell),
+          ),
+        ),
+      );
+      await tester.pump();
+      final set = Directory('${preview.dir}/$name.imageset')
+        ..createSync(recursive: true);
+      for (final scale in const [2, 3]) {
+        final png = await tester.runAsync(() async {
+          final box =
+              k.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final image = await box.toImage(pixelRatio: scale.toDouble());
+          final d = await image.toByteData(format: ui.ImageByteFormat.png);
+          return d!.buffer.asUint8List();
+        });
+        File('${set.path}/$name@${scale}x.png').writeAsBytesSync(png!);
+      }
+      File('${set.path}/Contents.json').writeAsStringSync('''
+{
+  "images" : [
+    {
+      "filename" : "$name@2x.png",
+      "idiom" : "universal",
+      "scale" : "2x"
+    },
+    {
+      "filename" : "$name@3x.png",
+      "idiom" : "universal",
+      "scale" : "3x"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
+''');
+    }
   }, skip: !run);
 }
 
 /// A picture with its slots filled as a widget would.
 class _Filled extends StatelessWidget {
-  const _Filled({required this.art, this.texts = _texts});
+  const _Filled({required this.art, this.texts = _texts, this.clip = true});
 
   final WidgetArt art;
   final Map<String, String> texts;
 
+  /// Rounded corners as Android's picker shows them; iOS masks the widget
+  /// itself, so its pictures are drawn to the edge.
+  final bool clip;
+
   @override
   Widget build(BuildContext context) {
     final s = art.size;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: SizedBox.fromSize(
-        size: s,
-        child: Stack(
-          children: [
-            Positioned.fill(child: art.art),
-            for (final slot in art.slots)
-              Positioned.fromRect(rect: slot.rect, child: _slot(slot)),
-          ],
-        ),
+    final content = SizedBox.fromSize(
+      size: s,
+      child: Stack(
+        children: [
+          Positioned.fill(child: art.art),
+          for (final slot in art.slots)
+            Positioned.fromRect(rect: slot.rect, child: _slot(slot)),
+        ],
       ),
     );
+    return clip
+        ? ClipRRect(borderRadius: BorderRadius.circular(22), child: content)
+        : content;
   }
 
   Widget _slot(WidgetSlot slot) {

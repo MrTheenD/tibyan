@@ -32,7 +32,9 @@
 		3B189FCAA8B6303E7A16F6CC /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7E791996DFBC52CB8FF6422C /* AppIntents.framework */; };
 		3EAE39BB0D8963D537E07399 /* TibyanActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 656A085AD7E180ABD89D8174 /* TibyanActions.swift */; };
 		4830DBA32534CC69350A2940 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 39AD5BD83E80C1825FC20FDB /* SwiftUI.framework */; };
+		4CCEDD8085379EA844DFB749 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F21248DDA57D563EAECEF0D9 /* Assets.xcassets */; };
 		70FFEC79D94C248C92D34AC2 /* WidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99535385D0A7BE05AEE01504 /* WidgetStore.swift */; };
+		75DD55442FBBDCEA880DFE01 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 235181B76D1D99ABB879DB9C /* Assets.xcassets */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		7A1B2C3D4E5F600100000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7A1B2C3D4E5F600100000002 /* InfoPlist.strings */; };
 		8130F112090A1A2FB7B6F115 /* TibyanWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9C2B531F99FAAE1A4EA7ACBE /* TibyanWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -106,6 +108,7 @@
 /* Begin PBXFileReference section */
 		0C6FCED0BD2E32D859CB47B1 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = Platforms/MacOSX.platform/Developer/SDKs/MacOSX26.0.sdk/System/Library/Frameworks/WidgetKit.framework; sourceTree = DEVELOPER_DIR; };
 		2312EBE231234B93882CB2F5 /* TibyanWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TibyanWidget.swift; sourceTree = "<group>"; };
+		235181B76D1D99ABB879DB9C /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		331C80D5294CF71000263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		331C80D7294CF71000263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		333000ED22D3DE5D00554162 /* Warnings.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Warnings.xcconfig; sourceTree = "<group>"; };
@@ -139,6 +142,7 @@
 		C339E1DE71E68D40438A7438 /* Widget-macos.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = "Widget-macos.entitlements"; sourceTree = "<group>"; };
 		D5A7A11E2F00000100000004 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		E68A71668F4C9B112B26FB47 /* Widget-macos.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = "Widget-macos.xcconfig"; sourceTree = "<group>"; };
+		F21248DDA57D563EAECEF0D9 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -186,6 +190,7 @@
 			isa = PBXGroup;
 			children = (
 				2312EBE231234B93882CB2F5 /* TibyanWidget.swift */,
+				F21248DDA57D563EAECEF0D9 /* Assets.xcassets */,
 			);
 			name = TibyanWidget;
 			path = TibyanWidget;
@@ -301,6 +306,7 @@
 			isa = PBXGroup;
 			children = (
 				656A085AD7E180ABD89D8174 /* TibyanActions.swift */,
+				235181B76D1D99ABB879DB9C /* Assets.xcassets */,
 			);
 			name = TibyanActions;
 			path = TibyanActions;
@@ -466,6 +472,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4CCEDD8085379EA844DFB749 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -473,6 +480,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				75DD55442FBBDCEA880DFE01 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

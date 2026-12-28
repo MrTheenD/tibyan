@@ -29,6 +29,8 @@ struct ActionsEntry: TimelineEntry {
   let hasPortion: Bool
   let done: Bool
   var variant = "handasi_light"
+  /// The widget gallery's snapshot: show the bundled preview picture.
+  var isPreview = false
 }
 
 private func actionsEntry(for date: Date, variant: String = "handasi_light") -> ActionsEntry {
@@ -51,7 +53,12 @@ struct ActionsProvider: AppIntentTimelineProvider {
   }
 
   func snapshot(for configuration: WidgetLookIntent, in context: Context) async -> ActionsEntry {
-    actionsEntry(for: Date(), variant: configuration.variant)
+    if context.isPreview {
+      return ActionsEntry(
+        date: Date(), title: "تبيان", portion: "الكهف ص ٢٩٣–٣٠٢", hasPortion: true, done: false,
+        variant: configuration.variant, isPreview: true)
+    }
+    return actionsEntry(for: Date(), variant: configuration.variant)
   }
 
   // Now, then again at midnight (a new day's portion, the done mark cleared).
@@ -151,7 +158,9 @@ struct ActionsView: View {
   }
 
   @ViewBuilder private var homeBody: some View {
-    if let spec = LookSpec.load(
+    if entry.isPreview, let shape = family.previewShape {
+      WidgetPreviewPicture(name: "widget_preview_actions_\(shape)")
+    } else if let spec = LookSpec.load(
       face: entry.done ? "actionsDone" : "actions",
       shape: family == .systemSmall ? .small : .medium, variant: entry.variant)
     {
@@ -232,6 +241,8 @@ struct TasbihEntry: TimelineEntry {
   /// «٢/٤ – ١٢/٣٣» for a dhikr said in stages.
   var stage: String? = nil
   var variant = "handasi_light"
+  /// The widget gallery's snapshot: show the bundled preview picture.
+  var isPreview = false
 }
 
 /// For a dhikr said in stages (`tasbih_stages`: `33,33,33,1`), the stage
@@ -269,7 +280,12 @@ struct TasbihProvider: AppIntentTimelineProvider {
   }
 
   func snapshot(for configuration: WidgetLookIntent, in context: Context) async -> TasbihEntry {
-    tasbihEntry(variant: configuration.variant)
+    if context.isPreview {
+      return TasbihEntry(
+        date: Date(), dhikr: "سُبْحَانَ اللَّهِ", count: 20,
+        variant: configuration.variant, isPreview: true)
+    }
+    return tasbihEntry(variant: configuration.variant)
   }
 
   func timeline(for configuration: WidgetLookIntent, in context: Context) async -> Timeline<TasbihEntry> {
@@ -318,7 +334,9 @@ struct TasbihView: View {
 
   /// The home screen's (or the desktop's) widget.
   @ViewBuilder private var home: some View {
-    if let spec = LookSpec.load(
+    if entry.isPreview, let shape = family.previewShape {
+      WidgetPreviewPicture(name: "widget_preview_tasbih_\(shape)")
+    } else if let spec = LookSpec.load(
       face: "tasbih", shape: family == .systemSmall ? .small : .medium, variant: entry.variant)
     {
       // The spec's `count` is the whole picture: a touch anywhere counts.

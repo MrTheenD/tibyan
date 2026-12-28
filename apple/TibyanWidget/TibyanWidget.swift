@@ -20,6 +20,8 @@ struct KhatmaEntry: TimelineEntry {
   var share: Double? = nil
   /// The look to draw in (WidgetLookIntent.variant).
   var variant = "handasi_light"
+  /// The widget gallery's snapshot: show the bundled preview picture.
+  var isPreview = false
 }
 
 private func entry(for date: Date, variant: String = "handasi_light") -> KhatmaEntry {
@@ -44,7 +46,13 @@ struct Provider: AppIntentTimelineProvider {
   }
 
   func snapshot(for configuration: WidgetLookIntent, in context: Context) async -> KhatmaEntry {
-    entry(for: Date(), variant: configuration.variant)
+    if context.isPreview {
+      return KhatmaEntry(
+        date: Date(), title: "الختمة", portion: "الكهف ص ٢٩٣–٣٠٢", reference: "الكهف ١٨",
+        url: nil, dayOf: "اليوم ١٥ من ٣٠", share: 0.48,
+        variant: configuration.variant, isPreview: true)
+    }
+    return entry(for: Date(), variant: configuration.variant)
   }
 
   // Today now, then each of the next days at midnight.
@@ -93,7 +101,9 @@ struct KhatmaWidgetView: View {
       .containerBackground(.clear, for: .widget)
     #endif
     default:
-      if let spec = LookSpec.load(
+      if entry.isPreview, let shape = family.previewShape {
+        WidgetPreviewPicture(name: "widget_preview_khatma_\(shape)")
+      } else if let spec = LookSpec.load(
         face: "khatma", shape: family == .systemSmall ? .small : .medium, variant: entry.variant)
       {
         LookCanvas(
@@ -191,6 +201,8 @@ struct VerseEntry: TimelineEntry {
   var surah = ""
   var number = ""
   var variant = "handasi_light"
+  /// The widget gallery's snapshot: show the bundled preview picture.
+  var isPreview = false
 }
 
 private func verseEntry(for date: Date, variant: String = "handasi_light") -> VerseEntry {
@@ -221,7 +233,16 @@ struct VerseProvider: AppIntentTimelineProvider {
   }
 
   func snapshot(for configuration: WidgetLookIntent, in context: Context) async -> VerseEntry {
-    verseEntry(for: Date(), variant: configuration.variant)
+    if context.isPreview {
+      // content.db 68:48, verbatim (the same sample the rendered pictures
+      // use); the lock screen's rectangular widget draws these words live.
+      return VerseEntry(
+        date: Date(), title: "آية اليوم",
+        text: "فَٱصۡبِرۡ لِحُكۡمِ رَبِّكَ وَلَا تَكُن كَصَاحِبِ ٱلۡحُوتِ إِذۡ نَادَىٰ وَهُوَ مَكۡظُومٞ ﰯ",
+        reference: "القلم ٤٨", url: nil, surah: "سورة القلم", number: "٤٨",
+        variant: configuration.variant, isPreview: true)
+    }
+    return verseEntry(for: Date(), variant: configuration.variant)
   }
 
   func timeline(for configuration: WidgetLookIntent, in context: Context) async -> Timeline<VerseEntry> {
@@ -256,6 +277,9 @@ struct VerseWidgetView: View {
       .containerBackground(.clear, for: .widget)
     #endif
     default:
+      if entry.isPreview, let shape = family.previewShape {
+        WidgetPreviewPicture(name: "widget_preview_verse_\(shape)")
+      } else
       // The large verse has its own picture (drawn since the Zellige
       // widgets); until the app draws it, the small one, scaled.
       if let spec = family == .systemLarge
@@ -359,6 +383,8 @@ struct PrayerEntry: TimelineEntry {
   let date: Date
   let next: PrayerTime?
   let rest: [PrayerTime]
+  /// The widget gallery's snapshot: show the bundled preview picture.
+  var isPreview = false
 }
 
 private func prayerTimes() -> [PrayerTime] {
@@ -390,6 +416,22 @@ struct PrayerProvider: TimelineProvider {
   }
 
   func getSnapshot(in context: Context, completion: @escaping (PrayerEntry) -> Void) {
+    if context.isPreview {
+      let now = Date()
+      completion(
+        PrayerEntry(
+          date: now,
+          next: PrayerTime(
+            kind: "asr", name: "العصر", at: now.addingTimeInterval(3600), shown: "٢:٣٥ م"),
+          rest: [
+            PrayerTime(
+              kind: "maghrib", name: "المغرب", at: now.addingTimeInterval(9000), shown: "٤:٥٩ م"),
+            PrayerTime(
+              kind: "isha", name: "العشاء", at: now.addingTimeInterval(15000), shown: "٦:٢١ م"),
+          ],
+          isPreview: true))
+      return
+    }
     completion(prayerEntry(at: Date(), prayerTimes()))
   }
 
@@ -410,6 +452,14 @@ struct PrayerWidgetView: View {
   @Environment(\.widgetFamily) private var family
 
   var body: some View {
+    if entry.isPreview, let shape = family.previewShape {
+      WidgetPreviewPicture(name: "widget_preview_prayer_\(shape)")
+    } else {
+      liveBody
+    }
+  }
+
+  @ViewBuilder private var liveBody: some View {
     let data = WidgetStore.defaults
     let url = URL(string: "tibyan://prayer?homeWidget")
     let name =
