@@ -80,7 +80,11 @@ class DownloadRow extends StatelessWidget {
     this.done = false,
     this.leading,
     this.isNew = false,
+    this.onTap,
   });
+
+  /// Opens the item's screen (the reciter's surahs), when it has one.
+  final VoidCallback? onTap;
 
   /// Marked «جديد».
   final bool isNew;
@@ -102,54 +106,61 @@ class DownloadRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Card(
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 8, 12),
-          child: Row(
-            children: [
-              if (leading != null) ...[
-                ExcludeSemantics(child: leading!),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Semantics(
-                  liveRegion: true,
-                  label: spokenMeta(
-                    [
-                      title,
-                      if (isNew) AppLocalizations.of(context).newBadge,
-                      status,
-                    ].join('. '),
-                  ),
-                  excludeSemantics: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      MetaText(
+        clipBehavior: onTap == null ? Clip.none : Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 8, 12),
+            child: Row(
+              children: [
+                if (leading != null) ...[
+                  ExcludeSemantics(child: leading!),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    label: spokenMeta(
+                      [
                         title,
-                        style: TextStyle(
-                          color: t.ink,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (isNew) ...[
-                        const SizedBox(height: 4),
-                        const NewBadge(),
-                      ],
-                      if (!done) ...[
-                        const SizedBox(height: 8),
-                        LinearProgressIndicator(value: fraction, minHeight: 6),
-                      ],
-                      const SizedBox(height: 6),
-                      MetaText(
+                        if (isNew) AppLocalizations.of(context).newBadge,
                         status,
-                        style: TextStyle(color: t.muted, fontSize: 12),
-                      ),
-                    ],
+                      ].join('. '),
+                    ),
+                    excludeSemantics: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        MetaText(
+                          title,
+                          style: TextStyle(
+                            color: t.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (isNew) ...[
+                          const SizedBox(height: 4),
+                          const NewBadge(),
+                        ],
+                        if (!done) ...[
+                          const SizedBox(height: 8),
+                          LinearProgressIndicator(
+                            value: fraction,
+                            minHeight: 6,
+                          ),
+                        ],
+                        const SizedBox(height: 6),
+                        MetaText(
+                          status,
+                          style: TextStyle(color: t.muted, fontSize: 12),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              ...actions,
-            ],
+                ...actions,
+              ],
+            ),
           ),
         ),
       ),

@@ -339,7 +339,13 @@ class _OtherDevicesCardState extends ConsumerState<_OtherDevicesCard> {
   /// Downloads every offered item, one after the other.
   Future<void> _startAll() async {
     for (final item in [..._items]) {
-      await _start(item, reload: false);
+      try {
+        await _start(item, reload: false);
+      } catch (e) {
+        debugPrint(
+          'downloads from devices: ${item.kind.name}:${item.itemId}: $e',
+        );
+      }
     }
     await _load();
   }
@@ -356,7 +362,8 @@ class _OtherDevicesCardState extends ConsumerState<_OtherDevicesCard> {
         final parts = item.itemId.split('-');
         final reciterId = parts.length >= 3 ? int.tryParse(parts[1]) : null;
         final surah = parts.length >= 3 ? int.tryParse(parts[2]) : null;
-        final all = ref.read(allRecitersProvider).value ?? const <ReciterRow>[];
+        final all = await ref.read(allRecitersProvider.future);
+        if (!mounted) return;
         final r = all.where((r) => r.id == reciterId).firstOrNull;
         if (r == null || surah == null) return;
         await ref
@@ -1365,6 +1372,8 @@ class _CatalogBuilder extends ConsumerWidget {
                         name: arabic ? r.nameAr : r.nameEn,
                       ),
                       title: label,
+                      onTap: () =>
+                          context.push('/mushaf/audio?reciter=${r.id}'),
                       fraction: have.length / 114,
                       done: true,
                       status: have.isEmpty
