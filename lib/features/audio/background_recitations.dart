@@ -109,6 +109,29 @@ class BackgroundRecitations implements DownloadHandler {
         (r.status == TaskStatus.failed || r.status == TaskStatus.notFound);
   }
 
+  /// Notes on this device the surahs already kept on disk (downloaded
+  /// before this registry kept them, or whose row went), so another
+  /// device's offer for them clears instead of staying and doing nothing
+  /// on «download».
+  Future<void> noteExisting() async {
+    final dir = Directory(p.join(files.root.path, 'audio'));
+    if (!dir.existsSync()) return;
+    for (final reciterDir in dir.listSync().whereType<Directory>()) {
+      final reciter = int.tryParse(p.basename(reciterDir.path));
+      if (reciter == null) continue;
+      for (final surah in files.downloaded(reciter)) {
+        await _noteExisting(reciter, surah);
+      }
+    }
+  }
+
+  Future<void> _noteExisting(int reciter, int surah) =>
+      registry?.noteIfMissing(
+            DownloadKind.recitation,
+            taskIdFor(reciter, surah),
+          ) ??
+      Future.value();
+
   /// Queues one surah unless it is on the device or already queued; one
   /// that failed is tried again.
   Future<void> enqueue(
@@ -120,7 +143,10 @@ class BackgroundRecitations implements DownloadHandler {
     if (words?.packed(reciter.id) ?? false) {
       unawaited(words!.ensure(reciter.id));
     }
-    if (files.has(reciter.id, surah)) return;
+    if (files.has(reciter.id, surah)) {
+      await _noteExisting(reciter.id, surah);
+      return;
+    }
     final id = taskIdFor(reciter.id, surah);
     if (failed(reciter.id, surah)) await _downloads.forget(id);
     if (queued(reciter.id, surah) && await _downloads.taskForId(id) != null) {
@@ -319,11 +345,13 @@ class BackgroundRecitations implements DownloadHandler {
 }
 
 /// The app's one [BackgroundRecitations].
-final backgroundRecitationsProvider = Provider<BackgroundRecitations>(
-  (ref) => BackgroundRecitations(
+final backgroundRecitationsProvider = Provider<BackgroundRecitations>((ref) {
+  final bg = BackgroundRecitations(
     downloads: ref.watch(backgroundDownloadsProvider),
     files: ref.watch(audioFilesProvider),
     words: ref.watch(wordTimingPacksProvider),
     registry: ref.watch(downloadRegistryProvider),
-  ),
-);
+  );
+  unawaited(bg.noteExisting().catchError((_) {}));
+  return bg;
+});

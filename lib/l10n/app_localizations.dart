@@ -9600,6 +9600,78 @@ abstract class AppLocalizations {
   /// **'يكتمل تحميل السور كلها بعد مغادرة الشاشة، وصار الانتقال إلى صفحة أكثر ثباتًا، والرجوع من نتيجة البحث يعيدك إلى النتائج.'**
   String get wn205FixesBody;
 
+  /// No description provided for @wn220Sync.
+  ///
+  /// In ar, this message translates to:
+  /// **'المزامنة بين أجهزتك'**
+  String get wn220Sync;
+
+  /// No description provided for @wn220SyncBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعداداتك ومصحفك وأذكارك ووِردك وسجل تحميلاتك تنتقل بين هاتفك وحاسوبك. تتعدد مزوّدات المزامنة، ولكل مزوّد معاينة قبل تبديلك إليه.'**
+  String get wn220SyncBody;
+
+  /// No description provided for @wn220Downloads.
+  ///
+  /// In ar, this message translates to:
+  /// **'مركز تحميلات مطوّر'**
+  String get wn220Downloads;
+
+  /// No description provided for @wn220DownloadsBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل ما نزّلته أجهزتك الأخرى في بطاقة واحدة، مع زر «تحميل الكل» وتنزيل لكل عنصر، وتتحدث البطاقة وحدها عند انتهاء أي تحميل، ويأخذك الإشعار إلى المركز بضغطة.'**
+  String get wn220DownloadsBody;
+
+  /// No description provided for @wn220Names.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم الملف في كل رسالة'**
+  String get wn220Names;
+
+  /// No description provided for @wn220NamesBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسالة اكتمال التحميل وقائمة التحميلات ورسائل المزامنة تعرض اسم الملف الحقيقي: السورة والقارئ، والأذان مع نسخة الفجر، والمصاحف والتفاسير والأذكار والأدوات.'**
+  String get wn220NamesBody;
+
+  /// No description provided for @wn220Surahs.
+  ///
+  /// In ar, this message translates to:
+  /// **'نزّل السور التي تريدها وحدها'**
+  String get wn220Surahs;
+
+  /// No description provided for @wn220SurahsBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'في القراءات الصوتية اضغط على اسم القارئ ليعرض سوره وحده، ثم نزّل ما شئت منها بدلًا من تحميل المصحف كاملًا.'**
+  String get wn220SurahsBody;
+
+  /// No description provided for @wn220Percent.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسبة التحميل داخل الدائرة'**
+  String get wn220Percent;
+
+  /// No description provided for @wn220PercentBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تظهر النسبة المئوية داخل دائرة التقدم لكل ملف أثناء تنزيله، حتى أثناء تشغيل السورة من شاشة الاستماع.'**
+  String get wn220PercentBody;
+
+  /// No description provided for @wn220Fixes.
+  ///
+  /// In ar, this message translates to:
+  /// **'إصلاحات وتحسينات'**
+  String get wn220Fixes;
+
+  /// No description provided for @wn220FixesBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'صور الشيخين أحمد نعينع ومحمود عبد الحكم ظاهرة في مركز التحميلات وشاشة الاستماع، ورسالة انتهاء التحميل لا تتكرر عند كل تشغيل، وما هو موجود على جهازك لا يُعرض عليك مرة أخرى كأنه من جهاز آخر.'**
+  String get wn220FixesBody;
+
   /// No description provided for @khatmaPlansLoadFailed.
   ///
   /// In ar, this message translates to:

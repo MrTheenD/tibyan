@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tibyan/features/home/whats_new.dart';
@@ -90,10 +91,15 @@ void main() {
     String text(Iterable<WhatsNewItem> items) =>
         [for (final i in items) '${i.title}\n${i.body}'].join('\n');
 
-    test('2.1.0 then 2.0.5, and the sheet opens for the newest', () {
+    test('2.2.0 then 2.1.0 then 2.0.5, and the sheet opens for the '
+        'newest', () {
       for (final l in languages) {
         final groups = whatsNewGroups(l, large: true);
-        expect([for (final g in groups) g.version], ['2.1.0', '2.0.5']);
+        expect([for (final g in groups) g.version], [
+          '2.2.0',
+          '2.1.0',
+          '2.0.5',
+        ]);
         expect(groups.first.version, whatsNewId);
         for (final i in items(l, large: true)) {
           expect(i.title.trim(), isNotEmpty);
@@ -105,15 +111,16 @@ void main() {
     test('no riwaya is announced until it is listed', () {
       expect(whatsNewRiwayat, [WhatsNewRiwaya.susi]);
       for (final l in languages) {
-        expect(
-          whatsNewGroups(
-            l,
-            large: false,
-            riwayat: const [],
-          ).first.items.first.title,
-          l.wn210Hidden,
-        );
-        final first = whatsNewGroups(l, large: false).first.items.first;
+        final v210 = whatsNewGroups(
+          l,
+          large: false,
+          riwayat: const [],
+        ).firstWhere((g) => g.version == '2.1.0');
+        expect(v210.items.first.title, l.wn210Hidden);
+        final first = whatsNewGroups(
+          l,
+          large: false,
+        ).firstWhere((g) => g.version == '2.1.0').items.first;
         expect(first.body, contains(l.wn210RiwayaSusi));
         expect(first.body, isNot(contains(l.wn210RiwayaHisham)));
       }
@@ -192,7 +199,9 @@ void main() {
       for (final (l, cases) in [(languages[0], ar), (languages[1], en)]) {
         for (final MapEntry(key: riwayat, value: (title, body))
             in cases.entries) {
-          final first = items(l, riwayat: riwayat).first;
+          final first = items(l, riwayat: riwayat)
+              .firstWhere((i) => i.reciters.isEmpty && i.icon ==
+                  Icons.auto_stories_outlined);
           expect(first.title, title);
           expect(first.body, body);
         }
@@ -257,7 +266,11 @@ void main() {
           expect(uri.path, '/settings/section/mushaf');
           expect(settings, contains(focus));
         } else {
-          expect(uri.path, anyOf('/khatma', '/search'));
+          expect(
+            uri.path,
+            anyOf('/khatma', '/search', '/settings/sync', '/downloads',
+                '/mushaf/audio'),
+          );
         }
       }
     });

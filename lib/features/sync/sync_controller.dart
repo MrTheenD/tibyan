@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show SnackBarAction;
 import 'package:flutter/widgets.dart' show AppLifecycleListener, Text;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
 
@@ -13,6 +12,7 @@ import '../prayer/prayer_providers.dart' show iqamaProvider;
 import '../../core/db/habit_tables.dart' show newUuid;
 import '../../core/downloads/download_notices_host.dart' show appMessengerKey;
 import '../../core/downloads/download_registry.dart';
+import '../../core/router/app_router.dart' show appRouterProvider;
 import '../../core/settings/settings_controller.dart';
 import '../../core/ui/app_toast.dart';
 import '../../l10n/app_localizations.dart';
@@ -476,7 +476,11 @@ class CloudSyncController extends Notifier<CloudSyncState> {
         content: Text(l.downloadsFromDevicesNotice),
         action: SnackBarAction(
           label: l.downloadsOpen,
-          onPressed: () => GoRouter.maybeOf(ctx)?.push('/downloads'),
+          // The messenger's own context sits above the router, so
+          // `GoRouter.maybeOf` finds nothing; go through the app's router.
+          onPressed: () => unawaited(
+            ref.read(appRouterProvider).push<void>('/downloads'),
+          ),
         ),
       ),
     );

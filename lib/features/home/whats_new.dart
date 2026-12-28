@@ -68,6 +68,46 @@ List<WhatsNewGroup> whatsNewGroups(
   List<ReciterRow> reciters = const [],
 }) => [
   for (final group in <WhatsNewGroup>[
+    // 2.2.0: cross-device sync and the redesigned downloads center
+    // (`wn220…` in both arb files).
+    (
+      version: '2.2.0',
+      items: [
+        WhatsNewItem(
+          icon: Icons.sync_outlined,
+          title: l.wn220Sync,
+          body: l.wn220SyncBody,
+          route: '/settings/sync',
+        ),
+        WhatsNewItem(
+          icon: Icons.download_for_offline_outlined,
+          title: l.wn220Downloads,
+          body: l.wn220DownloadsBody,
+          route: '/downloads',
+        ),
+        WhatsNewItem(
+          icon: Icons.label_outline,
+          title: l.wn220Names,
+          body: l.wn220NamesBody,
+        ),
+        WhatsNewItem(
+          icon: Icons.headphones_outlined,
+          title: l.wn220Surahs,
+          body: l.wn220SurahsBody,
+          route: '/mushaf/audio',
+        ),
+        WhatsNewItem(
+          icon: Icons.donut_large_outlined,
+          title: l.wn220Percent,
+          body: l.wn220PercentBody,
+        ),
+        WhatsNewItem(
+          icon: Icons.handyman_outlined,
+          title: l.wn220Fixes,
+          body: l.wn220FixesBody,
+        ),
+      ],
+    ),
     (
       version: '2.1.0',
       items: [

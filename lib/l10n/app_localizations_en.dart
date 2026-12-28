@@ -5727,6 +5727,48 @@ class AppLocalizationsEn extends AppLocalizations {
       'Downloading all the surahs now finishes after you leave the screen, going to a page is steadier, and Back from a search result returns to the results.';
 
   @override
+  String get wn220Sync => 'Sync across your devices';
+
+  @override
+  String get wn220SyncBody =>
+      'Your settings, mushaf, adhkar, wird and download history move between your phone and computer. More than one sync provider is available, each with a preview before you switch to it.';
+
+  @override
+  String get wn220Downloads => 'A redesigned downloads center';
+
+  @override
+  String get wn220DownloadsBody =>
+      'Everything your other devices downloaded is in one card, with a Download all button and a download button for each item; the card updates by itself as downloads finish, and the notification opens the center with a tap.';
+
+  @override
+  String get wn220Names => 'File names in every message';
+
+  @override
+  String get wn220NamesBody =>
+      'Download completion, the downloads list and sync messages show the real file name: the surah and reciter, the adhan with its Fajr version, and the mushafs, tafsirs, adhkar and tools.';
+
+  @override
+  String get wn220Surahs => 'Download just the surahs you want';
+
+  @override
+  String get wn220SurahsBody =>
+      'In recitations, tap a reciter\'s name to see only their surahs, then download what you want instead of the whole mushaf.';
+
+  @override
+  String get wn220Percent => 'Download percentage inside the circle';
+
+  @override
+  String get wn220PercentBody =>
+      'The percentage now shows inside the progress circle for every file, even while a surah is playing on the listening screen.';
+
+  @override
+  String get wn220Fixes => 'Fixes and improvements';
+
+  @override
+  String get wn220FixesBody =>
+      'The portraits of Sheikh Ahmad Naina and Sheikh Mahmoud Abdulhakam now show in the downloads center and the listening screen, the download-complete message no longer repeats on every launch, and what is already on your device is no longer offered again as another device\'s.';
+
+  @override
   String get khatmaPlansLoadFailed =>
       'The khatmas could not be loaded. Try again shortly.';
 
