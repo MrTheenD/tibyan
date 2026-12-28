@@ -10,6 +10,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent.parent
@@ -30,22 +31,34 @@ class SpecTest(unittest.TestCase):
     def test_surahs(self):
         self.assertEqual(mt.parse_surahs('1,9,21-23', 'sudais'), [1, 9, 21, 22, 23])
         self.assertEqual(len(mt.parse_surahs('all', 'sudais')), 114)
-        missing = mt.parse_surahs('missing', 'mustafa-ismail')
-        self.assertEqual(len(missing), 57)
-        self.assertNotIn(1, missing)
-        # Mohammad Sayed (Warsh): the 50 surahs whose published timing counts as Hafs does
-        self.assertEqual(len(mt.parse_surahs('missing', 'warsh-msayed-105')), 50)
-        self.assertEqual(mt.parse_surahs('missing', 'warsh-abdulbasit-106'), list(range(1, 115)))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(tf, 'DATA', Path(tmp)):
+            timed = tf.DATA / 'partial'
+            timed.mkdir()
+            for name in ('001.json', '003.json', '114.json', 'audio.json', '2.json'):
+                (timed / name).write_text('{}', encoding='utf-8')
+            expected = [2, *range(4, 114)]
+            self.assertEqual(mt.parse_surahs('missing', 'partial'), expected)
+            self.assertEqual(mt.parse_surahs('missing', 'unpublished'), list(range(1, 115)))
 
     def test_verses(self):
-        sudais = mt.reciter('sudais')
-        self.assertEqual(mt.parse_verses('2:3,1:5', sudais), [(1, 5), (2, 3)])
-        flagged = mt.parse_verses('flagged', sudais)
-        self.assertEqual(len(flagged), 39)          # MISSING_DATA ث13
-        self.assertIn((37, 78), flagged)
-        known = mt.parse_verses('known', mt.reciter('abdulbasit'))
-        self.assertEqual(len(known), 9)             # the overlaps fix-known leaves
-        self.assertIn((48, 15), known)
+        reciter = {'slug': 'fixture', 'publish': True}
+        self.assertEqual(mt.parse_verses('2:3,1:5,2:3', reciter), [(1, 5), (2, 3)])
+        with tempfile.TemporaryDirectory() as tmp, patch.object(tf, 'DATA', Path(tmp)):
+            (tf.DATA / reciter['slug']).mkdir()
+            tf.surah_path('fixture', 2).write_text(json.dumps({
+                'surah': 2,
+                'verses': [[0, 0, 500, []], [1, 500, 1000, [[1, 510, 900]]],
+                           [2, 1000, 1500, []]],
+            }), encoding='utf-8')
+            (tf.DATA / 'known_errors.json').write_text(json.dumps({'errors': [
+                ['fixture', 48, 15, 2, 'word_overlap'],
+                ['fixture', 48, 15, 3, 'word_overlap'],
+                ['fixture', 2, 3, 2, 'word_overlap'],
+                ['other', 3, 5, 2, 'word_overlap'],
+                ['fixture', 4, 6, 0, 'verse_past_audio'],
+            ]}), encoding='utf-8')
+            self.assertEqual(mt.parse_verses('flagged', reciter), [(2, 2)])
+            self.assertEqual(mt.parse_verses('known', reciter), [(2, 3), (48, 15)])
 
     def test_plan_covers_the_spec_once(self):
         r = mt.reciter('tablawi')
@@ -70,23 +83,34 @@ class SpecTest(unittest.TestCase):
         self.assertEqual(riwaya['verses'], [[1, 0, 900, []]])
 
     def test_credit(self):
-        doc = tf.load_json(tf.DATA / 'reciters.json')
-        new = mt.credit(json.loads(json.dumps(doc)), 'warsh-abdulbasit-106', 'surahs', [1, 2, 3], [], False, '2026-10-05')
-        r = next(x for x in new['reciters'] if x['slug'] == 'warsh-abdulbasit-106')
-        self.assertTrue(r['publish'])
-        self.assertEqual(r['verse_timing']['attribution'], 'Tibyan')
-        self.assertEqual(r['verse_timing']['licence'], mt.LICENCE)
-        self.assertIn('1-3', r['note'])
-        part = mt.credit(json.loads(json.dumps(doc)), 'abdulbasit', 'verses', [], [(48, 15)], True, '2026-10-05')
-        r = next(x for x in part['reciters'] if x['slug'] == 'abdulbasit')
-        self.assertEqual(r['measured']['word_verses'], ['48:15'])
-        self.assertIn('quran-align', r['word_timing']['source'])
-        self.assertIn('Tibyan', r['word_timing']['attribution'])
-        self.assertNotIn('Tibyan', r['verse_timing']['attribution'])
-        mi = mt.credit(json.loads(json.dumps(doc)), 'mustafa-ismail', 'surahs', [2, 3], [], True, '2026-10-05')
-        r = next(x for x in mi['reciters'] if x['slug'] == 'mustafa-ismail')
-        self.assertEqual(r['measured']['surahs'], [2, 3])
-        self.assertEqual(r['word_timing']['attribution'], 'Tibyan')
+        today = '2026-10-05'
+        unpublished = {'slug': 'unpublished', 'riwaya': 'warsh', 'publish': False}
+        mt.credit({'reciters': [unpublished]}, 'unpublished', 'surahs', [1, 2, 3], [], False, today)
+        self.assertTrue(unpublished['publish'])
+        self.assertEqual(unpublished['verse_timing']['attribution'], 'Tibyan')
+        self.assertEqual(unpublished['verse_timing']['licence'], mt.LICENCE)
+        self.assertIn('1-3', unpublished['note'])
+
+        verse_credit = {'attribution': 'Original verse source'}
+        existing = {
+            'slug': 'existing',
+            'publish': True,
+            'measured': {'word_verses': ['2:181', '48:15']},
+            'verse_timing': verse_credit.copy(),
+            'word_timing': {'source': 'quran-align', 'attribution': 'Original word source'},
+        }
+        mt.credit({'reciters': [existing]}, 'existing', 'verses', [], [(48, 15), (6, 12)], True, today)
+        self.assertEqual(existing['measured']['word_verses'], ['2:181', '6:12', '48:15'])
+        self.assertEqual(existing['measured']['date'], today)
+        self.assertEqual(existing['word_timing']['source'], 'quran-align')
+        self.assertIn('Original word source', existing['word_timing']['attribution'])
+        self.assertIn('Tibyan', existing['word_timing']['attribution'])
+        self.assertEqual(existing['verse_timing'], verse_credit)
+
+        partial = {'slug': 'partial', 'publish': True, 'measured': {'surahs': [3, 4]}}
+        mt.credit({'reciters': [partial]}, 'partial', 'surahs', [2, 3], [], True, today)
+        self.assertEqual(partial['measured']['surahs'], [2, 3, 4])
+        self.assertEqual(partial['word_timing']['attribution'], 'Tibyan')
 
     def test_riwaya_letters_are_read(self):
         self.assertEqual(al.letters('ڢِى'), ['ف', 'ى'])

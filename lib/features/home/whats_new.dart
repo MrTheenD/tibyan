@@ -68,11 +68,12 @@ List<WhatsNewGroup> whatsNewGroups(
   List<ReciterRow> reciters = const [],
 }) => [
   for (final group in <WhatsNewGroup>[
-    // 2.2.0: cross-device sync and the redesigned downloads center
-    // (`wn220…` in both arb files).
+    // 2.2.0: cross-device sync, the redesigned downloads center, recitation
+    // printing and bundled reciter portraits (`wn220…` in both arb files).
     (
       version: '2.2.0',
       items: [
+
         WhatsNewItem(
           icon: Icons.sync_outlined,
           title: l.wn220Sync,
@@ -105,6 +106,22 @@ List<WhatsNewGroup> whatsNewGroups(
           icon: Icons.handyman_outlined,
           title: l.wn220Fixes,
           body: l.wn220FixesBody,
+        ),
+
+        WhatsNewItem(
+          icon: Icons.print_outlined,
+          title: l.wn220RecitePrint,
+          body: l.wn220RecitePrintBody,
+        ),
+        WhatsNewItem(
+          icon: Icons.edit_outlined,
+          title: l.wn220WritingLines,
+          body: l.wn220WritingLinesBody,
+        ),
+        WhatsNewItem(
+          icon: Icons.person_outline,
+          title: l.wn220ReciterPortraits,
+          body: l.wn220ReciterPortraitsBody,
         ),
       ],
     ),

@@ -435,23 +435,15 @@ void main() {
     ]) {
       unawaited(showWhatsNew(home(tester), reciters: ids));
       await tester.pumpAndSettle();
-      // The card sits below the 2.2.0 notes in the list.
-      final scrollable = find
-          .descendant(of: sheet, matching: find.byType(Scrollable))
-          .first;
-      if (shown.isNotEmpty) {
-        await tester.scrollUntilVisible(
-          find.text(l.wn210RecitersTitle(shown.length)),
-          200,
-          scrollable: scrollable,
-        );
-      } else {
-        await tester.scrollUntilVisible(
-          find.text(l.wn210AutoScroll),
-          200,
-          scrollable: scrollable,
-        );
-      }
+      await tester.scrollUntilVisible(
+        find.text(
+          shown.isEmpty ? l.wn210Hidden : l.wn210RecitersTitle(shown.length),
+        ),
+        150,
+        scrollable: find
+            .descendant(of: sheet, matching: find.byType(Scrollable))
+            .first,
+      );
       await tester.pumpAndSettle();
       final avatars = tester.widgetList<ReciterAvatar>(
         find.byType(ReciterAvatar),
@@ -475,13 +467,12 @@ void main() {
       await tester.pumpAndSettle();
       final l = AppLocalizations.of(home(tester));
       await tester.scrollUntilVisible(
-        find.text(l.wn210RecitersTitle(2)),
-        200,
+        find.text(l.wn210RecitersTitle(reciters.length)),
+        150,
         scrollable: find
             .descendant(of: sheet, matching: find.byType(Scrollable))
             .first,
       );
-      await tester.pumpAndSettle();
       final button = find.text(l.wn210RecitersListen).at(at);
       await tester.ensureVisible(button);
       await tester.pumpAndSettle();

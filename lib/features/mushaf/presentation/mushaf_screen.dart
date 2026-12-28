@@ -3832,13 +3832,26 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       _selA = _selB = null;
       _multi = false;
     });
-    ScaffoldMessenger.of(context)
+    final messenger = ScaffoldMessenger.of(context);
+    final shape = Theme.of(context).snackBarTheme.shape;
+    messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         appToast(
           behavior: SnackBarBehavior.floating,
           duration: kToastActionDuration,
-          content: const _ReciteLinesSwitch(),
+          shape: RoundedRectangleBorder(
+            side: shape is OutlinedBorder ? shape.side : BorderSide.none,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          content: _ReciteLinesSwitch(
+            onPrint: (lines) {
+              messenger.hideCurrentSnackBar();
+              unawaited(
+                showRecitePagePrint(context, page: _page, lines: lines),
+              );
+            },
+          ),
         ),
       );
   }
@@ -4140,23 +4153,53 @@ bool recitationTurnsPage(
 /// The small message as recitation mode begins: lines in place of the hidden
 /// words, or none. The same choice is in the settings.
 class _ReciteLinesSwitch extends ConsumerWidget {
-  const _ReciteLinesSwitch();
+  const _ReciteLinesSwitch({required this.onPrint});
+
+  final ValueChanged<bool> onPrint;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final on = ref.watch(memorizePrefsProvider.select((p) => p.reciteLines));
     void set(bool on) =>
         ref.read(memorizePrefsProvider.notifier).setReciteLines(on);
-    return MergeSemantics(
-      child: InkWell(
-        onTap: () => set(!on),
-        child: Row(
-          children: [
-            Expanded(child: Text(AppLocalizations.of(context).reciteLines)),
-            Switch(value: on, onChanged: set),
-          ],
+    final l = AppLocalizations.of(context);
+    final text = DefaultTextStyle.of(context).style;
+    return Row(
+      children: [
+        Expanded(
+          child: Tooltip(
+            message: l.reciteLines,
+            excludeFromSemantics: true,
+            child: MergeSemantics(
+              child: InkWell(
+                onTap: () => set(!on),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l.placeLines,
+                        semanticsLabel: l.reciteLines,
+                        style: text.copyWith(
+                          fontSize: (text.fontSize ?? 15) - 1,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Switch(value: on, onChanged: set),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
-      ),
+        IconButton(
+          onPressed: () => onPrint(ref.read(memorizePrefsProvider).reciteLines),
+          tooltip: l.printOptions,
+          icon: const Icon(Icons.print_outlined),
+          color: text.color,
+        ),
+      ],
     );
   }
 }
