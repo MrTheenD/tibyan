@@ -8898,6 +8898,42 @@ abstract class AppLocalizations {
   /// **'تعذّر تسجيل الدخول إلى Google، فبقيت المزامنة متوقفة. السبب: {reason}'**
   String syncSignInFailed(String reason);
 
+  /// No description provided for @syncUseDrive.
+  ///
+  /// In ar, this message translates to:
+  /// **'استخدام Google Drive بدلًا من iCloud'**
+  String get syncUseDrive;
+
+  /// No description provided for @syncUseICloud.
+  ///
+  /// In ar, this message translates to:
+  /// **'استخدام iCloud بدلًا من Google Drive'**
+  String get syncUseICloud;
+
+  /// No description provided for @syncConnectFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر الاتصال بـ{name}، فلم يتغيّر المزوّد.'**
+  String syncConnectFailed(String name);
+
+  /// No description provided for @syncSwitchTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تبديل المزوّد إلى {name}؟'**
+  String syncSwitchTitle(String name);
+
+  /// No description provided for @syncSwitchBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'{from} فيه {fromDevices} من ملفات الأجهزة، و{to} فيه {toDevices}. لن يُحذف شيء من أي منهما: تبقى نسخة كل سحابة كما هي، وهذا الجهاز يرفع بياناته إلى {to} من جديد.'**
+  String syncSwitchBody(String from, int fromDevices, String to, int toDevices);
+
+  /// No description provided for @syncSwitchConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدّل المزوّد'**
+  String get syncSwitchConfirm;
+
   /// No description provided for @shareVerseVideo.
   ///
   /// In ar, this message translates to:

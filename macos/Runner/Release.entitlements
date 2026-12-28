@@ -32,5 +32,11 @@
 	<true/>
 	<key>com.apple.security.network.client</key>
 	<true/>
+	<!-- Google sign-in (Google Drive sync) keeps its token in this keychain
+	     group; without it the plugin fails with a keychain error. -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.google.GIDSignIn</string>
+	</array>
 </dict>
 </plist>

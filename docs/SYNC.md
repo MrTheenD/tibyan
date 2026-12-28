@@ -148,6 +148,18 @@
 
 1. **iCloud:** تمت (2026-10-26). مفاتيح iCloud (CloudDocuments، الحاوية `iCloud.app.tibyan.tibyan`) في `ios/Runner/Runner.entitlements` و`macos/Runner/DebugProfile.entitlements` و`macos/Runner/Release.entitlements`، ومعها `applinks:altibyan.app` في iOS. بروفايل الآيفون للمتجر الآن «Tibyan AppStore 2026-10». الشاشة تفحص الإتاحة وقت التشغيل كما هي.
 2. **Google:** تمت. Web Client ID في `~/.config/tibyan/google.env` (سطر `TIBYAN_GOOGLE_SERVER_CLIENT_ID=...`، خارج المستودع). كل بناء يمرّره بـ `--dart-define-from-file=$HOME/.config/tibyan/google.env` (فلاتر يقبل ملف ‎.env مباشرة)، مثلًا: `flutter build appbundle --release --build-number=N --dart-define-from-file=$HOME/.config/tibyan/google.env`. بدونه يبقى Google Drive «غير متاح في هذه النسخة».
+2ب. **Google Drive على Apple** (جديد، ٢٨ ديسمبر ٢٠٢٦): iCloud يبقى الأساسي، وGoogle Drive يظهر تحته كزر نصي ثانوي بشعار Google. يحتاج عميل OAuth من نوع **iOS** للحزمة `app.tibyan.tibyan`:
+   - **Google Cloud Console → Google Auth Platform → Clients → Create client → Application type: iOS**، Name: `Tibyan iOS`، Bundle ID: `app.tibyan.tibyan`. لا يحتاج SHA‑1 ولا redirect URI.
+   - انسخ **Client ID** (عام، ليس سرًّا) وضعه في `~/.config/tibyan/google.env` سطرًا إضافيًّا:
+     ```
+     TIBYAN_GOOGLE_IOS_CLIENT_ID=...
+     ```
+     وحدّث سرّ `TIBYAN_GOOGLE_ENV` في GitHub بنفس الملف. عميل iOS نفسه يخدم iOS وmacOS.
+   - مرة واحدة عند وجود المعرّف: `tools/apple/set_google_client.sh <CLIENT_ID>` يضيف `GIDClientID` ونظام URL العكسي إلى `ios/Runner/Info.plist` و`macos/Runner/Info.plist` (قابل لإعادة التشغيل، ويستبدل القيمة القديمة).
+   - بناء Apple يأخذ نفس الملف: `flutter build ios|macos --release --config-only --dart-define-from-file=$HOME/.config/tibyan/google.env ...` قبل `xcodebuild archive`.
+   - على macOS أُضيف `keychain-access-groups` (`$(AppIdentifierPrefix)com.google.GIDSignIn`) إلى `DebugProfile.entitlements` و`Release.entitlements` لأنه شرط مكتبة Google؛ يحتاج أول أرشيف macOS تجربة توقيع.
+   - بلا هذا المعرّف يبقى الاختيار مخفيًّا على Apple، وiCloud وحده يعمل.
+   - التبديل بين المزوّدين يعرض معاينة (عدد ملفات الأجهزة في كل سحابة) ولا يحذف شيئًا من أي منهما؛ وترتيب المنصات في `lib/core/sync/cloud/sync_providers.dart`.
 3. **الساعة:** تمت. `ruby tools/apple/add_watch_target.rb --embed` يضبط التوقيع والأيقونة والإصدار (يتبع إصدار فلاتر تلقائيًا). التفاصيل في `docs/WATCH.md`.
 4. **Wear OS:** تمت. صور الشاشة لقطات حقيقية من المحاكي في `docs/brand/store/screenshots/wear_os/` (`docs/brand/store/src/templates/capture_wear.py`)، والبناء على مسار Wear OS في Play (الخطوات في `docs/WATCH.md`).
 5. **الرفع:** أرشيف iOS وmacOS ورفعهما (طريقة الرفع في الذاكرة وملف handoff)، وحزمة أندرويد إلى Play الداخلي. فقط حين يطلب أحمد.
@@ -156,6 +168,8 @@
 ---
 
 ## مرجع تقني (للمطورين)
+
+المزوّد: `lib/core/sync/cloud/sync_providers.dart` يحدد ما تعرضه كل منصة: Apple [iCloud ثم Google Drive]، والبقية [Google Drive]. الاختيار المحفوظ `sync.cloud.provider`؛ التبديل لا يمسح شيئًا ويكتب ملف الجهاز من جديد في المزوّد الجديد.
 
 الكود: `lib/core/sync/cloud/` (المحرك والمخازن) و`lib/features/sync/` (المتحكم والشاشة: الإعدادات > البيانات > «المزامنة»). كل جهاز يكتب ملفه فقط `tibyan-sync-<deviceId>.json` ويقرأ ملفات كل الأجهزة؛ الدمج آخر كتابة تغلب لكل سجل مع شواهد حذف، ودفتر `sync_journal` في user.db. بدون الإعداد أعلاه تعرض الشاشة «غير متاحة في هذه النسخة».
 

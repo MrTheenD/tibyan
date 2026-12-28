@@ -15,6 +15,15 @@ const googleServerClientId = String.fromEnvironment(
   'TIBYAN_GOOGLE_SERVER_CLIENT_ID',
 );
 
+/// The iOS/macOS OAuth client of the same Google Cloud project, of the
+/// «iOS» type for the bundle `app.tibyan.tibyan`, given at build time
+/// (`--dart-define=TIBYAN_GOOGLE_IOS_CLIENT_ID=…`, see `docs/SYNC.md`).
+/// Empty in a build made without it: Google Drive is then not offered on
+/// Apple devices.
+const googleAppleClientId = String.fromEnvironment(
+  'TIBYAN_GOOGLE_IOS_CLIENT_ID',
+);
+
 /// Only the app's own hidden folder in the reader's Drive: Tibyan cannot
 /// see any other file there.
 const driveAppDataScope = 'https://www.googleapis.com/auth/drive.appdata';
@@ -44,6 +53,22 @@ class GoogleDriveStore implements CloudStore {
       forgetToken: auth.forget,
       signOut: auth.signOut,
       services: GoogleServices.available,
+    );
+  }
+
+  /// The same Drive files on iOS and macOS, signed in through the app's
+  /// own iOS client (google_sign_in's native sheet). Apple has no Google
+  /// Play services to check.
+  factory GoogleDriveStore.withAppleSignIn() {
+    final auth = _GoogleAuth(
+      clientId: googleAppleClientId,
+      serverClientId: googleServerClientId,
+    );
+    return GoogleDriveStore(
+      configured: googleAppleClientId.isNotEmpty,
+      token: auth.token,
+      forgetToken: auth.forget,
+      signOut: auth.signOut,
     );
   }
 
@@ -275,12 +300,25 @@ class DriveException implements Exception {
   String toString() => 'DriveException($status)';
 }
 
-/// google_sign_in, set up once with [googleServerClientId].
+/// google_sign_in, set up once with [googleServerClientId]; on Apple with
+/// the app's own iOS client as well, which the plugin takes in code
+/// instead of `Info.plist`.
 class _GoogleAuth {
+  _GoogleAuth({this.clientId, this.serverClientId});
+
+  /// The OAuth client of this platform: null on Android, where the
+  /// manifest's client is the one used.
+  final String? clientId;
+
+  /// The web client, for an id token a server would check; Drive itself
+  /// only needs the access token.
+  final String? serverClientId;
+
   Future<void>? _init;
 
   Future<void> _ready() => _init ??= GoogleSignIn.instance.initialize(
-    serverClientId: googleServerClientId,
+    clientId: clientId,
+    serverClientId: serverClientId ?? googleServerClientId,
   );
 
   Future<String?> token({required bool interactive}) async {

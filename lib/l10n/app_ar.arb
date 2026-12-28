@@ -3615,6 +3615,22 @@
   "syncSignInCancelled": "لم يكتمل تسجيل الدخول إلى Google، فبقيت المزامنة متوقفة.",
   "syncSignInFailed": "تعذّر تسجيل الدخول إلى Google، فبقيت المزامنة متوقفة. السبب: {reason}",
   "@syncSignInFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "syncUseDrive": "استخدام Google Drive بدلًا من iCloud",
+  "syncUseICloud": "استخدام iCloud بدلًا من Google Drive",
+  "syncConnectFailed": "تعذّر الاتصال بـ{name}، فلم يتغيّر المزوّد.",
+  "@syncConnectFailed": {"placeholders": {"name": {"type": "String"}}},
+  "syncSwitchTitle": "تبديل المزوّد إلى {name}؟",
+  "@syncSwitchTitle": {"placeholders": {"name": {"type": "String"}}},
+  "syncSwitchBody": "{from} فيه {fromDevices} من ملفات الأجهزة، و{to} فيه {toDevices}. لن يُحذف شيء من أي منهما: تبقى نسخة كل سحابة كما هي، وهذا الجهاز يرفع بياناته إلى {to} من جديد.",
+  "@syncSwitchBody": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "fromDevices": {"type": "int"},
+      "to": {"type": "String"},
+      "toDevices": {"type": "int"}
+    }
+  },
+  "syncSwitchConfirm": "بدّل المزوّد",
   "shareVerseVideo": "مشاركة كمقطع فيديو",
   "shareVideoTitle": "مقطع فيديو للتلاوة",
   "shareVideoFrom": "من الآية",

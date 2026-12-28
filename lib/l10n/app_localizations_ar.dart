@@ -5322,6 +5322,35 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get syncUseDrive => 'استخدام Google Drive بدلًا من iCloud';
+
+  @override
+  String get syncUseICloud => 'استخدام iCloud بدلًا من Google Drive';
+
+  @override
+  String syncConnectFailed(String name) {
+    return 'تعذّر الاتصال بـ$name، فلم يتغيّر المزوّد.';
+  }
+
+  @override
+  String syncSwitchTitle(String name) {
+    return 'تبديل المزوّد إلى $name؟';
+  }
+
+  @override
+  String syncSwitchBody(
+    String from,
+    int fromDevices,
+    String to,
+    int toDevices,
+  ) {
+    return '$from فيه $fromDevices من ملفات الأجهزة، و$to فيه $toDevices. لن يُحذف شيء من أي منهما: تبقى نسخة كل سحابة كما هي، وهذا الجهاز يرفع بياناته إلى $to من جديد.';
+  }
+
+  @override
+  String get syncSwitchConfirm => 'بدّل المزوّد';
+
+  @override
   String get shareVerseVideo => 'مشاركة كمقطع فيديو';
 
   @override

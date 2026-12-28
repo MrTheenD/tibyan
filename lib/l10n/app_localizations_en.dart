@@ -5257,6 +5257,49 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get syncUseDrive => 'Use Google Drive instead of iCloud';
+
+  @override
+  String get syncUseICloud => 'Use iCloud instead of Google Drive';
+
+  @override
+  String syncConnectFailed(String name) {
+    return 'Could not connect to $name, so the provider did not change.';
+  }
+
+  @override
+  String syncSwitchTitle(String name) {
+    return 'Switch the provider to $name?';
+  }
+
+  @override
+  String syncSwitchBody(
+    String from,
+    int fromDevices,
+    String to,
+    int toDevices,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      fromDevices,
+      locale: localeName,
+      other: '$fromDevices device files',
+      one: '1 device file',
+      zero: 'no device files',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      toDevices,
+      locale: localeName,
+      other: '$toDevices device files',
+      one: '1 device file',
+      zero: 'none',
+    );
+    return '$from has $_temp0, and $to has $_temp1. Nothing is deleted from either one: each cloud keeps its copy, and this device uploads its data to $to again.';
+  }
+
+  @override
+  String get syncSwitchConfirm => 'Switch provider';
+
+  @override
   String get shareVerseVideo => 'Share as video';
 
   @override
