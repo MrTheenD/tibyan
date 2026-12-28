@@ -303,6 +303,12 @@ class AdhanDownloads implements DownloadHandler {
     _fajrReady
       ..clear()
       ..addAll(fajrReady);
+    // One already here (downloaded before the registry kept them, or its
+    // row went) is noted on this device, so another device's offer for it
+    // clears instead of staying and doing nothing on «download».
+    for (final slug in installed.keys) {
+      await registry?.noteIfMissing(DownloadKind.adhan, slug);
+    }
     changes.value++;
   }
 

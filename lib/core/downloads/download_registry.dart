@@ -65,6 +65,28 @@ class DownloadRegistry {
     changes.value++;
   }
 
+  /// Notes [itemId] on this device only when it is not noted already: for
+  /// items found on disk that were downloaded before this registry (or
+  /// whose row went), so other devices' offers clear instead of staying
+  /// as ones this one already has.
+  Future<void> noteIfMissing(
+    DownloadKind kind,
+    String itemId, {
+    String? title,
+  }) async {
+    final have = await (db.select(db.downloadItems)
+          ..where(
+            (t) =>
+                t.kind.equals(kind.name) &
+                t.itemId.equals(itemId) &
+                t.device.equals(''),
+          )
+          ..limit(1))
+        .get();
+    if (have.isNotEmpty) return;
+    await note(kind, itemId, title: title);
+  }
+
   /// Notes that this device no longer has [itemId] of [kind].
   Future<void> remove(DownloadKind kind, String itemId) async {
     await (db.delete(db.downloadItems)..where(

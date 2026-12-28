@@ -312,13 +312,14 @@ class _AudioDownloadsScreenState extends ConsumerState<AudioDownloadsScreen> {
           .read(backgroundDownloadsProvider)
           .tasks
           .value[BackgroundRecitations.taskIdFor(reciter.id, n)];
+      final double? fraction = record != null && record.progress > 0
+          ? record.progress
+          : files.progressOf(reciter.id, n);
       return SizedBox.square(
         dimension: 48,
         child: Center(
           child: ProgressPercent(
-            value: record == null || record.progress <= 0
-                ? null
-                : record.progress,
+            value: fraction,
             size: 34,
             strokeWidth: 2.5,
             semanticLabel: l.downloadingSurah(name),

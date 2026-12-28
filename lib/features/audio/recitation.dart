@@ -212,6 +212,12 @@ class AudioFiles {
   bool downloading(int reciter, int surah) =>
       _running.containsKey('$reciter/$surah');
 
+  /// How much of a running in-app download has arrived (0–1), or null when
+  /// the host gave no length.
+  final _progress = <String, double>{};
+
+  double? progressOf(int reciter, int surah) => _progress['$reciter/$surah'];
+
   Set<int> downloaded(int reciter) {
     final dir = Directory(p.join(root.path, 'audio', '$reciter'));
     if (!dir.existsSync()) return {};
@@ -239,6 +245,7 @@ class AudioFiles {
     changes.value++;
     return job.whenComplete(() {
       _running.remove(key);
+      _progress.remove(key);
       changes.value++;
     });
   }
@@ -280,7 +287,27 @@ class AudioFiles {
       final sink = part.openWrite(
         mode: body.from > 0 ? FileMode.append : FileMode.write,
       );
-      await body.rest.pipe(sink);
+      final key = '${reciter.id}/$surah';
+      var received = body.from;
+      var lastTick = 0;
+      final total = body.length;
+      try {
+        await for (final chunk in body.rest) {
+          sink.add(chunk);
+          received += chunk.length;
+          if (total != null && total > 0) {
+            final now = DateTime.now().millisecondsSinceEpoch;
+            if (now - lastTick >= 120 || received >= total) {
+              lastTick = now;
+              _progress[key] = (received / total).clamp(0.0, 1.0);
+              changes.value++;
+            }
+          }
+        }
+        await sink.flush();
+      } finally {
+        await sink.close();
+      }
       final length = body.length;
       if (length != null && part.lengthSync() != length) {
         throw const HttpException('Incomplete download');

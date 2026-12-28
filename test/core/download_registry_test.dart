@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -64,5 +65,42 @@ void main() {
     final reg = DownloadRegistry(db, prefs);
     await reg.note(DownloadKind.adhan, 'husary');
     expect(await reg.remote(), isEmpty);
+  });
+
+  test('an item already on disk is noted once and clears the other '
+      'device\'s offer', () async {
+    SharedPreferences.setMockInitialValues({'sync.deviceId': 'device-b'});
+    final prefs = await SharedPreferences.getInstance();
+    final db = UserDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final reg = DownloadRegistry(db, prefs);
+    await db
+        .into(db.downloadItems)
+        .insertOnConflictUpdate(
+          DownloadItemsCompanion.insert(
+            kind: 'adhan',
+            itemId: 'ali_mahmoud',
+            title: const Value('ali_mahmoud'),
+            device: const Value('device-a'),
+          ),
+        );
+    expect((await reg.remote()).map((r) => r.itemId).toList(), [
+      'ali_mahmoud',
+    ]);
+
+    await reg.noteIfMissing(DownloadKind.adhan, 'ali_mahmoud');
+    expect(await reg.remote(), isEmpty);
+
+    // Already noted: a second call writes nothing and bumps nothing.
+    var bumps = 0;
+    void listener() => bumps++;
+    reg.changes.addListener(listener);
+    addTearDown(() => reg.changes.removeListener(listener));
+    await reg.noteIfMissing(DownloadKind.adhan, 'ali_mahmoud');
+    expect(bumps, 0);
+    final local = await (db.select(
+      db.downloadItems,
+    )..where((t) => t.device.equals(''))).get();
+    expect(local, hasLength(1));
   });
 }
