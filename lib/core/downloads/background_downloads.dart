@@ -124,10 +124,23 @@ class BackgroundDownloads {
           r.task is DownloadTask) {
         await h.onFinishedWhileAway(r.task as DownloadTask);
         if (h.notifications != null) away.add(r.task.displayName);
+        // Announced once: the record goes, so the next start does not take
+        // it again for a download that finished while the app was closed.
+        await _forget(r.taskId);
       }
     }
     // One summary toast for all of them.
     notices.completedWhileAway(away);
+  }
+
+  /// Drops a finished task's record; nothing reads it after its file is in
+  /// place, and keeping it would announce it again at every start.
+  Future<void> _forget(String taskId) async {
+    try {
+      await dl.database.deleteRecordWithId(taskId);
+    } on Object catch (e) {
+      debugPrint('downloads: record $taskId: $e');
+    }
   }
 
   /// Android 14+: a top-priority task (userInitiated) runs as a
@@ -363,6 +376,13 @@ class BackgroundDownloads {
         }
     }
     await h.onUpdate(update);
+    // A finished download keeps its file but not its record: a later start
+    // would report it again as one that finished while the app was closed.
+    if (update is TaskStatusUpdate &&
+        update.status == TaskStatus.complete &&
+        task is DownloadTask) {
+      await _forget(task.taskId);
+    }
     // A quiet kind (no notification, as the adhan fetched on its own)
     // raises no toast either.
     if (h.notifications == null) return;

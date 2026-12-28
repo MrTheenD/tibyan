@@ -126,17 +126,52 @@ class FakeDownloader implements FileDownloader {
 }
 
 class FakeDatabase implements Database {
-  @override
-  Future<List<TaskRecord>> allRecords({String? group}) async => [];
+  final records = <TaskRecord>[];
+  final deleted = <String>[];
 
   @override
-  Future<TaskRecord?> recordForId(String taskId) async => null;
+  Future<List<TaskRecord>> allRecords({String? group}) async => [...records];
 
   @override
-  Future<void> deleteRecordWithId(String taskId) async {}
+  Future<TaskRecord?> recordForId(String taskId) async {
+    for (final r in records) {
+      if (r.taskId == taskId) return r;
+    }
+    return null;
+  }
+
+  @override
+  Future<void> deleteRecordWithId(String taskId) async {
+    deleted.add(taskId);
+    records.removeWhere((r) => r.taskId == taskId);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A kind of download that only counts what reaches it.
+class _CountingHandler implements DownloadHandler {
+  int away = 0;
+  int updated = 0;
+
+  @override
+  String get group => 'counting';
+
+  @override
+  final notifications = (
+    running: const TaskNotification('x', 'x'),
+    complete: const TaskNotification('x', 'x'),
+    error: const TaskNotification('x', 'x'),
+    paused: const TaskNotification('x', 'x'),
+    groupNotificationId: 'counting',
+  );
+
+  @override
+  Future<void> onUpdate(TaskUpdate update) async => updated++;
+
+  @override
+  Future<void> onFinishedWhileAway(DownloadTask task) async => away++;
 }
 
 final _bytes = utf8.encode('the model file');
@@ -174,6 +209,70 @@ Future<void> _queued(FakeDownloader fake, [int n = 1]) async {
 }
 
 void main() {
+  test('a finished download is reported once, not at every start', () async {
+    final fake = FakeDownloader();
+    final task = DownloadTask(
+      url: 'https://example.org/a.mp3',
+      filename: 'a.mp3',
+      baseDirectory: BaseDirectory.applicationSupport,
+      directory: 'counting',
+      group: 'counting',
+    );
+    fake.db.records.add(TaskRecord(task, TaskStatus.complete, 1, 100));
+    final notices = DownloadNotices(
+      window: const Duration(milliseconds: 10),
+      maxWait: const Duration(milliseconds: 10),
+    );
+    var shown = 0;
+    notices.attach((_) => shown++);
+    final handler = _CountingHandler();
+    final first = BackgroundDownloads(downloader: fake, notices: notices);
+    first.register(handler);
+    await first.start();
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(handler.away, 1);
+    expect(shown, 1);
+    expect(fake.db.records, isEmpty);
+    // The next start has nothing left to report.
+    final second = BackgroundDownloads(
+      downloader: FakeDownloader(),
+      notices: notices,
+    );
+    second.register(handler);
+    await second.start();
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(handler.away, 1);
+    expect(shown, 1);
+  });
+
+  test(
+    'a download that completes in the app is not reported again at start',
+    () async {
+      final fake = FakeDownloader();
+      final task = DownloadTask(
+        url: 'https://example.org/b.mp3',
+        filename: 'b.mp3',
+        baseDirectory: BaseDirectory.applicationSupport,
+        directory: 'counting',
+        group: 'counting',
+      );
+      final notices = DownloadNotices(
+        window: const Duration(milliseconds: 10),
+        maxWait: const Duration(milliseconds: 10),
+      );
+      var shown = 0;
+      notices.attach((_) => shown++);
+      final handler = _CountingHandler();
+      final downloads = BackgroundDownloads(downloader: fake, notices: notices);
+      downloads.register(handler);
+      await downloads.start();
+      fake.send(TaskStatusUpdate(task, TaskStatus.complete));
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(shown, 1);
+      expect(fake.db.deleted, contains(task.taskId));
+    },
+  );
+
   test('Android without notifications: a user-initiated task is not run '
       'as a user-initiated job (it would hang the app)', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
