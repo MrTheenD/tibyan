@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/ui/app_toast.dart';
+import '../../../core/ui/progress_percent.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/adhan_catalog.dart';
 import '../data/adhan_downloads.dart';
@@ -168,22 +169,11 @@ class _AdhanPreviewButtonState extends ConsumerState<AdhanPreviewButton> {
               : _label(l),
           onPressed: _tap,
           icon: _waiting
-              ? Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox.square(
-                      dimension: 24,
-                      child: CircularProgressIndicator(
-                        value:
-                            st.phase == AdhanPhase.downloading &&
-                                st.progress > 0
-                            ? st.progress
-                            : null,
-                        strokeWidth: 2.5,
-                      ),
-                    ),
-                    const Icon(Icons.close, size: 14),
-                  ],
+              ? ProgressPercent(
+                  value: st.phase == AdhanPhase.downloading && st.progress > 0
+                      ? st.progress
+                      : null,
+                  size: 28,
                 )
               : Icon(
                   playing

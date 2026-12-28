@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../core/ui/confirm_delete_download.dart';
+import '../../core/ui/progress_percent.dart';
 
 import '../../core/ui/look_kit.dart';
 
@@ -307,15 +308,20 @@ class _AudioDownloadsScreenState extends ConsumerState<AudioDownloadsScreen> {
     bool done,
   ) {
     if (bg.queued(reciter.id, n) || files.downloading(reciter.id, n)) {
+      final record = ref
+          .read(backgroundDownloadsProvider)
+          .tasks
+          .value[BackgroundRecitations.taskIdFor(reciter.id, n)];
       return SizedBox.square(
         dimension: 48,
         child: Center(
-          child: SizedBox.square(
-            dimension: 22,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              semanticsLabel: l.downloadingSurah(name),
-            ),
+          child: ProgressPercent(
+            value: record == null || record.progress <= 0
+                ? null
+                : record.progress,
+            size: 34,
+            strokeWidth: 2.5,
+            semanticLabel: l.downloadingSurah(name),
           ),
         ),
       );

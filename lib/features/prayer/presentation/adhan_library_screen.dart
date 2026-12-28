@@ -11,6 +11,7 @@ import '../../../core/ui/responsive.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/ui/app_toast.dart';
 import '../../../core/ui/confirm_delete_download.dart';
+import '../../../core/ui/progress_percent.dart';
 import '../../mushaf/presentation/widgets/illuminated_frame.dart'
     show NumberFormatter;
 import '../data/adhan_catalog.dart';
@@ -414,22 +415,13 @@ class AdhanLibraryRow extends ConsumerWidget {
                           : l.adhanPreview(name),
                       onPressed: onPreview,
                       icon: waiting
-                          ? Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                SizedBox.square(
-                                  dimension: 28,
-                                  child: CircularProgressIndicator(
-                                    value:
-                                        state.phase == AdhanPhase.downloading &&
-                                            state.progress > 0
-                                        ? state.progress
-                                        : null,
-                                    strokeWidth: 2.5,
-                                  ),
-                                ),
-                                const Icon(Icons.close, size: 16),
-                              ],
+                          ? ProgressPercent(
+                              value:
+                                  state.phase == AdhanPhase.downloading &&
+                                      state.progress > 0
+                                  ? state.progress
+                                  : null,
+                              size: 30,
                             )
                           : Icon(previewing ? Icons.stop : Icons.play_arrow),
                     ),

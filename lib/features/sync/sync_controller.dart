@@ -174,7 +174,7 @@ class CloudSyncController extends Notifier<CloudSyncState> {
   static const deviceIdKey = 'sync.deviceId';
 
   /// The one-time «there are downloads on your other devices» notice.
-  static const otherDownloadsNoticeKey = 'downloads.fromDevices.noticed';
+  static const otherDownloadsNoticeKey = 'downloads.fromDevices.seen';
 
   /// How long after a change the sync waits for more changes.
   static const debounce = Duration(seconds: 20);

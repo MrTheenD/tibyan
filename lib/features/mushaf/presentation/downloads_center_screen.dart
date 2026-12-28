@@ -16,6 +16,7 @@ import '../../../core/ui/app_toast.dart';
 import '../../../core/ui/confirm_delete_download.dart';
 import '../../../core/ui/look_kit.dart';
 import '../../../core/ui/meta_separator.dart';
+import '../../../core/ui/progress_percent.dart';
 import '../../../core/ui/responsive.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../audio/background_recitations.dart';
@@ -377,9 +378,13 @@ class _OtherDevicesCardState extends ConsumerState<_OtherDevicesCard> {
                   : _recitationLabel(context, r, surah),
             );
       case DownloadKind.adhan:
+        if (!mounted) return;
         await ref
             .read(adhanDownloadsProvider)
-            .ensure(item.itemId, label: item.title);
+            .download(
+              item.itemId,
+              label: _label(context, AppLocalizations.of(context), item),
+            );
       case DownloadKind.model:
         if (mounted) unawaited(context.push('/settings/tasmee'));
     }
@@ -1387,9 +1392,8 @@ class _CatalogBuilder extends ConsumerWidget {
                         name: arabic ? r.nameAr : r.nameEn,
                       ),
                       title: label,
-                      onTap: () => context.push(
-                        '/mushaf/audio?reciter=${r.id}&only=1',
-                      ),
+                      onTap: () =>
+                          context.push('/mushaf/audio?reciter=${r.id}&only=1'),
                       fraction: have.length / 114,
                       done: true,
                       status: have.isEmpty
@@ -1808,10 +1812,7 @@ class _PackRow extends StatelessWidget {
       PackPhase.verifying || PackPhase.installing => null,
       PackPhase.downloading =>
         onPause == null
-            ? const SizedBox.square(
-                dimension: 22,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
+            ? ProgressPercent(value: fraction, size: 34, strokeWidth: 2.5)
             : IconButton(
                 tooltip: l.downloadPause,
                 onPressed: onPause,

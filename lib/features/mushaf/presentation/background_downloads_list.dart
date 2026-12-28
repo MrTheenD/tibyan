@@ -144,9 +144,28 @@ class DownloadRow extends StatelessWidget {
                         ],
                         if (!done) ...[
                           const SizedBox(height: 8),
-                          LinearProgressIndicator(
-                            value: fraction,
-                            minHeight: 6,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: LinearProgressIndicator(
+                                  value: fraction,
+                                  minHeight: 6,
+                                ),
+                              ),
+                              if (fraction != null) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${NumberFormatter(Localizations.localeOf(context))((fraction!.clamp(0.0, 1.0) * 100).round())}٪',
+                                  style: TextStyle(
+                                    color: t.muted,
+                                    fontSize: 12,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ],
                         const SizedBox(height: 6),
