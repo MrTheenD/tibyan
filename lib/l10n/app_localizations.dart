@@ -8934,6 +8934,12 @@ abstract class AppLocalizations {
   /// **'بدّل المزوّد'**
   String get syncSwitchConfirm;
 
+  /// No description provided for @syncSwitched.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم التبديل إلى {name} ومزامنة بياناتك معه.'**
+  String syncSwitched(String name);
+
   /// No description provided for @shareVerseVideo.
   ///
   /// In ar, this message translates to:

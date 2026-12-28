@@ -120,7 +120,12 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
       if (agreed != true) return;
       debugPrint('sync switch: confirmed, switching to ${to.id}');
       await c.selectProvider(to);
-      if (mounted) unawaited(_checkOther());
+      if (mounted) {
+        unawaited(_checkOther());
+        messenger.showSnackBar(
+          appToast(content: Text(l.syncSwitched(_providerName(to)))),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

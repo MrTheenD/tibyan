@@ -3631,6 +3631,8 @@
     }
   },
   "syncSwitchConfirm": "بدّل المزوّد",
+  "syncSwitched": "تم التبديل إلى {name} ومزامنة بياناتك معه.",
+  "@syncSwitched": {"placeholders": {"name": {"type": "String"}}},
   "shareVerseVideo": "مشاركة كمقطع فيديو",
   "shareVideoTitle": "مقطع فيديو للتلاوة",
   "shareVideoFrom": "من الآية",

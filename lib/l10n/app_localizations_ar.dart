@@ -5351,6 +5351,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get syncSwitchConfirm => 'بدّل المزوّد';
 
   @override
+  String syncSwitched(String name) {
+    return 'تم التبديل إلى $name ومزامنة بياناتك معه.';
+  }
+
+  @override
   String get shareVerseVideo => 'مشاركة كمقطع فيديو';
 
   @override

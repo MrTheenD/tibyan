@@ -5300,6 +5300,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncSwitchConfirm => 'Switch provider';
 
   @override
+  String syncSwitched(String name) {
+    return 'Switched to $name and synced your data with it.';
+  }
+
+  @override
   String get shareVerseVideo => 'Share as video';
 
   @override

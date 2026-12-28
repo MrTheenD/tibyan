@@ -2022,6 +2022,7 @@
   "syncSwitchTitle": "Switch the provider to {name}?",
   "syncSwitchBody": "{from} has {fromDevices, plural, =0{no device files} =1{1 device file} other{{fromDevices} device files}}, and {to} has {toDevices, plural, =0{none} =1{1 device file} other{{toDevices} device files}}. Nothing is deleted from either one: each cloud keeps its copy, and this device uploads its data to {to} again.",
   "syncSwitchConfirm": "Switch provider",
+  "syncSwitched": "Switched to {name} and synced your data with it.",
   "shareVerseVideo": "Share as video",
   "shareVideoTitle": "Recitation video",
   "shareVideoFrom": "From verse",

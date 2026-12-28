@@ -65,6 +65,10 @@ class SyncProviderController extends Notifier<SyncProvider?> {
     await prefs.remove(CloudSyncController.lastSyncKey);
     await prefs.remove(CloudSyncEngine.uploadedHashKey);
     state = p;
+    debugPrint(
+      'sync: provider -> ${p.id}; saved=${prefs.getString(key)} '
+      'hash=${prefs.getString(CloudSyncEngine.uploadedHashKey)}',
+    );
   }
 }
 
@@ -378,6 +382,7 @@ class CloudSyncController extends Notifier<CloudSyncState> {
     }
     if (why != null) return;
     await syncNow();
+    debugPrint('sync: switched to ${to.id} and synced');
   }
 
   /// Syncs now unless a sync is running (then waits for it).
@@ -390,7 +395,10 @@ class CloudSyncController extends Notifier<CloudSyncState> {
 
   Future<void> _syncOnce() async {
     final store = _store;
-    if (store == null || !state.enabled) return;
+    if (store == null || !state.enabled) {
+      debugPrint('sync: skipped; store=$store enabled=${state.enabled}');
+      return;
+    }
     _timer?.cancel();
     final why = await store.unavailable();
     if (why != null) {
@@ -402,6 +410,10 @@ class CloudSyncController extends Notifier<CloudSyncState> {
     try {
       _applying = true;
       final report = await _engine(store).sync();
+      debugPrint(
+        'sync: done ${store.kind} uploaded=${report.uploaded} '
+        'applied=${report.applied}',
+      );
       await _afterApply(report.changedEntities);
       // «أماكني»: the rooms' photos, after their records. A failure here
       // leaves the records synced; the photos go next time.
