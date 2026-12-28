@@ -90,10 +90,13 @@ void main() {
     String text(Iterable<WhatsNewItem> items) =>
         [for (final i in items) '${i.title}\n${i.body}'].join('\n');
 
-    test('2.1.0 then 2.0.5, and the sheet opens for the newest', () {
+    test('versions are newest first, and the sheet opens for the newest', () {
       for (final l in languages) {
         final groups = whatsNewGroups(l, large: true);
-        expect([for (final g in groups) g.version], ['2.1.0', '2.0.5']);
+        expect(
+          [for (final g in groups) g.version],
+          ['2.2.0', '2.1.0', '2.0.5'],
+        );
         expect(groups.first.version, whatsNewId);
         for (final i in items(l, large: true)) {
           expect(i.title.trim(), isNotEmpty);
@@ -102,18 +105,20 @@ void main() {
       }
     });
 
+    List<WhatsNewItem> riwayaRelease(
+      AppLocalizations l, {
+      List<WhatsNewRiwaya> riwayat = whatsNewRiwayat,
+    }) => whatsNewGroups(
+      l,
+      large: false,
+      riwayat: riwayat,
+    ).singleWhere((g) => g.version == '2.1.0').items;
+
     test('no riwaya is announced until it is listed', () {
       expect(whatsNewRiwayat, [WhatsNewRiwaya.susi]);
       for (final l in languages) {
-        expect(
-          whatsNewGroups(
-            l,
-            large: false,
-            riwayat: const [],
-          ).first.items.first.title,
-          l.wn210Hidden,
-        );
-        final first = whatsNewGroups(l, large: false).first.items.first;
+        expect(riwayaRelease(l, riwayat: const []).first.title, l.wn210Hidden);
+        final first = riwayaRelease(l).first;
         expect(first.body, contains(l.wn210RiwayaSusi));
         expect(first.body, isNot(contains(l.wn210RiwayaHisham)));
       }
@@ -192,7 +197,7 @@ void main() {
       for (final (l, cases) in [(languages[0], ar), (languages[1], en)]) {
         for (final MapEntry(key: riwayat, value: (title, body))
             in cases.entries) {
-          final first = items(l, riwayat: riwayat).first;
+          final first = riwayaRelease(l, riwayat: riwayat).first;
           expect(first.title, title);
           expect(first.body, body);
         }

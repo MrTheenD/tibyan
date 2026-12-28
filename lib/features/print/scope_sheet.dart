@@ -87,7 +87,11 @@ class ScopeSheet extends StatelessWidget {
                 ]),
                 section(l.printTitle),
                 _Tiles([
-                  for (final c in PrintContent.values)
+                  for (final c in const [
+                    PrintContent.asIs,
+                    PrintContent.lines,
+                    PrintContent.faint,
+                  ])
                     (
                       printContentIcon(c),
                       printContentLabel(l, c),
@@ -116,12 +120,14 @@ String printContentLabel(AppLocalizations l, PrintContent c) => switch (c) {
   PrintContent.asIs => l.printAsIs,
   PrintContent.lines => l.placeLines,
   PrintContent.faint => l.placeFaint,
+  PrintContent.hidden => l.printHidden,
 };
 
 IconData printContentIcon(PrintContent c) => switch (c) {
   PrintContent.asIs => Icons.menu_book_outlined,
   PrintContent.lines => Icons.edit_outlined,
   PrintContent.faint => Icons.gradient,
+  PrintContent.hidden => Icons.visibility_off_outlined,
 };
 
 class _Tiles extends StatelessWidget {

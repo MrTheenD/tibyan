@@ -5453,6 +5453,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whatsNewTry => 'Try it';
 
   @override
+  String get wn220RecitePrint => 'Print a recitation practice page';
+
+  @override
+  String get wn220RecitePrintBody =>
+      'Print the page you are practicing directly from recitation mode, with or without writing lines.';
+
+  @override
+  String get wn220WritingLines => 'Clearer writing lines';
+
+  @override
+  String get wn220WritingLinesBody =>
+      'Writing lines align more consistently around verse markers, and faded text prints with clearer letter shapes.';
+
+  @override
+  String get wn220ReciterPortraits => 'Reciter portraits';
+
+  @override
+  String get wn220ReciterPortraitsBody =>
+      'Ahmad Naina and Mahmoud Abdulhakam now appear with their portraits in reciter lists.';
+
+  @override
   String wn210RiwayatTitle(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -8747,6 +8768,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get printContent => 'Content';
+
+  @override
+  String get printHidden => 'Hidden without lines';
 
   @override
   String get printAsIs => 'As in the mushaf';

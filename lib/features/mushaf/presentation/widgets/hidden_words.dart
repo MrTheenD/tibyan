@@ -521,8 +521,10 @@ List<WritingLine> writingLinesOn({
   required double pitch,
   required Iterable<Rect> markers,
   PageInk? ink,
+  bool regularGrid = false,
 }) => writingLines(
   ink: ink,
+  regularGrid: regularGrid,
   units: units,
   hidden: (i) => states[i] != UnitState.shown,
   lines: lines,

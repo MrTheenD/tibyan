@@ -3781,6 +3781,12 @@
   "fasilMoveDown": "أخّرها",
   "whatsNewIntro": "ما أضفناه وحسّنّاه في التحديثات الأخيرة.",
   "whatsNewTry": "جرّبها",
+  "wn220RecitePrint": "طباعة صفحة التسميع",
+  "wn220RecitePrintBody": "اطبع الصفحة المفتوحة مباشرةً من وضع التسميع، مع أسطر للكتابة أو من دونها حسب اختيارك.",
+  "wn220WritingLines": "أسطر كتابة أوضح",
+  "wn220WritingLinesBody": "تحسّن انتظام الأسطر حول فواصل الآيات، وطباعة الحروف في الصفحات ذات النص الباهت.",
+  "wn220ReciterPortraits": "صور القرّاء",
+  "wn220ReciterPortraitsBody": "تظهر صورتا الشيخ أحمد نعينع والشيخ محمود عبد الحكم في قوائم القرّاء.",
   "wn210RiwayatTitle": "{count, plural, one{رواية جديدة} two{روايتان جديدتان} other{روايات جديدة}}",
   "@wn210RiwayatTitle": {
     "placeholders": {
@@ -5629,6 +5635,7 @@
   "printFrom": "من صفحة",
   "printTo": "إلى صفحة",
   "printContent": "المحتوى",
+  "printHidden": "إخفاء بلا أسطر",
   "printAsIs": "كما في المصحف",
   "printOriginal": "صفحة الأصل بعدها للتصحيح",
   "printPaper": "الورق",

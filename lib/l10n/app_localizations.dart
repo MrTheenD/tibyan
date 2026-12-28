@@ -9222,6 +9222,42 @@ abstract class AppLocalizations {
   /// **'جرّبها'**
   String get whatsNewTry;
 
+  /// No description provided for @wn220RecitePrint.
+  ///
+  /// In ar, this message translates to:
+  /// **'طباعة صفحة التسميع'**
+  String get wn220RecitePrint;
+
+  /// No description provided for @wn220RecitePrintBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'اطبع الصفحة المفتوحة مباشرةً من وضع التسميع، مع أسطر للكتابة أو من دونها حسب اختيارك.'**
+  String get wn220RecitePrintBody;
+
+  /// No description provided for @wn220WritingLines.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسطر كتابة أوضح'**
+  String get wn220WritingLines;
+
+  /// No description provided for @wn220WritingLinesBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحسّن انتظام الأسطر حول فواصل الآيات، وطباعة الحروف في الصفحات ذات النص الباهت.'**
+  String get wn220WritingLinesBody;
+
+  /// No description provided for @wn220ReciterPortraits.
+  ///
+  /// In ar, this message translates to:
+  /// **'صور القرّاء'**
+  String get wn220ReciterPortraits;
+
+  /// No description provided for @wn220ReciterPortraitsBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تظهر صورتا الشيخ أحمد نعينع والشيخ محمود عبد الحكم في قوائم القرّاء.'**
+  String get wn220ReciterPortraitsBody;
+
   /// No description provided for @wn210RiwayatTitle.
   ///
   /// In ar, this message translates to:
@@ -14452,6 +14488,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'المحتوى'**
   String get printContent;
+
+  /// No description provided for @printHidden.
+  ///
+  /// In ar, this message translates to:
+  /// **'إخفاء بلا أسطر'**
+  String get printHidden;
 
   /// No description provided for @printAsIs.
   ///

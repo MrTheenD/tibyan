@@ -112,7 +112,7 @@ class HiddenPageData {
   final bool Function(Rect) atHeader;
 
   /// The outlines of an SVG page's verse-end markers.
-  final List<ContourGeometry> markerShapes;
+  final List<(Rect, Path)> markerShapes;
 
   /// Words of an SVG page whose outlines do not add up to their box: whose
   /// ink is whose is then not certain.
@@ -247,6 +247,15 @@ class HiddenPages {
   }
 }
 
+(Rect, Path) _markerPath(List<ContourGeometry> contours, bool evenOdd) {
+  final path = Path()
+    ..fillType = evenOdd ? PathFillType.evenOdd : PathFillType.nonZero;
+  for (final contour in contours) {
+    path.addPath(contour.toPath(), Offset.zero);
+  }
+  return (path.getBounds(), path);
+}
+
 Future<HiddenPageData> hiddenPageData(ProviderContainer c, int page) async {
   final edition = c.read(editionProvider);
   final verses = await c.read(pageVersesProvider(page).future);
@@ -258,7 +267,7 @@ Future<HiddenPageData> hiddenPageData(ProviderContainer c, int page) async {
   final overflow = <(int, Rect)>[];
   final markers = <Rect>[];
   String? svgText;
-  var shapes = const <ContourGeometry>[];
+  var shapes = const <(Rect, Path)>[];
   final pieces = <Rect>[
     for (final rs in boxes.values) ...rs,
     for (final u in units.values)
@@ -337,24 +346,17 @@ Future<HiddenPageData> hiddenPageData(ProviderContainer c, int page) async {
     }
     // As printed: the outlines of the markers' own group.
     final svg = await c.read(pageStoreProvider).svg(page);
-    final group = svg.indexOf('<g id="ayah_markers"');
-    final text = svg.indexOf('<g id="content"');
     svgText = svg;
+    final markersSvg = svgMarkersAsContent(svg);
+    final contours = pageContourGeometry(markersSvg);
     shapes = [
-      ...pageContourGeometry(
-        '${svg.substring(0, group)}<g id="content">'
-        '${svg.substring(group, text)}',
-      ).values,
+      for (final (:first, :count, :evenOdd) in pageContourPaths(markersSvg))
+        if (count > 0)
+          _markerPath([
+            for (var i = first; i < first + count; i++) ?contours[i],
+          ], evenOdd),
     ];
-    final outlines = shapes.map((c) => c.bounds).toList();
-    // Each marker is a ring with its ornament and number inside.
-    outlines.sort((a, b) => b.longestSide.compareTo(a.longestSide));
-    final rings = <Rect>[];
-    for (final o in outlines) {
-      final i = rings.indexWhere((r) => r.inflate(1).contains(o.center));
-      i < 0 ? rings.add(o) : rings[i] = rings[i].expandToInclude(o);
-    }
-    markers.addAll([for (final r in rings) r.inflate(0.8)]);
+    markers.addAll(svgMarkerBoxes(svg).map((r) => r.inflate(0.8)));
   }
   final (tops, bottoms, whole) = g;
   final textLess = <Rect>[];
@@ -925,12 +927,11 @@ exactly(
     final seen = e.value.shownOf(first) * first.bounds.width;
     return seen < lines.height * 0.05 && seen < first.bounds.width * 0.9;
   }).length;
-  for (final c in data.markerShapes) {
-    add(lines.lineOfMark(c.bounds), InkPart.marker, c.bounds, c.toPath());
-  }
   final parts = [
     for (final MapEntry(key: (line, _), value: (b, path)) in together.entries)
       (line, b, path, null),
+    for (final (bounds, path) in data.markerShapes)
+      (lines.lineOfMark(bounds), bounds, path, null),
     ...cut,
   ];
   // Red: where kept ink may be, with its rim; green: where it must be.
