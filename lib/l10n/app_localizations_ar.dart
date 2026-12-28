@@ -8112,6 +8112,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sgDiscQiblaAction => 'افتح أماكني';
 
   @override
+  String get syncGroupTitle => 'مزامنة بين أجهزتك';
+
+  @override
+  String get sgDiscSyncTitle => 'زامن بين أجهزتك';
+
+  @override
+  String get sgDiscSyncBody =>
+      'فعّل المزامنة مرة واحدة، وتنتقل الفواصل والعلامات والختمات والمسبحة بين أجهزتك تلقائيًا عبر حسابك أنت، دون حساب في تبيان.';
+
+  @override
+  String get sgDiscSyncAction => 'افتح المزامنة';
+
+  @override
   String sgRsSrsDue(String days) {
     return 'حلّ موعد مراجعتها في المراجعة المتباعدة منذ $days.';
   }

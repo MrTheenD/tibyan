@@ -717,6 +717,22 @@ final Map<SettingsSection, List<SettingsGroup>> settingsCatalog = {
     ),
   ],
   SettingsSection.storage: [
+    // Sync on its own card, first: it is the one setting that ties the
+    // reader's devices together, and the rest below is local storage and
+    // backups.
+    SettingsGroup(Icons.sync, (l) => l.syncGroupTitle, [
+      SettingEntry(
+        'sync',
+        (l) => l.syncTitle,
+        (c, r) => SettingsNavTile(
+          icon: Icons.sync,
+          title: AppLocalizations.of(c).syncTitle,
+          subtitle: AppLocalizations.of(c).syncHint,
+          onTap: () => c.push('/settings/sync'),
+        ),
+        keywords: 'مزامنة أجهزة iCloud Google Drive سحابة sync devices cloud',
+      ),
+    ]),
     SettingsGroup(Icons.inventory_2_outlined, (l) => l.settingsGroupData, [
       SettingEntry(
         'storage',
@@ -756,17 +772,6 @@ final Map<SettingsSection, List<SettingsGroup>> settingsCatalog = {
               )
             : const SizedBox.shrink(),
         keywords: 'بيانات الجوال الهاتف واي فاي باقة تحميل mobile data cellular wifi wi-fi download',
-      ),
-      SettingEntry(
-        'sync',
-        (l) => l.syncTitle,
-        (c, r) => SettingsNavTile(
-          icon: Icons.sync,
-          title: AppLocalizations.of(c).syncTitle,
-          subtitle: AppLocalizations.of(c).syncHint,
-          onTap: () => c.push('/settings/sync'),
-        ),
-        keywords: 'مزامنة أجهزة iCloud Google Drive سحابة sync devices cloud',
       ),
       SettingEntry(
         'backupExport',

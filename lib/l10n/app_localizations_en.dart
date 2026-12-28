@@ -8011,6 +8011,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sgDiscQiblaAction => 'Open My places';
 
   @override
+  String get syncGroupTitle => 'Sync between your devices';
+
+  @override
+  String get sgDiscSyncTitle => 'Sync between your devices';
+
+  @override
+  String get sgDiscSyncBody =>
+      'Turn sync on once, and your separators, marks, khatmas and misbaha move between your devices on their own through your own account, with no Tibyan account.';
+
+  @override
+  String get sgDiscSyncAction => 'Open Sync';
+
+  @override
   String sgRsSrsDue(String days) {
     return 'Its spaced review has been due for $days.';
   }

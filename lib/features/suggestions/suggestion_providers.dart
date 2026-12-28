@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Variable;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,6 +32,16 @@ import 'domain/engine.dart';
 import 'domain/feature_routes.dart';
 import 'domain/signals.dart';
 import 'domain/suggestion.dart';
+
+/// The platforms that have a cloud to sync through (see
+/// `lib/core/sync/cloud/sync_providers.dart`); the web has none.
+const kSyncPlatforms = {
+  TargetPlatform.android,
+  TargetPlatform.iOS,
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+  TargetPlatform.linux,
+};
 
 /// The card on home («الاقتراحات في الرئيسية»): on by default. It is the
 /// same setting as Settings › المظهر › «كروت الرئيسية» › «الاقتراحات».
@@ -275,6 +287,7 @@ final suggestionSignalsProvider = FutureProvider<SuggestionSignals>((
       qiblaPlacesSupported: ref.watch(qiblaPlacesSupportedProvider),
       qiblaPlaces: ref.watch(qiblaPlacesProvider).value?.length ?? 0,
       readingDays: readingDays,
+      syncSupported: !kIsWeb && kSyncPlatforms.contains(defaultTargetPlatform),
     ),
     surahAyahs: verses.ayahs,
     iqamaMinutes: adhanPrayer == null

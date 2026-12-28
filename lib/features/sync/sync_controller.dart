@@ -354,11 +354,30 @@ class CloudSyncController extends Notifier<CloudSyncState> {
 
   /// Switches this device to another provider, after the reader has seen
   /// the preview. Nothing is deleted from the one left behind, and if sync
-  /// is on it runs again at once on the new one.
+  /// is on it signs in again when the new cloud needs it and syncs at once,
+  /// so the reader never has to switch sync off and on by hand.
   Future<void> selectProvider(SyncProvider to) async {
+    final wasEnabled = state.enabled;
     await _running;
     await ref.read(syncProviderProvider.notifier).select(to);
-    if (state.enabled) unawaited(syncNow());
+    if (!wasEnabled) return;
+    final store = _store;
+    if (store == null) return;
+    var why = await store.unavailable();
+    debugPrint('sync: switched to ${to.id}; unavailable=$why');
+    if (why == CloudUnavailable.noAccount) {
+      try {
+        await store.connect();
+      } on CloudConnectException catch (e) {
+        debugPrint('sync: sign-in after switch failed: $e');
+        return;
+      }
+      why = await store.unavailable();
+      debugPrint('sync: after sign-in to ${to.id}: unavailable=$why');
+      if (why != null) return;
+    }
+    if (why != null) return;
+    await syncNow();
   }
 
   /// Syncs now unless a sync is running (then waits for it).
@@ -375,6 +394,7 @@ class CloudSyncController extends Notifier<CloudSyncState> {
     _timer?.cancel();
     final why = await store.unavailable();
     if (why != null) {
+      debugPrint('sync: ${store.kind} unavailable: $why');
       state = state.copyWith(unavailable: () => why, phase: SyncPhase.failed);
       return;
     }

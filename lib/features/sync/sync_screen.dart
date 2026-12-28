@@ -74,6 +74,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
+      debugPrint('sync switch: connecting to ${to.id}');
       final ok = await c.connectProvider(to);
       if (!ok) {
         await c.refresh();
@@ -83,6 +84,10 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
         return;
       }
       final preview = await c.previewSwitch(to);
+      debugPrint(
+        'sync switch: preview ${preview.from.id}=${preview.fromDevices} '
+        '-> ${preview.to.id}=${preview.toDevices}',
+      );
       if (!mounted) return;
       final agreed = await showDialog<bool>(
         context: context,
@@ -113,6 +118,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
         ),
       );
       if (agreed != true) return;
+      debugPrint('sync switch: confirmed, switching to ${to.id}');
       await c.selectProvider(to);
       if (mounted) unawaited(_checkOther());
     } finally {
@@ -124,6 +130,25 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     SyncProvider.icloud => 'iCloud',
     SyncProvider.gdrive => 'Google Drive',
   };
+
+  /// The provider's own mark: Google's «G» for Drive, the Apple logo for
+  /// iCloud.
+  static Widget _providerLogo(BuildContext context, SyncProvider p) {
+    if (p == SyncProvider.gdrive) {
+      return SvgPicture.asset(
+        'assets/brand/google_g.svg',
+        width: 20,
+        height: 20,
+      );
+    }
+    final color = IconTheme.of(context).color ?? context.look.sub;
+    return SvgPicture.asset(
+      'assets/brand/apple_logo.svg',
+      width: 17,
+      height: 17,
+      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+    );
+  }
 
   Future<void> _deleteCloud() async {
     final l = AppLocalizations.of(context);
@@ -211,7 +236,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
               child: ListView(
                 children: [
                   SwitchListTile(
-                    secondary: const Icon(Icons.sync),
+                    secondary: active == null
+                        ? const Icon(Icons.sync)
+                        : _providerLogo(context, active),
                     title: Text(l.syncSwitch),
                     subtitle: Text(
                       s.kind == null
@@ -244,13 +271,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
                           onPressed: _busy
                               ? null
                               : () => unawaited(_switchProvider(other!)),
-                          icon: other == SyncProvider.gdrive
-                              ? SvgPicture.asset(
-                                  'assets/brand/google_g.svg',
-                                  width: 18,
-                                  height: 18,
-                                )
-                              : const Icon(Icons.cloud_outlined, size: 20),
+                          icon: _providerLogo(context, other),
                           label: Text(
                             other == SyncProvider.gdrive
                                 ? l.syncUseDrive

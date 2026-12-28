@@ -279,6 +279,7 @@ void main() {
           lightLook: true,
           qiblaPlacesSupported: true,
           readingDays: 5,
+          syncSupported: true,
         ),
       );
       final routes = {for (final c in engine.discover(s)) c.subject: c.route};
@@ -288,6 +289,7 @@ void main() {
         'nightLook': '/settings/section/appearance?focus=lightMode',
         'tafsirDownloads': '/downloads?section=tafsir',
         'qiblaPlaces': '/prayer/qibla/places',
+        'sync': '/settings/sync',
       });
       final used = SuggestionSignals(
         now: now,

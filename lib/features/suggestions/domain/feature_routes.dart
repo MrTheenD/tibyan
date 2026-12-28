@@ -18,6 +18,7 @@ List<String> featuresAt(Uri location) {
     ],
     '/downloads' when q['section'] == 'tafsir' => [FeatureId.tafsirDownloads],
     '/settings/section/appearance' => [FeatureId.looks],
+    '/settings/sync' => [FeatureId.sync],
     _ => const [],
   };
 }

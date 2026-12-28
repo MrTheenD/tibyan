@@ -13205,6 +13205,30 @@ abstract class AppLocalizations {
   /// **'افتح أماكني'**
   String get sgDiscQiblaAction;
 
+  /// No description provided for @syncGroupTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مزامنة بين أجهزتك'**
+  String get syncGroupTitle;
+
+  /// No description provided for @sgDiscSyncTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'زامن بين أجهزتك'**
+  String get sgDiscSyncTitle;
+
+  /// No description provided for @sgDiscSyncBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'فعّل المزامنة مرة واحدة، وتنتقل الفواصل والعلامات والختمات والمسبحة بين أجهزتك تلقائيًا عبر حسابك أنت، دون حساب في تبيان.'**
+  String get sgDiscSyncBody;
+
+  /// No description provided for @sgDiscSyncAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح المزامنة'**
+  String get sgDiscSyncAction;
+
   /// No description provided for @sgRsSrsDue.
   ///
   /// In ar, this message translates to:

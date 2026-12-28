@@ -133,6 +133,7 @@ class DiscoverFacts {
     this.qiblaPlacesSupported = false,
     this.qiblaPlaces = 0,
     this.readingDays = 0,
+    this.syncSupported = false,
   });
 
   final int recitations;
@@ -146,6 +147,9 @@ class DiscoverFacts {
 
   /// Days with reading in the last 30.
   final int readingDays;
+
+  /// This platform has a cloud to sync through (not the web).
+  final bool syncSupported;
 }
 
 /// Everything the engine reads, gathered from the app's own records. Pure
@@ -264,6 +268,7 @@ abstract final class FeatureId {
   static const tafsir = 'tafsir';
   static const qibla = 'qibla';
   static const qiblaPlaces = 'qiblaPlaces';
+  static const sync = 'sync';
   static const looks = 'looks';
   static const tafsirDownloads = 'tafsirDownloads';
   static const adhkarMorning = 'adhkar.morning';
@@ -281,5 +286,6 @@ abstract final class FeatureId {
     DiscoverFeature.nightLook => looks,
     DiscoverFeature.tafsirDownloads => tafsirDownloads,
     DiscoverFeature.qiblaPlaces => qiblaPlaces,
+    DiscoverFeature.sync => sync,
   };
 }
