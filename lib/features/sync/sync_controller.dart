@@ -454,13 +454,19 @@ class CloudSyncController extends Notifier<CloudSyncState> {
     }
   }
 
-  /// Once: tells the reader their other devices have downloads this one
-  /// lacks, to find in the Downloads Center.
+  /// Tells the reader when a device syncs in downloads this one lacks:
+  /// once per item (a later item brings the notice again). The Downloads
+  /// Center always lists them all.
   Future<void> _noticeOtherDownloads() async {
     final prefs = ref.read(sharedPreferencesProvider);
-    if (prefs.getBool(otherDownloadsNoticeKey) ?? false) return;
+    final seen = prefs.getStringList(otherDownloadsNoticeKey) ?? const [];
     final items = await ref.read(downloadRegistryProvider).remote();
-    if (items.isEmpty) return;
+    String idOf(RemoteDownload d) => '${d.kind.name}:${d.itemId}';
+    final fresh = [
+      for (final i in items)
+        if (!seen.contains(idOf(i))) i,
+    ];
+    if (fresh.isEmpty) return;
     final messenger = appMessengerKey.currentState;
     final ctx = appMessengerKey.currentContext;
     if (messenger == null || ctx == null || !ctx.mounted) return;
@@ -474,7 +480,9 @@ class CloudSyncController extends Notifier<CloudSyncState> {
         ),
       ),
     );
-    await prefs.setBool(otherDownloadsNoticeKey, true);
+    await prefs.setStringList(otherDownloadsNoticeKey, [
+      for (final i in items) idOf(i),
+    ]);
   }
 
   /// What shows the synced records is worked out again, without a restart.
