@@ -478,9 +478,8 @@ class CloudSyncController extends Notifier<CloudSyncState> {
           label: l.downloadsOpen,
           // The messenger's own context sits above the router, so
           // `GoRouter.maybeOf` finds nothing; go through the app's router.
-          onPressed: () => unawaited(
-            ref.read(appRouterProvider).push<void>('/downloads'),
-          ),
+          onPressed: () =>
+              unawaited(ref.read(appRouterProvider).push<void>('/downloads')),
         ),
       ),
     );

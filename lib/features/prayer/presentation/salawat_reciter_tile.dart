@@ -13,7 +13,6 @@ import 'adhan_library_screen.dart';
 import 'adhan_preview_button.dart';
 import '../../../core/ui/meta_separator.dart';
 
-
 /// «مقرئ الصلاة على النبي», as «المؤذن» in the adhan's settings: the
 /// sheikh's photo, name and download state; opens «أذكار وإبتهالات».
 class SalawatReciterTile extends ConsumerWidget {

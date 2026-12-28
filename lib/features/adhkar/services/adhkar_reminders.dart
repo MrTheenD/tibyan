@@ -64,11 +64,7 @@ List<NativeAdhan> salawatNatives(
         at: times[i],
         title: l.salawatNoticeTitle,
         body: l.salawatAudioName(
-          salawatReciterName(
-            l,
-            prayer.salawatReciter,
-            l.localeName == 'ar',
-          ),
+          salawatReciterName(l, prayer.salawatReciter, l.localeName == 'ar'),
         ),
         files: [audio],
         payload: salawatPayload,

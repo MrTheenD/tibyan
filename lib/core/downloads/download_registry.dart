@@ -74,15 +74,16 @@ class DownloadRegistry {
     String itemId, {
     String? title,
   }) async {
-    final have = await (db.select(db.downloadItems)
-          ..where(
-            (t) =>
-                t.kind.equals(kind.name) &
-                t.itemId.equals(itemId) &
-                t.device.equals(''),
-          )
-          ..limit(1))
-        .get();
+    final have =
+        await (db.select(db.downloadItems)
+              ..where(
+                (t) =>
+                    t.kind.equals(kind.name) &
+                    t.itemId.equals(itemId) &
+                    t.device.equals(''),
+              )
+              ..limit(1))
+            .get();
     if (have.isNotEmpty) return;
     await note(kind, itemId, title: title);
   }
