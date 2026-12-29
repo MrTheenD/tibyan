@@ -9645,7 +9645,7 @@ abstract class AppLocalizations {
   /// No description provided for @wn220WordTimingBody.
   ///
   /// In ar, this message translates to:
-  /// **'تابع تلاوة الشيخ محمود خليل الحصري بروايتَي ورش عن نافع والدوري عن أبي عمرو مع تظليل الكلمات المتزامن في الآيات التي يتوفر توقيتها.'**
+  /// **'تابع تلاوة الشيخ محمود خليل الحصري بروايتَي الدوري عن أبي عمرو وورش عن نافع، وتلاوة الشيخ ياسين الجزائري برواية ورش عن نافع، مع تظليل الكلمات المتزامن في الآيات التي يتوفر توقيتها.'**
   String get wn220WordTimingBody;
 
   /// No description provided for @wn220Prayer.

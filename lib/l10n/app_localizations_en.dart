@@ -5752,7 +5752,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wn220WordTimingBody =>
-      'Follow Mahmoud Khalil al-Husary in Warsh from Nafi and al-Duri from Abu Amr with synchronized word highlighting where word timings are available.';
+      'Follow Mahmoud Khalil al-Husary in al-Duri from Abu Amr and Warsh from Nafi, and Yassine al-Jazairi in Warsh from Nafi, with synchronized word highlighting where timings are available.';
 
   @override
   String get wn220Prayer => 'Longer coverage for adhan alerts and prayer times';

@@ -2161,7 +2161,7 @@
   "wn205Fixes": "Fixes and improvements",
   "wn205FixesBody": "Downloading all the surahs now finishes after you leave the screen, going to a page is steadier, and Back from a search result returns to the results.",
   "wn220WordTiming": "Word highlighting in Warsh and al-Duri",
-  "wn220WordTimingBody": "Follow Mahmoud Khalil al-Husary in Warsh from Nafi and al-Duri from Abu Amr with synchronized word highlighting where word timings are available.",
+  "wn220WordTimingBody": "Follow Mahmoud Khalil al-Husary in al-Duri from Abu Amr and Warsh from Nafi, and Yassine al-Jazairi in Warsh from Nafi, with synchronized word highlighting where timings are available.",
   "wn220Prayer": "Longer coverage for adhan alerts and prayer times",
   "wn220PrayerBody": "Prayer alerts are scheduled up to 12 days ahead and the Next Prayer widget receives 14 days of times, accounting for daylight saving transitions. Salawat notifications show your selected reciter.",
   "wn220Widgets": "Widget previews",
