@@ -32,6 +32,7 @@ import 'app.dart';
 import 'features/prayer/data/adhan_downloads.dart';
 import 'features/prayer/prayer_providers.dart' show prayerSettingsProvider;
 import 'features/adhkar/presentation/adhkar_screen.dart' show adhkarLocation;
+import 'features/adhkar/services/adhkar_reminders.dart' show adhkarLinkLocation;
 import 'features/prayer/presentation/prayer_times_screen.dart'
     show prayerTimesLocation;
 import 'features/prayer/services/prayer_runtime.dart';
@@ -540,18 +541,20 @@ void _startKhatma(ProviderContainer container) {
       );
       return;
     }
-    // An adhkar or salawat reminder: the adhkar, over home.
+    // An adhkar or salawat reminder: the adhkar, over home. A salawat
+    // reminder scheduled before the reminder screen existed has no `tab`:
+    // it opens the salawat screen, the same as the new payload.
     if (uri.scheme == 'tibyan' && uri.host == 'adhkar') {
       container.read(launchTargetProvider).value = true;
       await container.read(appRouterReadyProvider).future;
       unawaited(
         openOverHome(
           container.read(appRouterProvider),
-          uri.queryParameters['tab'] == 'evening'
-              ? '$adhkarLocation?tab=evening'
-              : uri.queryParameters['tab'] == 'morning'
-              ? '$adhkarLocation?tab=morning'
-              : adhkarLocation,
+          adhkarLinkLocation(
+            uri,
+            adhkarLocation: adhkarLocation,
+            salawatLocation: '$prayerTimesLocation/salawat',
+          ),
         ),
       );
       return;

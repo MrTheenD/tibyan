@@ -10,7 +10,7 @@ import 'package:tibyan/features/adhkar/adhkar_providers.dart'
 import 'package:tibyan/features/adhkar/domain/adhkar_settings.dart';
 import 'package:tibyan/features/adhkar/presentation/adhkar_settings_screen.dart';
 import 'package:tibyan/features/adhkar/services/adhkar_reminders.dart'
-    show salawatPayload;
+    show adhkarLinkLocation, salawatPayload;
 import 'package:tibyan/features/prayer/data/adhan_catalog.dart';
 import 'package:tibyan/features/prayer/data/adhan_downloads.dart';
 import 'package:tibyan/features/prayer/domain/prayer_settings.dart';
@@ -204,6 +204,19 @@ void main() {
 
   testWidgets('the reminder opens from its payload path', (tester) async {
     expect(salawatPayload, 'tibyan://prayer/salawat');
+  });
+
+  test('an old tibyan://adhkar link (no tab) opens the salawat screen', () {
+    const salawat = '/prayer/salawat';
+    String at(String link) => adhkarLinkLocation(
+      Uri.parse(link),
+      adhkarLocation: '/adhkar',
+      salawatLocation: salawat,
+    );
+    expect(at('tibyan://adhkar'), salawat);
+    expect(at('tibyan://adhkar?tab=morning'), '/adhkar?tab=morning');
+    expect(at('tibyan://adhkar?tab=evening'), '/adhkar?tab=evening');
+    expect(at('tibyan://adhkar?tab=other'), '/adhkar');
   });
 
   testWidgets('the settings screen offers «جرّب التذكير»', (tester) async {
