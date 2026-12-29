@@ -11681,6 +11681,54 @@ abstract class AppLocalizations {
   /// **'يُستخدم مع الأذان وتذكير الصلاة على النبي'**
   String get salawatReciterNote;
 
+  /// No description provided for @salawatReminderHeader.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكير'**
+  String get salawatReminderHeader;
+
+  /// No description provided for @salawatReminderStop.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيقاف التذكير'**
+  String get salawatReminderStop;
+
+  /// No description provided for @salawatReminderMute.
+  ///
+  /// In ar, this message translates to:
+  /// **'كتم الصوت'**
+  String get salawatReminderMute;
+
+  /// No description provided for @salawatReminderUnmute.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعادة الصوت'**
+  String get salawatReminderUnmute;
+
+  /// No description provided for @salawatReminderClose.
+  ///
+  /// In ar, this message translates to:
+  /// **'إغلاق'**
+  String get salawatReminderClose;
+
+  /// No description provided for @salawatReminderEnded.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهى المقطع. يمكنك تشغيله من جديد.'**
+  String get salawatReminderEnded;
+
+  /// No description provided for @salawatReminderNotLoaded.
+  ///
+  /// In ar, this message translates to:
+  /// **'التسجيل ليس على الجهاز بعد، ويجري تحميله الآن.'**
+  String get salawatReminderNotLoaded;
+
+  /// No description provided for @salawatTryReminder.
+  ///
+  /// In ar, this message translates to:
+  /// **'جرّب التذكير'**
+  String get salawatTryReminder;
+
   /// No description provided for @adhkarLibrarySection.
   ///
   /// In ar, this message translates to:

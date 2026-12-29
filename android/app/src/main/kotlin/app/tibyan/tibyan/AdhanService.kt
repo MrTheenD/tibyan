@@ -325,11 +325,17 @@ class AdhanService : Service() {
             .notify(NOTIFICATION_ID, n)
     }
 
-    /** A volume key: toggles mute while the queue plays. */
+    /**
+     * Toggles mute while the queue plays: from a volume key (the app or the
+     * lock screen) or from the app's own button. One press, one toggle; the
+     * app hears the new state through [onMuted].
+     */
     private fun toggleMute() {
         if (!playing) return
-        val v = AdhanMute.playerVolume(mute.toggle())
+        val muted = mute.toggle()
+        val v = AdhanMute.playerVolume(muted)
         player?.setVolume(v, v)
+        onMuted?.invoke(muted)
     }
 
     private fun fullScreenAllowed(nm: NotificationManager): Boolean = fullScreenAllowed(this, nm)
@@ -570,6 +576,33 @@ class AdhanService : Service() {
             if (!playing) return false
             s.toggleMute()
             return true
+        }
+
+        /**
+         * The app's own mute button: toggles mute like a volume key does.
+         * Returns the new state, or null when nothing plays.
+         */
+        fun toggleMuteFromApp(): Boolean? {
+            val s = instance ?: return null
+            if (!playing) return null
+            s.toggleMute()
+            return s.mute.muted
+        }
+
+        /** Told when mute changes, by a key or the app (the reminder screen). */
+        var onMuted: ((Boolean) -> Unit)? = null
+
+        /**
+         * Where the file sounding now is: [position, duration] in ms (the
+         * duration is -1 when unknown), or null while nothing plays.
+         */
+        fun progressMs(): LongArray? {
+            val p = instance?.player ?: return null
+            return try {
+                longArrayOf(p.currentPosition.toLong(), p.duration.toLong())
+            } catch (_: IllegalStateException) {
+                null
+            }
         }
 
         /** Told when the adhan starts and stops (the app's screen). */

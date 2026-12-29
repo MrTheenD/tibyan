@@ -160,6 +160,9 @@ class PrayerNative {
       } else if (call.method == 'prayedMarked') {
         // Android: «نعم، صليت» pressed while the app is running.
         prayedMarked.value++;
+      } else if (call.method == 'muted') {
+        // Android: mute toggled by a volume key or the app's button.
+        muted.value = call.arguments == true;
       }
     });
   }
@@ -179,6 +182,11 @@ class PrayerNative {
   /// The last alert played only the short tone (its muezzin's recording
   /// was missing): the adhan scene then stays until the reader closes it.
   final toneEnded = ValueNotifier<bool>(false);
+
+  /// Android: the playing queue is muted (the volume keys or the reminder
+  /// screen's button). Not kept across a new play: the service starts
+  /// unmuted.
+  final muted = ValueNotifier<bool>(false);
 
   /// What the app last started (null after a stop).
   final session = ValueNotifier<AdhanSession?>(null);
@@ -321,8 +329,29 @@ class PrayerNative {
   /// An adhan (not the salawat) is sounding.
   bool get adhanPlaying => playing.value && !playingQuiet;
 
+  /// Android: where the file sounding is, in ms ([pos] of [dur], dur -1
+  /// when unknown), or null while nothing plays.
+  Future<({int pos, int dur})?> playbackProgress() async {
+    if (!Platform.isAndroid) return null;
+    final m = await _call<Map<dynamic, dynamic>>('progress');
+    if (m == null) return null;
+    return (pos: (m['pos'] as num).toInt(), dur: (m['dur'] as num).toInt());
+  }
+
+  /// Android: toggles mute of what is playing, the same toggle as a volume
+  /// key. Returns the new state, or null when nothing plays.
+  Future<bool?> toggleMute() async {
+    if (Platform.isAndroid) {
+      final v = await _call<bool>('toggleMute');
+      if (v != null) muted.value = v;
+      return v;
+    }
+    return null;
+  }
+
   Future<void> stop() async {
     stoppedAt = DateTime.now();
+    muted.value = false;
     stoppedQuiet = playingQuiet;
     playing.value = false;
     playingPart.value = null;

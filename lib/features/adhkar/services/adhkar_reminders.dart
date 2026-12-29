@@ -30,7 +30,8 @@ const salawatNativeMax = 24;
 const adhkarChannelId = 'app.tibyan.adhkar';
 
 String adhkarPayload(AdhkarTime t) => 'tibyan://adhkar?tab=${t.name}';
-const salawatPayload = 'tibyan://adhkar';
+/// Tapping the salawat reminder opens its screen on the playing clip.
+const salawatPayload = 'tibyan://prayer/salawat';
 
 /// The next [minuteOfDay] after [now], in the device's time zone.
 tz.TZDateTime nextAt(int minuteOfDay, tz.TZDateTime now) {

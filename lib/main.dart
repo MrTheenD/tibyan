@@ -533,6 +533,8 @@ void _startKhatma(ProviderContainer container) {
             '$prayerTimesLocation/tracker?mark=${uri.queryParameters['p'] ?? ''}',
           // An occasion reminder: the Hijri calendar.
           '/hijri' => '$prayerTimesLocation/hijri',
+          // The salawat reminder: its screen, on the clip sounding now.
+          '/salawat' => '$prayerTimesLocation/salawat',
           _ => prayerTimesLocation,
         }),
       );

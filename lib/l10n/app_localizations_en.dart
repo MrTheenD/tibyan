@@ -6973,6 +6973,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'Used with the adhan and the salawat reminder';
 
   @override
+  String get salawatReminderHeader => 'Reminder';
+
+  @override
+  String get salawatReminderStop => 'Stop the reminder';
+
+  @override
+  String get salawatReminderMute => 'Mute';
+
+  @override
+  String get salawatReminderUnmute => 'Unmute';
+
+  @override
+  String get salawatReminderClose => 'Close';
+
+  @override
+  String get salawatReminderEnded =>
+      'The clip has ended. You can play it again.';
+
+  @override
+  String get salawatReminderNotLoaded =>
+      'The recording is not on the device yet; it is downloading now.';
+
+  @override
+  String get salawatTryReminder => 'Try the reminder';
+
+  @override
   String get adhkarLibrarySection => 'Adhkar and devotional recitations';
 
   @override

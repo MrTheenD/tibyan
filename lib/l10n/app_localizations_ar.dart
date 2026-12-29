@@ -7040,6 +7040,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get salawatReciterNote => 'يُستخدم مع الأذان وتذكير الصلاة على النبي';
 
   @override
+  String get salawatReminderHeader => 'تذكير';
+
+  @override
+  String get salawatReminderStop => 'إيقاف التذكير';
+
+  @override
+  String get salawatReminderMute => 'كتم الصوت';
+
+  @override
+  String get salawatReminderUnmute => 'إعادة الصوت';
+
+  @override
+  String get salawatReminderClose => 'إغلاق';
+
+  @override
+  String get salawatReminderEnded => 'انتهى المقطع. يمكنك تشغيله من جديد.';
+
+  @override
+  String get salawatReminderNotLoaded =>
+      'التسجيل ليس على الجهاز بعد، ويجري تحميله الآن.';
+
+  @override
+  String get salawatTryReminder => 'جرّب التذكير';
+
+  @override
   String get adhkarLibrarySection => 'أذكار وإبتهالات';
 
   @override

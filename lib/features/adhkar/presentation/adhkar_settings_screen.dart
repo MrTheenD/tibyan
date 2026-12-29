@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/look_kit.dart';
@@ -15,6 +16,7 @@ import '../../prayer/data/adhan_catalog.dart';
 import '../../prayer/data/adhan_downloads.dart';
 import '../../prayer/presentation/salawat_reciter_tile.dart';
 import '../../prayer/prayer_providers.dart';
+import '../../prayer/services/prayer_runtime.dart' show prayerNativeProvider;
 import '../adhkar_providers.dart';
 import '../domain/adhkar_settings.dart';
 
@@ -48,6 +50,34 @@ class AdhkarSettingsScreen extends ConsumerWidget {
 
   Future<bool> _permit(WidgetRef ref) =>
       ref.read(reminderSchedulerProvider).requestPermission();
+
+  /// «جرّب التذكير»: the chosen clip plays (as the reminder plays it) and
+  /// its screen opens on it, like a tap on the notification.
+  Future<void> _tryReminder(
+    BuildContext context,
+    WidgetRef ref,
+    String reciter,
+    String name,
+  ) async {
+    final l = AppLocalizations.of(context);
+    final adhan = ref.read(adhanDownloadsProvider);
+    if (!adhan.isInstalled(reciter)) {
+      await adhan.download(reciter, label: name);
+    }
+    final file = await adhan.fileOf(reciter, salawatFileName(reciter));
+    if (!context.mounted) return;
+    await ref
+        .read(prayerNativeProvider)
+        .play(
+          [file.path],
+          title: l.salawatNoticeTitle,
+          body: l.salawatAudioName(name),
+          volume: ref.read(prayerSettingsProvider).adhanVolume,
+          quiet: true,
+        );
+    if (!context.mounted) return;
+    await context.push('/prayer/salawat');
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -154,6 +184,16 @@ class AdhkarSettingsScreen extends ConsumerWidget {
                     ),
                     const SalawatReciterTile(),
                     if (s.salawatOn) ...[
+                      // «جرّب التذكير»: plays the chosen clip and opens its
+                      // screen, to review both at once.
+                      ListTile(
+                        key: const ValueKey('salawat-try'),
+                        leading: const Icon(Icons.play_circle_outline),
+                        title: Text(l.salawatTryReminder),
+                        onTap: () async {
+                          await _tryReminder(context, ref, reciter, name);
+                        },
+                      ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                         child: Text(l.salawatEvery),

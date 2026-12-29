@@ -129,6 +129,12 @@ class PrayerNative(
                     (activity as? MainActivity)?.leaveLockScreen(call.argument<Boolean>("open") ?: false)
                     result.success(null)
                 }
+                // The app's mute button: the same toggle as a volume key.
+                "toggleMute" -> result.success(AdhanService.toggleMuteFromApp())
+                // Where the file sounding is (the reminder screen's bar).
+                "progress" -> result.success(
+                    AdhanService.progressMs()?.let { mapOf("pos" to it[0], "dur" to it[1]) },
+                )
                 "canExact" -> result.success(AdhanAlarms.canExact(ctx))
                 "requestExact" -> {
                     SettingsLinks.open(activity, SettingsLinks.Link.EXACT)
@@ -174,6 +180,10 @@ class PrayerNative(
         }
         AdhanService.onPart = { src ->
             activity.runOnUiThread { channel.invokeMethod("part", src) }
+        }
+        // Mute toggled by a volume key or the app: the reminder screen follows.
+        AdhanService.onMuted = { muted ->
+            activity.runOnUiThread { channel.invokeMethod("muted", muted) }
         }
         // «نعم، صليت» while the app is running: the Dart side takes it in now.
         PrayedAsk.onMarked = {

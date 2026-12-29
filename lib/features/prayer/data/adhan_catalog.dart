@@ -133,14 +133,21 @@ bool isDhikrSlug(String slug) => slug.startsWith(dhikrPrefix);
 /// salawat reminder): Minshawi, then the library. The dua is never here.
 final salawatReciterSlugs = [salawatSlug, ...dhikrSlugs];
 
+/// A salawat reciter id as stored: a known one as it is; anything else (an
+/// old or unknown id, a broken value, null) becomes the default, Minshawi.
+/// An unknown id never names or plays another sheikh's recording.
+String normalizeSalawatReciter(String? slug) =>
+    slug != null && salawatReciterSlugs.contains(slug) ? slug : salawatSlug;
+
 /// The sheikh of a salawat reciter: Minshawi for his salawat, else the
-/// library's reciter (as the adhan's muezzin).
-Muezzin salawatReciterOf(String slug) => slug == salawatSlug
-    ? muezzinOf('minshawi')
-    : dhikrReciters.firstWhere(
-        (m) => m.slug == slug,
-        orElse: () => dhikrReciters.first,
-      );
+/// library's reciter (as the adhan's muezzin). An unknown id is Minshawi's,
+/// the same as the file that plays for it.
+Muezzin salawatReciterOf(String slug) {
+  final id = normalizeSalawatReciter(slug);
+  return id == salawatSlug
+      ? muezzinOf('minshawi')
+      : dhikrReciters.firstWhere((m) => m.slug == id);
+}
 
 /// The chosen salawat reciter's name, as the alerts name him.
 String salawatReciterName(AppLocalizations l, String slug, bool arabic) =>

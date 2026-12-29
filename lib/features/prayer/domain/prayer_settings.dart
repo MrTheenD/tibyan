@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../data/adhan_catalog.dart' show salawatSlug;
+import '../data/adhan_catalog.dart' show normalizeSalawatReciter, salawatSlug;
 
 /// The times of a day the app knows: the five prayers, and sunrise
 /// (الشروق) and the forenoon (الضحى), which have no adhan.
@@ -524,9 +524,11 @@ class PrayerSettings {
         salawatAdhan:
             _enum(SalawatPlacement.values, j['salawatAdhan']) ?? d.salawatAdhan,
         salawatFirst: j['salawatFirst'] as bool? ?? d.salawatFirst,
-        salawatReciter: j['salawatReciter'] is String
-            ? j['salawatReciter'] as String
-            : d.salawatReciter,
+        // An unknown or old id is normalized here, so no screen, alert or
+        // file ever sees it.
+        salawatReciter: normalizeSalawatReciter(
+          j['salawatReciter'] is String ? j['salawatReciter'] as String : null,
+        ),
         salawatSkip: {
           if (j['salawatSkip'] case final List<dynamic> l)
             for (final n in l) ?_enum(PrayerKind.values, n),
