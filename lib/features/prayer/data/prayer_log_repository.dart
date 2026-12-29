@@ -58,6 +58,10 @@ class PrayerLogRepository {
   Future<Map<PrayerKind, PrayedHow>> dayMarks(DateTime day) =>
       watchDay(day).first;
 
+  /// Fires on any change to the log: a mark from the app, from «نعم، صليت»
+  /// or from another device through sync.
+  Stream<void> watchChanges() => _db.select(_db.prayerLogs).watch().map((_) {});
+
   /// Marks [prayer] of [day] as prayed [how]; null clears the mark.
   Future<void> mark(DateTime day, PrayerKind prayer, PrayedHow? how) async {
     final d = logDay(day);
@@ -148,6 +152,11 @@ class PrayerLogRepository {
 
 final prayerLogRepositoryProvider = Provider<PrayerLogRepository>(
   (ref) => PrayerLogRepository(ref.watch(userDatabaseProvider)),
+);
+
+/// Every change to «صلواتي», live (see [PrayerLogRepository.watchChanges]).
+final prayerLogChangesProvider = StreamProvider<void>(
+  (ref) => ref.watch(prayerLogRepositoryProvider).watchChanges(),
 );
 
 /// A day's marks (by `logDay`), live.

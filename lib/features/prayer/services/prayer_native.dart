@@ -157,6 +157,9 @@ class PrayerNative {
         if (call.arguments != true) playingPart.value = null;
       } else if (call.method == 'part') {
         playingPart.value = call.arguments as String?;
+      } else if (call.method == 'prayedMarked') {
+        // Android: «نعم، صليت» pressed while the app is running.
+        prayedMarked.value++;
       }
     });
   }
@@ -168,6 +171,10 @@ class PrayerNative {
 
   /// Whether the adhan is playing (any player).
   final playing = ValueNotifier<bool>(false);
+
+  /// Android: bumped when «نعم، صليت» is pressed on a notification while
+  /// the app is running, so the mark is taken into «صلواتي» at once.
+  final prayedMarked = ValueNotifier<int>(0);
 
   /// The last alert played only the short tone (its muezzin's recording
   /// was missing): the adhan scene then stays until the reader closes it.

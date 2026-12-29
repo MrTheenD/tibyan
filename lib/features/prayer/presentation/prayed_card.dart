@@ -98,9 +98,15 @@ final dueAsksProvider = FutureProvider<List<DueAsk>>((ref) async {
   // What was already answered: an ask never returns for a logged prayer.
   // A failed read counts as nothing logged, so the ask still shows.
   final logged = <String>{};
+  final repo = ref.watch(prayerLogRepositoryProvider);
+  final days = {for (final a in asks) a.day};
+  // Watched before any await: a «نعم، صليت» from the notification (or
+  // another device's sync) takes its ask off home at once, not in a minute.
+  for (final day in days) {
+    ref.watch(dayMarksProvider(day));
+  }
   try {
-    final repo = ref.watch(prayerLogRepositoryProvider);
-    for (final day in {for (final a in asks) a.day}) {
+    for (final day in days) {
       final d = DateTime.tryParse(day);
       if (d == null) continue;
       final marks = await repo.dayMarks(d);
