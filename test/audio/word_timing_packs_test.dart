@@ -72,6 +72,7 @@ void main() {
       104, // al-Qazabri, Warsh
       111, // al-Husary, Qalun
       112, // al-Hudhaifi, Qalun
+      113, // al-Dokali, Qalun
       121, // al-Husary, al-Duri
     });
     for (final MapEntry(:key, :value) in wordTimingSpecs.entries) {

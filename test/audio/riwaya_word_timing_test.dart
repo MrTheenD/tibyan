@@ -147,6 +147,7 @@ void main() {
     (104, 'warsh-qazabri-104'),
     (111, 'qalun-husary-111'),
     (112, 'qalun-hudhaifi-112'),
+    (113, 'qalun-dokali-113'),
     (121, 'douri-husary-121'),
   ]) {
     test('$slug download preserves the published timings', () {
