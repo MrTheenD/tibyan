@@ -276,6 +276,7 @@ class PrayerNative {
         'preview': preview,
         'volume': volume,
         'stopLabel': stopLabel,
+        'quiet': quiet,
       });
       return;
     }
@@ -430,6 +431,27 @@ class PrayerNative {
   /// Android: «هل صليت؟», replacing the ones set before.
   Future<void> schedulePrayedAsks(List<Map<String, Object?>> asks) async {
     if (isAndroid) await _call<void>('schedulePrayedAsks', {'asks': asks});
+  }
+
+  /// Android: what can stop the adhkar reminders («صحة تذكيرات الأذكار»):
+  /// notifications, the adhkar channel, exact alarms, battery. Null where
+  /// there is nothing to check.
+  Future<Map<String, bool>?> adhkarHealth() async {
+    if (!isAndroid) return null;
+    final m = await _call<Map<Object?, Object?>>('adhkarHealth');
+    if (m == null) return null;
+    return {for (final e in m.entries) '${e.key}': e.value == true};
+  }
+
+  /// Android: the «تذكير الأذكار» channel's settings.
+  Future<void> openAdhkarChannelSettings() async {
+    if (isAndroid) await _call<void>('openAdhkarChannelSettings');
+  }
+
+  /// Android: posts «تذكيرات الأذكار تحتاج إذنًا» if something stops the
+  /// reminders and none was posted today (the native side keeps the day).
+  Future<void> adhkarHealthNotice() async {
+    if (isAndroid) await _call<bool>('adhkarHealthNotice');
   }
 
   /// Android: the prayers marked with «نعم، صليت» while the app was away

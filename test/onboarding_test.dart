@@ -17,6 +17,9 @@ import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/settings/settings_controller.dart';
 import 'package:tibyan/core/theme/interface_style.dart';
 import 'package:tibyan/core/theme/theme_registry.dart';
+import 'package:tibyan/features/adhkar/adhkar_providers.dart';
+import 'package:tibyan/features/adhkar/domain/adhkar_health.dart'
+    show salawatSupported;
 import 'package:tibyan/features/home/whats_new.dart';
 import 'package:tibyan/features/home/whats_new_host.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
@@ -92,7 +95,7 @@ void main() {
 
   String location(WidgetTester tester) => GoRouterLocation.of(tester);
 
-  testWidgets('fresh install: eight steps, then the app', (tester) async {
+  testWidgets('fresh install: nine steps, then the app', (tester) async {
     final container = await launch(tester);
 
     // Defaults: the «مخطوطة» interface, the plain page, light, new edition.
@@ -105,7 +108,7 @@ void main() {
     // Step 1: language, titled in both languages.
     expect(location(tester), OnboardingStep.language.location);
     expect(find.textContaining('Choose your language'), findsOneWidget);
-    expect(find.bySemanticsLabel('الخطوة ١ من ٨'), findsOneWidget);
+    expect(find.bySemanticsLabel('الخطوة ١ من ٩'), findsOneWidget);
     await tester.tap(find.text('English'));
     await settle(tester);
     expect(container.read(settingsProvider).language, LanguageSetting.en);
@@ -168,7 +171,22 @@ void main() {
     await settle(tester);
     expect(container.read(prayerSettingsProvider).enabled, isFalse);
 
-    // Step 8: the recitation model, skipped: the first run is over.
+    // Step 8: the adhkar reminders, skipped: they stay off.
+    expect(location(tester), OnboardingStep.adhkar.location);
+    expect(find.text('أذكار الصباح والمساء'), findsOneWidget);
+    expect(find.byKey(const ValueKey('onb-adhkar-morning')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('onb-adhkar-salawat')),
+      salawatSupported ? findsOneWidget : findsNothing,
+    );
+    await tester.tap(find.byKey(const ValueKey('onboarding-skip-step')));
+    await settle(tester);
+    final adhkar = container.read(adhkarSettingsProvider);
+    expect(adhkar.morningOn, isFalse);
+    expect(adhkar.eveningOn, isFalse);
+    expect(adhkar.salawatOn, isFalse);
+
+    // Step 9: the recitation model, skipped: the first run is over.
     expect(location(tester), OnboardingStep.tasmee.location);
     expect(
       find.text('المصدر والرخصة في «عن المصحف» › المصادر'),
@@ -216,6 +234,43 @@ void main() {
     expect(find.text('تنبيهات الصلاة مفعّلة'), findsOneWidget);
     expect(find.byKey(const ValueKey('onboarding-skip-step')), findsNothing);
     await next(tester);
+    // The adhkar step follows the prayer times.
+    expect(location(tester), OnboardingStep.adhkar.location);
+    await tester.tap(find.byKey(const ValueKey('onboarding-skip-step')));
+    await settle(tester);
+    expect(location(tester), OnboardingStep.tasmee.location);
+  });
+
+  testWidgets('adhkar step switches the reminders on with the same steps', (
+    tester,
+  ) async {
+    final container = await launch(tester);
+    container.read(appRouterProvider).go(OnboardingStep.adhkar.location);
+    await settle(tester);
+    expect(find.text('فعّل التذكيرات'), findsOneWidget);
+    if (salawatSupported) {
+      expect(find.byKey(const ValueKey('onb-adhkar-salawat')), findsOneWidget);
+    }
+    await tester.tap(find.byKey(const ValueKey('onb-adhkar-morning')));
+    await settle(tester);
+    expect(container.read(adhkarSettingsProvider).morningOn, isTrue);
+    expect(location(tester), OnboardingStep.adhkar.location);
+    // Any reminder on: «متابعة» goes on.
+    await next(tester);
+    expect(location(tester), OnboardingStep.tasmee.location);
+  });
+
+  testWidgets('adhkar step: «فعّل التذكيرات» turns them all on, then goes on', (
+    tester,
+  ) async {
+    final container = await launch(tester);
+    container.read(appRouterProvider).go(OnboardingStep.adhkar.location);
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('onboarding-next')));
+    await settle(tester);
+    final a = container.read(adhkarSettingsProvider);
+    expect(a.morningOn, isTrue);
+    expect(a.eveningOn, isTrue);
     expect(location(tester), OnboardingStep.tasmee.location);
   });
 

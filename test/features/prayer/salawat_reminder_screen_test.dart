@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/core/downloads/background_downloads.dart';
@@ -48,6 +49,7 @@ class _Native extends PrayerNative {
   @override
   Future<void> stop() async {
     stopped = true;
+    _progress = null;
     playing.value = false;
   }
 
@@ -272,6 +274,223 @@ void main() {
     );
     expect(find.byKey(const ValueKey('salawat-try')), findsOneWidget);
     expect(find.text('جرّب التذكير'), findsOneWidget);
+  });
+
+  testWidgets('the screen closes by itself when the clip runs out', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(390, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final tmp = Directory.systemTemp.createTempSync('salawat-close');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    _installFashni(tmp);
+    final downloads = BackgroundDownloads(downloader: FakeDownloader());
+    final adhan = AdhanDownloads(
+      downloads: downloads,
+      supportDir: () async => tmp,
+      apple: false,
+      fetchBytes: (_) async => [0xff, 0xd8, 0xff, 0xd9],
+      fetchText: (_) async =>
+          '${'a' * 64}  fashni/short.m4a\n'
+          '${'b' * 64}  fashni/photo.jpg\n',
+    );
+    await tester.runAsync(() => adhan.refresh());
+    final native = _Native((pos: 1000, dur: 60000))..playing.value = true;
+    final container = await tasmeeContainer(
+      tester,
+      data,
+      prefs: {
+        prayerSettingsKey: const PrayerSettings(salawatReciter: 'dhikr_fashni')
+            .encode(),
+        'settings.language': 'ar',
+      },
+      overrides: [
+        backgroundDownloadsProvider.overrideWithValue(downloads),
+        adhanDownloadsProvider.overrideWithValue(adhan),
+        prayerNativeProvider.overrideWithValue(native),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          theme: tasmeeTheme(container),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        const LookTheme(child: SalawatReminderScreen()),
+                  ),
+                ),
+                child: const Text('OPEN'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('OPEN'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(SalawatReminderScreen), findsOneWidget);
+    // The clip runs out: the player stops reporting a position and stops
+    // playing. The screen leaves on its own (as the adhan screen does).
+    native.setProgress(null);
+    native.playing.value = false;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(find.byType(SalawatReminderScreen), findsNothing);
+    expect(find.text('OPEN'), findsOneWidget);
+  });
+
+  testWidgets('pressing «إيقاف» keeps the screen on its ended state', (
+    tester,
+  ) async {
+    final (_, native) = await open(tester, progress: (pos: 1000, dur: 9000));
+    await tester.tap(find.byKey(const ValueKey('salawat-stop')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(SalawatReminderScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('salawat-ended')), findsOneWidget);
+    expect(native.playing.value, isFalse);
+  });
+
+  group('repeat interval: 15 minutes is the shortest', () {
+    test('shorter saved values are raised to 15 minutes or 1 hour', () {
+      expect(
+        AdhkarSettings.decode(
+          '{"salawatOn":true,"salawatEvery":5,"salawatUnit":"minutes"}',
+        ).salawatEvery,
+        15,
+      );
+      expect(
+        AdhkarSettings.decode(
+          '{"salawatOn":true,"salawatEvery":0,"salawatUnit":"hours"}',
+        ).salawatEvery,
+        1,
+      );
+      expect(
+        const AdhkarSettings(
+          salawatEvery: 5,
+          salawatUnit: RepeatUnit.minutes,
+        ).interval,
+        const Duration(minutes: 15),
+      );
+      expect(
+        const AdhkarSettings(
+          salawatEvery: 0,
+          salawatUnit: RepeatUnit.hours,
+        ).interval,
+        const Duration(hours: 1),
+      );
+    });
+
+    test('copyWith clamps and switching units holds the minimum', () {
+      const s = AdhkarSettings(
+        salawatEvery: 15,
+        salawatUnit: RepeatUnit.minutes,
+      );
+      expect(s.salawatAtMin, isTrue);
+      expect(s.copyWith(salawatEvery: 5).salawatEvery, 15);
+      expect(s.copyWith(salawatEvery: 20).salawatAtMin, isFalse);
+      final h = s.copyWith(salawatUnit: RepeatUnit.hours);
+      expect(h.salawatEvery, 15, reason: '15 hours is allowed');
+      expect(h.copyWith(salawatEvery: 0).salawatEvery, 1);
+      expect(h.copyWith(salawatEvery: 0).salawatAtMin, isTrue);
+      expect(h.copyWith(salawatEvery: 3).interval, const Duration(hours: 3));
+      expect(AdhkarSettings.stepOf(RepeatUnit.minutes), 5);
+      expect(AdhkarSettings.stepOf(RepeatUnit.hours), 1);
+    });
+
+    testWidgets('the stepper stops at 15 minutes and steps by 5', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(390, 1600)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final tmp = Directory.systemTemp.createTempSync('salawat-stepper');
+      addTearDown(() => tmp.deleteSync(recursive: true));
+      _installFashni(tmp);
+      final downloads = BackgroundDownloads(downloader: FakeDownloader());
+      final adhan = AdhanDownloads(
+        downloads: downloads,
+        supportDir: () async => tmp,
+        apple: false,
+        fetchBytes: (_) async => [0xff, 0xd8, 0xff, 0xd9],
+        fetchText: (_) async =>
+            '${'a' * 64}  fashni/short.m4a\n'
+            '${'b' * 64}  fashni/photo.jpg\n',
+      );
+      await tester.runAsync(() => adhan.refresh());
+      final container = await tasmeeContainer(
+        tester,
+        data,
+        prefs: {
+          prayerSettingsKey: const PrayerSettings(
+            salawatReciter: 'dhikr_fashni',
+          ).encode(),
+          adhkarSettingsKey: const AdhkarSettings(
+            salawatOn: true,
+            salawatEvery: 15,
+            salawatUnit: RepeatUnit.minutes,
+          ).encode(),
+          'settings.language': 'ar',
+        },
+        overrides: [
+          backgroundDownloadsProvider.overrideWithValue(downloads),
+          adhanDownloadsProvider.overrideWithValue(adhan),
+          prayerNativeProvider.overrideWithValue(_Native(null)),
+        ],
+      );
+      await tester.pumpWidget(
+        tasmeeApp(
+          container,
+          const LookTheme(
+            child: Scaffold(
+              body: AdhkarSettingsScreen(embedded: true, salawat: true),
+            ),
+          ),
+          lang: 'ar',
+          theme: tasmeeTheme(container),
+        ),
+      );
+      await tester.pump();
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('salawat-every')),
+        200,
+      );
+      Text every() =>
+          tester.widget<Text>(find.byKey(const ValueKey('salawat-every')));
+      IconButton less() =>
+          tester.widget<IconButton>(find.byKey(const ValueKey('salawat-less')));
+      expect(every().data, '١٥');
+      expect(less().onPressed, isNull, reason: 'minus is disabled at 15');
+      await tester.tap(find.byKey(const ValueKey('salawat-more')));
+      await tester.pump();
+      expect(every().data, '٢٠');
+      expect(less().onPressed, isNotNull);
+      await tester.tap(find.byKey(const ValueKey('salawat-less')));
+      await tester.pump();
+      expect(every().data, '١٥');
+      // «ساعات»: the value becomes the smallest hour, 1.
+      await tester.tap(find.text('ساعات'));
+      await tester.pump();
+      expect(every().data, '١');
+    });
   });
 
   test('English line and fraction test', () {

@@ -1,6 +1,3 @@
-import 'dart:io' show Platform;
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,12 +15,9 @@ import '../../prayer/presentation/salawat_reciter_tile.dart';
 import '../../prayer/prayer_providers.dart';
 import '../../prayer/services/prayer_runtime.dart' show prayerNativeProvider;
 import '../adhkar_providers.dart';
+import '../domain/adhkar_health.dart' show salawatSupported;
 import '../domain/adhkar_settings.dart';
-
-/// Where the salawat reminder can sound: Android (the adhan service) and
-/// the Apple platforms (the notification's own sound).
-bool get salawatSupported =>
-    !kIsWeb && (Platform.isAndroid || Platform.isIOS || Platform.isMacOS);
+import 'adhkar_enable.dart';
 
 /// «إعدادات الأذكار»: the morning and evening reminders and the
 /// «الصلاة على النبي» reminder, all off until turned on.
@@ -39,6 +33,9 @@ class AdhkarSettingsScreen extends ConsumerWidget {
 
   String _time(BuildContext context, int minute) =>
       TimeOfDay(hour: minute ~/ 60, minute: minute % 60).format(context);
+
+  /// One tap of the repeat stepper: 5 minutes, or one hour.
+  static int _salawatStep(RepeatUnit unit) => AdhkarSettings.stepOf(unit);
 
   Future<int?> _pick(BuildContext context, int minute) async {
     final t = await showTimePicker(
@@ -130,6 +127,7 @@ class AdhkarSettingsScreen extends ConsumerWidget {
           ? const EdgeInsets.fromLTRB(8, 0, 8, 8)
           : const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        AdhkarHealthRow(enabled: showSalawat),
         reminder(
           key: 'morning',
           title: l.adhkarMorningReminder,
@@ -195,74 +193,100 @@ class AdhkarSettingsScreen extends ConsumerWidget {
                         },
                       ),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                        child: Text(l.salawatEvery),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(l.salawatEvery),
+                        ),
                       ),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          12,
+                          0,
+                          12,
+                          8,
+                        ),
+                        child: Row(
                           children: [
+                            // The stepper: − [15] + (minutes start at 15,
+                            // hours at 1; the minus stops at the minimum).
                             IconButton(
                               key: const ValueKey('salawat-less'),
                               tooltip: l.salawatLess,
-                              onPressed: s.salawatEvery > 1
+                              visualDensity: VisualDensity.compact,
+                              onPressed: !s.salawatAtMin
                                   ? () => ctrl.update(
                                       (x) => x.copyWith(
-                                        salawatEvery: x.salawatEvery - 1,
+                                        salawatEvery:
+                                            x.salawatEvery -
+                                            _salawatStep(x.salawatUnit),
                                       ),
                                     )
                                   : null,
                               icon: const Icon(Icons.remove_circle_outline),
                             ),
-                            Text(
-                              digits(s.salawatEvery),
-                              key: const ValueKey('salawat-every'),
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(minWidth: 28),
+                              child: Text(
+                                digits(s.salawatEvery),
+                                key: const ValueKey('salawat-every'),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                             IconButton(
                               key: const ValueKey('salawat-more'),
                               tooltip: l.salawatMore,
+                              visualDensity: VisualDensity.compact,
                               onPressed: () => ctrl.update(
                                 (x) => x.copyWith(
-                                  salawatEvery: x.salawatEvery + 1,
+                                  salawatEvery:
+                                      x.salawatEvery +
+                                      _salawatStep(x.salawatUnit),
                                 ),
                               ),
                               icon: const Icon(Icons.add_circle_outline),
                             ),
                             const SizedBox(width: 8),
-                            SegmentedButton<RepeatUnit>(
-                              key: const ValueKey('salawat-unit'),
-                              segments: [
-                                ButtonSegment(
-                                  value: RepeatUnit.minutes,
-                                  label: Text(l.salawatMinutes),
+                            Expanded(
+                              child: Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: SegmentedButton<RepeatUnit>(
+                                  key: const ValueKey('salawat-unit'),
+                                  showSelectedIcon: true,
+                                  style: SegmentedButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    shape: const StadiumBorder(),
+                                    side: BorderSide(color: t.border),
+                                  ),
+                                  segments: [
+                                    ButtonSegment(
+                                      value: RepeatUnit.minutes,
+                                      label: Text(l.salawatMinutes),
+                                    ),
+                                    ButtonSegment(
+                                      value: RepeatUnit.hours,
+                                      label: Text(l.salawatHours),
+                                    ),
+                                  ],
+                                  selected: {s.salawatUnit},
+                                  onSelectionChanged: (v) => ctrl.update(
+                                    (x) => x.copyWith(
+                                      salawatUnit: v.first,
+                                      salawatEvery: AdhkarSettings.minEvery(
+                                        v.first,
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                                ButtonSegment(
-                                  value: RepeatUnit.hours,
-                                  label: Text(l.salawatHours),
-                                ),
-                              ],
-                              selected: {s.salawatUnit},
-                              onSelectionChanged: (v) => ctrl.update(
-                                (x) => x.copyWith(salawatUnit: v.first),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      if (s.salawatUnit == RepeatUnit.minutes &&
-                          s.salawatEvery < AdhkarSettings.minMinutes)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
-                            l.salawatMinNote(digits(AdhkarSettings.minMinutes)),
-                            style: TextStyle(color: t.muted, fontSize: 12),
-                          ),
-                        ),
                       SwitchListTile(
                         key: const ValueKey('salawat-window'),
                         title: Text(l.salawatWindow),

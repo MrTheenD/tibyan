@@ -58,6 +58,7 @@ import '../../features/onboarding/onboarding_language_screen.dart';
 import '../../features/onboarding/onboarding_page_screen.dart';
 import '../../features/onboarding/onboarding_page_turn_screen.dart';
 import '../../features/onboarding/onboarding_prayer_screen.dart';
+import '../../features/onboarding/onboarding_adhkar_screen.dart';
 import '../../features/onboarding/onboarding_reciter_screen.dart';
 import '../../features/onboarding/onboarding_style_screen.dart';
 import '../../features/onboarding/onboarding_tasmee_screen.dart';
@@ -261,6 +262,7 @@ final appRouterProvider = Provider<GoRouter>(
         (OnboardingStep.edition, OnboardingEditionScreen()),
         (OnboardingStep.reciter, OnboardingReciterScreen()),
         (OnboardingStep.prayer, OnboardingPrayerScreen()),
+        (OnboardingStep.adhkar, OnboardingAdhkarScreen()),
         (OnboardingStep.tasmee, OnboardingTasmeeScreen()),
       ])
         GoRoute(

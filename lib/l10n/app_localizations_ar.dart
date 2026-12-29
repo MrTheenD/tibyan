@@ -4169,6 +4169,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get onbPrayerOn => 'تنبيهات الصلاة مفعّلة';
 
   @override
+  String get onbAdhkarTitle => 'أذكار الصباح والمساء';
+
+  @override
+  String get onbAdhkarBody =>
+      'ذكِّرك تبيان بأذكار الصباح والمساء في وقتهما، وبتكرار «الصلاة على النبي» بصوت الشيخ الذي تختاره.';
+
+  @override
+  String get onbAdhkarMorning => 'تذكير بأذكار الصباح';
+
+  @override
+  String get onbAdhkarEvening => 'تذكير بأذكار المساء';
+
+  @override
+  String get onbAdhkarSalawat => 'تذكير بتكرار «الصلاة على النبي»';
+
+  @override
+  String get onbAdhkarEnable => 'فعّل التذكيرات';
+
+  @override
+  String get onbAdhkarOn => 'تذكيرات الأذكار مفعّلة';
+
+  @override
+  String get onbAdhkarSettings => 'تعديل المواعيد من الإعدادات';
+
+  @override
   String get onbTasmeeTitle => 'التسميع بصوتك';
 
   @override
@@ -8657,6 +8682,62 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sgAdhanNotifTitle => 'الأذان لن يظهر: الإشعارات مقفولة';
 
   @override
+  String get sgAdhkarNotifTitle => 'تذكيرات الأذكار لن تصلك: الإشعارات مقفولة';
+
+  @override
+  String get sgAdhkarNotifBody =>
+      'اسمح لتبيان بالإشعارات لتصلك تذكيرات أذكار الصباح والمساء و«الصلاة على النبي» في وقتها.';
+
+  @override
+  String get sgAdhkarNotifAction => 'اسمح بالإشعارات';
+
+  @override
+  String get sgAdhkarChannelTitle =>
+      'إشعارات «تذكير الأذكار» مكتومة أو مخفَّضة';
+
+  @override
+  String get sgAdhkarChannelBody =>
+      'فعِّل إشعارات «تذكير الأذكار» واجعلها بارزة لتظهر في وقتها.';
+
+  @override
+  String get sgAdhkarChannelAction => 'افتح إعداد إشعارات الأذكار';
+
+  @override
+  String get sgAdhkarExactTitle =>
+      'تذكير «الصلاة على النبي» قد يتأخر: إذن المنبّهات مقفول';
+
+  @override
+  String get sgAdhkarExactBody =>
+      'فعِّل «المنبّهات والتذكيرات» لتبيان ليأتي التذكير في وقته تمامًا.';
+
+  @override
+  String get sgAdhkarExactAction => 'فعِّل المنبّهات';
+
+  @override
+  String get sgAdhkarAudioTitle =>
+      'تسجيل الشيخ المختار للصلاة على النبي غير محمَّل';
+
+  @override
+  String get sgAdhkarAudioBody =>
+      'حمِّل تسجيل الشيخ الذي اخترته ليُسمع التذكير بصوته.';
+
+  @override
+  String get sgAdhkarAudioAction => 'حمِّل التسجيل';
+
+  @override
+  String get sgAdhkarBatteryTitle => 'توفير البطارية قد يؤخّر تذكيرات الأذكار';
+
+  @override
+  String get sgAdhkarBatteryBody =>
+      'افتح «البطارية» واختر «غير مقيّد» ليصل التذكير في وقته.';
+
+  @override
+  String get sgAdhkarBatteryAction => 'افتح إعداد البطارية';
+
+  @override
+  String get sgAdhkarFixed => 'تمّ: تذكيرات الأذكار جاهزة.';
+
+  @override
   String get sgAdhanNotifBody => 'اسمح لتبيان بالإشعارات ليصلك الأذان في وقته.';
 
   @override
@@ -8852,6 +8933,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get gmAdhanChannel => 'الأذان';
+
+  @override
+  String get gmAdhkarChannel => 'تذكير الأذكار';
 
   @override
   String get gmAlarms => 'المنبّهات والتذكيرات';

@@ -104,6 +104,9 @@ class PrayerNative(
                         call.argument<String>("stopLabel"),
                         // From the app: the reader's own action.
                         manual = true,
+                        // A quiet start (the salawat reminder) is not the
+                        // adhan: no full-screen scene, a low notice.
+                        quiet = call.argument<Boolean>("quiet") ?: false,
                     )
                     result.success(null)
                 }
@@ -155,6 +158,12 @@ class PrayerNative(
                 "drainPrayed" -> result.success(PrayedAsk.drain(ctx))
                 "health" -> result.success(AdhanHealth.read(ctx).toMap())
                 "healthNotice" -> result.success(AdhanHealth.notifyIfDue(ctx))
+                "adhkarHealth" -> result.success(AdhkarHealth.read(ctx).toMap())
+                "adhkarHealthNotice" -> result.success(AdhkarHealth.notifyIfDue(ctx))
+                "openAdhkarChannelSettings" -> {
+                    AdhkarHealth.openChannelSettings(activity)
+                    result.success(null)
+                }
                 "openNotificationSettings" -> {
                     SettingsLinks.open(activity, SettingsLinks.Link.NOTIFICATIONS)
                     result.success(null)
@@ -472,6 +481,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
                 AdhanAlarms.arm(context)
                 if (intent.action != AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) {
                     AdhanHealth.checkAfterUpdate(context)
+                    AdhkarHealth.checkAfterUpdate(context)
                 }
                 return
             }

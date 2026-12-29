@@ -6858,6 +6858,54 @@ abstract class AppLocalizations {
   /// **'تنبيهات الصلاة مفعّلة'**
   String get onbPrayerOn;
 
+  /// No description provided for @onbAdhkarTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أذكار الصباح والمساء'**
+  String get onbAdhkarTitle;
+
+  /// No description provided for @onbAdhkarBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'ذكِّرك تبيان بأذكار الصباح والمساء في وقتهما، وبتكرار «الصلاة على النبي» بصوت الشيخ الذي تختاره.'**
+  String get onbAdhkarBody;
+
+  /// No description provided for @onbAdhkarMorning.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكير بأذكار الصباح'**
+  String get onbAdhkarMorning;
+
+  /// No description provided for @onbAdhkarEvening.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكير بأذكار المساء'**
+  String get onbAdhkarEvening;
+
+  /// No description provided for @onbAdhkarSalawat.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكير بتكرار «الصلاة على النبي»'**
+  String get onbAdhkarSalawat;
+
+  /// No description provided for @onbAdhkarEnable.
+  ///
+  /// In ar, this message translates to:
+  /// **'فعّل التذكيرات'**
+  String get onbAdhkarEnable;
+
+  /// No description provided for @onbAdhkarOn.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكيرات الأذكار مفعّلة'**
+  String get onbAdhkarOn;
+
+  /// No description provided for @onbAdhkarSettings.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل المواعيد من الإعدادات'**
+  String get onbAdhkarSettings;
+
   /// No description provided for @onbTasmeeTitle.
   ///
   /// In ar, this message translates to:
@@ -14069,6 +14117,102 @@ abstract class AppLocalizations {
   /// **'الأذان لن يظهر: الإشعارات مقفولة'**
   String get sgAdhanNotifTitle;
 
+  /// No description provided for @sgAdhkarNotifTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكيرات الأذكار لن تصلك: الإشعارات مقفولة'**
+  String get sgAdhkarNotifTitle;
+
+  /// No description provided for @sgAdhkarNotifBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمح لتبيان بالإشعارات لتصلك تذكيرات أذكار الصباح والمساء و«الصلاة على النبي» في وقتها.'**
+  String get sgAdhkarNotifBody;
+
+  /// No description provided for @sgAdhkarNotifAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمح بالإشعارات'**
+  String get sgAdhkarNotifAction;
+
+  /// No description provided for @sgAdhkarChannelTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إشعارات «تذكير الأذكار» مكتومة أو مخفَّضة'**
+  String get sgAdhkarChannelTitle;
+
+  /// No description provided for @sgAdhkarChannelBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'فعِّل إشعارات «تذكير الأذكار» واجعلها بارزة لتظهر في وقتها.'**
+  String get sgAdhkarChannelBody;
+
+  /// No description provided for @sgAdhkarChannelAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح إعداد إشعارات الأذكار'**
+  String get sgAdhkarChannelAction;
+
+  /// No description provided for @sgAdhkarExactTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكير «الصلاة على النبي» قد يتأخر: إذن المنبّهات مقفول'**
+  String get sgAdhkarExactTitle;
+
+  /// No description provided for @sgAdhkarExactBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'فعِّل «المنبّهات والتذكيرات» لتبيان ليأتي التذكير في وقته تمامًا.'**
+  String get sgAdhkarExactBody;
+
+  /// No description provided for @sgAdhkarExactAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'فعِّل المنبّهات'**
+  String get sgAdhkarExactAction;
+
+  /// No description provided for @sgAdhkarAudioTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل الشيخ المختار للصلاة على النبي غير محمَّل'**
+  String get sgAdhkarAudioTitle;
+
+  /// No description provided for @sgAdhkarAudioBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'حمِّل تسجيل الشيخ الذي اخترته ليُسمع التذكير بصوته.'**
+  String get sgAdhkarAudioBody;
+
+  /// No description provided for @sgAdhkarAudioAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'حمِّل التسجيل'**
+  String get sgAdhkarAudioAction;
+
+  /// No description provided for @sgAdhkarBatteryTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'توفير البطارية قد يؤخّر تذكيرات الأذكار'**
+  String get sgAdhkarBatteryTitle;
+
+  /// No description provided for @sgAdhkarBatteryBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح «البطارية» واختر «غير مقيّد» ليصل التذكير في وقته.'**
+  String get sgAdhkarBatteryBody;
+
+  /// No description provided for @sgAdhkarBatteryAction.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح إعداد البطارية'**
+  String get sgAdhkarBatteryAction;
+
+  /// No description provided for @sgAdhkarFixed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمّ: تذكيرات الأذكار جاهزة.'**
+  String get sgAdhkarFixed;
+
   /// No description provided for @sgAdhanNotifBody.
   ///
   /// In ar, this message translates to:
@@ -14380,6 +14524,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الأذان'**
   String get gmAdhanChannel;
+
+  /// No description provided for @gmAdhkarChannel.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكير الأذكار'**
+  String get gmAdhkarChannel;
 
   /// No description provided for @gmAlarms.
   ///

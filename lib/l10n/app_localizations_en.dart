@@ -4094,6 +4094,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbPrayerOn => 'Prayer alerts are on';
 
   @override
+  String get onbAdhkarTitle => 'Morning and evening adhkar';
+
+  @override
+  String get onbAdhkarBody =>
+      'Tibyan reminds you of the morning and evening adhkar at their times, and of repeating «Salawat on the Prophet» in the reciter you choose.';
+
+  @override
+  String get onbAdhkarMorning => 'Morning adhkar reminder';
+
+  @override
+  String get onbAdhkarEvening => 'Evening adhkar reminder';
+
+  @override
+  String get onbAdhkarSalawat => 'Repeated «Salawat on the Prophet» reminder';
+
+  @override
+  String get onbAdhkarEnable => 'Turn on the reminders';
+
+  @override
+  String get onbAdhkarOn => 'Adhkar reminders are on';
+
+  @override
+  String get onbAdhkarSettings => 'Change the times in settings';
+
+  @override
   String get onbTasmeeTitle => 'Recite and be checked';
 
   @override
@@ -8550,6 +8575,64 @@ class AppLocalizationsEn extends AppLocalizations {
       'The adhan will not show: notifications are off';
 
   @override
+  String get sgAdhkarNotifTitle =>
+      'Adhkar reminders will not reach you: notifications are off';
+
+  @override
+  String get sgAdhkarNotifBody =>
+      'Allow Tibyan\'s notifications so the morning and evening adhkar reminders and the Salawat reminder arrive on time.';
+
+  @override
+  String get sgAdhkarNotifAction => 'Allow notifications';
+
+  @override
+  String get sgAdhkarChannelTitle =>
+      'The «Adhkar reminder» notifications are muted or turned down';
+
+  @override
+  String get sgAdhkarChannelBody =>
+      'Turn on the «Adhkar reminder» notifications and keep them prominent so they show on time.';
+
+  @override
+  String get sgAdhkarChannelAction => 'Open adhkar notification settings';
+
+  @override
+  String get sgAdhkarExactTitle =>
+      'The Salawat reminder may be delayed: alarms are off';
+
+  @override
+  String get sgAdhkarExactBody =>
+      'Turn on «Alarms & reminders» for Tibyan so the reminder arrives right on time.';
+
+  @override
+  String get sgAdhkarExactAction => 'Turn on alarms';
+
+  @override
+  String get sgAdhkarAudioTitle =>
+      'The chosen sheikh\'s Salawat recording is not downloaded';
+
+  @override
+  String get sgAdhkarAudioBody =>
+      'Download the sheikh you chose so the reminder sounds in his voice.';
+
+  @override
+  String get sgAdhkarAudioAction => 'Download the recording';
+
+  @override
+  String get sgAdhkarBatteryTitle =>
+      'Battery saving may delay the adhkar reminders';
+
+  @override
+  String get sgAdhkarBatteryBody =>
+      'Open Battery and choose Unrestricted so the reminder arrives on time.';
+
+  @override
+  String get sgAdhkarBatteryAction => 'Open battery settings';
+
+  @override
+  String get sgAdhkarFixed => 'Done: the adhkar reminders are ready.';
+
+  @override
   String get sgAdhanNotifBody =>
       'Allow Tibyan\'s notifications so the adhan reaches you on time.';
 
@@ -8751,6 +8834,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gmAdhanChannel => 'Adhan';
+
+  @override
+  String get gmAdhkarChannel => 'Adhkar reminder';
 
   @override
   String get gmAlarms => 'Alarms & reminders';

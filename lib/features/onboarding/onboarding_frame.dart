@@ -25,6 +25,7 @@ enum OnboardingStep {
   edition,
   reciter,
   prayer,
+  adhkar,
   tasmee;
 
   String get location => '/onboarding/$name';

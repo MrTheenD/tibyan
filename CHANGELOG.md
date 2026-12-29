@@ -6,6 +6,14 @@ All notable changes to Tibyan are recorded here. The format follows
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-29
+
+### Added
+- «الأذكار»: خطوة «الأذكار» في شاشة البداية بعد خطوة الصلاة، وصفّ متابعة أذونات تذكير الأذكار في إعداداتها.
+
+### Changed
+- «الأذكار»: أقل مدة لتكرار التذكير ١٥ دقيقة (أو ساعة)، بخطوة ٥ دقائق وزرّي زيادة ونقصان، مع تصميم جديد لشاشة التذكير.
+
 ## [2.2.0]
 
 ### Added
@@ -790,7 +798,8 @@ Phase 0: foundation. No Quran or religious text appears in this release.
 4. Switch the language to English and back to Arabic; the layout should flip direction.
 5. Close and reopen the app: every choice should be kept.
 
-[Unreleased]: https://github.com/helalrules7/tibyan/compare/v2.0.5...HEAD
+[Unreleased]: https://github.com/helalrules7/tibyan/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/helalrules7/tibyan/compare/v2.0.5...v2.2.1
 [2.0.5]: https://github.com/helalrules7/tibyan/compare/v2.0.4...v2.0.5
 [2.0.4]: https://github.com/helalrules7/tibyan/compare/v2.0.3...v2.0.4
 [2.0.3]: https://github.com/helalrules7/tibyan/compare/v2.0.2...v2.0.3

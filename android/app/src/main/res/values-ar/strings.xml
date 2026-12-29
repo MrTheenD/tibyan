@@ -48,6 +48,7 @@
     <string name="wl_mode_night">ليلي</string>
     <string name="wl_config_done">تم</string>
     <!-- «مواقيت الصلاة»: the adhan service's notification. -->
+    <string name="adhan_quiet_channel_name">تذكير الصلاة على النبي</string>
     <string name="adhan_channel_name">الأذان</string>
     <string name="adhan_stop">إيقاف</string>
     <!-- الدعاء والصلاة على النبي: «إيقاف» فقط (the queue stops). -->
@@ -60,4 +61,10 @@
     <string name="adhan_health_exact">الأذان لن يعمل في وقته: إذن المنبّهات مقفول. اضغط لإصلاحه.</string>
     <string name="adhan_health_channel_off">إشعارات الأذان مكتومة أو مخفَّضة. اضغط لإصلاحها.</string>
     <string name="adhan_health_full_screen">لن يظهر الأذان بملء الشاشة على شاشة القفل. اضغط لإصلاحه.</string>
+    <string name="adhkar_health_channel">فحص تذكيرات الأذكار</string>
+    <string name="adhkar_health_title">تذكيرات الأذكار تحتاج إذنًا</string>
+    <string name="adhkar_health_notifications">الإشعارات مقفولة، فلن تصلك تذكيرات الأذكار. اضغط لإصلاحها.</string>
+    <string name="adhkar_health_channel_off">إشعارات تذكير الأذكار مكتومة أو مخفَّضة. اضغط لإصلاحها.</string>
+    <string name="adhkar_health_exact">تذكير «الصلاة على النبي» قد يتأخر: إذن المنبّهات مقفول. اضغط لإصلاحه.</string>
+    <string name="adhkar_health_audio">تسجيل الشيخ المختار للصلاة على النبي غير محمَّل. اضغط لإصلاحه.</string>
 </resources>
