@@ -175,6 +175,10 @@ class PrayerNative(
         AdhanService.onPart = { src ->
             activity.runOnUiThread { channel.invokeMethod("part", src) }
         }
+        // «نعم، صليت» while the app is running: the Dart side takes it in now.
+        PrayedAsk.onMarked = {
+            activity.runOnUiThread { channel.invokeMethod("prayedMarked", null) }
+        }
     }
 
     private var pendingPrecise = false

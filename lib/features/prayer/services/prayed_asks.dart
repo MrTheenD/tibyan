@@ -96,8 +96,10 @@ class PrayedAsks {
     AppLocalizations l, {
     DateTime? now,
     PrayerPlace? place,
+    PrayerLogRepository? log,
   }) async {
-    final asks = planPrayedAsks(plan, iqama, now ?? DateTime.now());
+    var asks = planPrayedAsks(plan, iqama, now ?? DateTime.now());
+    if (log != null) asks = await withoutLogged(asks, log);
     if (_android) {
       await native.schedulePrayedAsks([
         for (final a in asks)
@@ -182,6 +184,28 @@ class PrayedAsks {
       } catch (_) {}
     }
     return asks;
+  }
+
+  /// [asks] without the prayers already marked in «صلواتي»: marking one
+  /// from the app takes its notification off the schedule (and off the
+  /// screen) at once, and it never comes back.
+  static Future<List<PrayedAskPlan>> withoutLogged(
+    List<PrayedAskPlan> asks,
+    PrayerLogRepository log,
+  ) async {
+    if (asks.isEmpty) return asks;
+    final marks = <String, Map<PrayerKind, PrayedHow>>{};
+    final out = <PrayedAskPlan>[];
+    for (final a in asks) {
+      final d = DateTime.tryParse(a.day);
+      if (d == null) {
+        out.add(a);
+        continue;
+      }
+      final m = marks[a.day] ??= await log.dayMarks(d);
+      if (!m.containsKey(a.prayer)) out.add(a);
+    }
+    return out;
   }
 
   /// Marks every prayer «نعم، صليت» kept, unless it is already marked
