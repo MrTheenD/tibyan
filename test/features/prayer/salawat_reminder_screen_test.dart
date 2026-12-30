@@ -356,9 +356,7 @@ void main() {
     expect(find.text('OPEN'), findsOneWidget);
   });
 
-  testWidgets('closing with «X» stops the clip and its notice', (
-    tester,
-  ) async {
+  testWidgets('closing with «X» stops the clip and its notice', (tester) async {
     tester.view
       ..physicalSize = const Size(390, 1600)
       ..devicePixelRatio = 1;

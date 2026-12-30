@@ -135,9 +135,8 @@ void main() {
       tester,
       data,
       prefs: {
-        prayerSettingsKey: const PrayerSettings(
-          salawatReciter: 'dhikr_fashni',
-        ).encode(),
+        prayerSettingsKey: const PrayerSettings(salawatReciter: 'dhikr_fashni')
+            .encode(),
         adhkarSettingsKey: const AdhkarSettings(
           salawatOn: true,
           salawatEvery: 15,
