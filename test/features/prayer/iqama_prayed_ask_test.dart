@@ -136,5 +136,41 @@ void main() {
         expect(await asks.takeIn(log), 0);
       },
     );
+
+    test(
+      'a prayer already in «صلواتي» takes its ask off the schedule',
+      () async {
+        final d = const IqamaDelays();
+        final plan = [
+          alert(PrayerKind.dhuhr, AlertKind.atTime, dhuhr),
+          alert(
+            PrayerKind.asr,
+            AlertKind.atTime,
+            dhuhr.add(const Duration(hours: 3)),
+          ),
+        ];
+        final all = planPrayedAsks(
+          plan,
+          d,
+          dhuhr.subtract(const Duration(hours: 1)),
+        );
+        expect(all.map((a) => a.prayer), [PrayerKind.dhuhr, PrayerKind.asr]);
+        final db = UserDatabase(NativeDatabase.memory());
+        addTearDown(db.close);
+        final log = PrayerLogRepository(db);
+        // «نعم، صليت» (or the app) marked Dhuhr of that day.
+        await log.mark(
+          DateTime(2026, 12, 12),
+          PrayerKind.dhuhr,
+          PrayedHow.onTime,
+        );
+        final left = await PrayedAsks.withoutLogged(all, log);
+        expect(left.map((a) => a.prayer), [PrayerKind.asr]);
+        // Clearing the mark brings it back.
+        await log.mark(DateTime(2026, 12, 12), PrayerKind.dhuhr, null);
+        final back = await PrayedAsks.withoutLogged(all, log);
+        expect(back.map((a) => a.prayer), [PrayerKind.dhuhr, PrayerKind.asr]);
+      },
+    );
   });
 }

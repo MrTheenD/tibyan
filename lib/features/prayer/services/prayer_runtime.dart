@@ -21,7 +21,9 @@ import '../domain/salawat_cues.dart';
 import '../prayer_providers.dart';
 import 'prayer_alarms.dart';
 import 'prayed_asks.dart';
-import '../data/prayer_log_repository.dart' show prayerLogRepositoryProvider;
+import '../data/prayer_log_repository.dart'
+    show prayerLogChangesProvider, prayerLogRepositoryProvider;
+import '../presentation/prayed_card.dart' show dueAsksProvider;
 
 import 'package:path_provider/path_provider.dart';
 
@@ -138,6 +140,18 @@ class PrayerRuntime {
     _c.listen(prayerSettingsProvider, (_, _) => schedule());
     _c.listen(adhkarSettingsProvider, (_, _) => schedule());
     _c.listen(iqamaProvider, (_, _) => schedule());
+    // A mark in «صلواتي» (from the app, a notification or another device)
+    // takes its «هل صليت؟» off the schedule and off the screen at once.
+    _c.listen(prayerLogChangesProvider, (_, _) {
+      _c.invalidate(dueAsksProvider);
+      schedule();
+    });
+    // Android: «نعم، صليت» pressed while the app is running: taken in now,
+    // not on the next resume.
+    _c
+        .read(prayerNativeProvider)
+        .prayedMarked
+        .addListener(() => unawaited(takeInPrayed()));
     unawaited(takeInPrayed());
     final adhan = _c.read(adhanDownloadsProvider);
     adhan.changes.addListener(schedule);
@@ -197,6 +211,7 @@ class PrayerRuntime {
               _l,
               now: now,
               place: _c.read(prayerSettingsProvider).place,
+              log: _c.read(prayerLogRepositoryProvider),
             );
       } catch (e) {
         debugPrint('prayer alerts: $e');

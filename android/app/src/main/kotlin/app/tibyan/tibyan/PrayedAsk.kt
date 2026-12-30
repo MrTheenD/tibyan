@@ -56,6 +56,10 @@ object PrayedAsk {
     const val ACTION_ASK = "app.tibyan.PRAYED_ASK"
     const val ACTION_YES = "app.tibyan.PRAYED_YES"
 
+    /** Set by the running app: «نعم، صليت» pressed while it is alive is
+     *  taken into «صلواتي» at once, not on the next resume. */
+    var onMarked: (() -> Unit)? = null
+
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private fun pending(ctx: Context, action: String, o: JSONObject, flags: Int = 0): PendingIntent? =
@@ -71,8 +75,12 @@ object PrayedAsk {
     fun replace(ctx: Context, asks: List<Map<String, Any?>>) {
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val old = PrayedQueue.future(prefs(ctx).getString(ASKS, "[]"), 0)
+        val keep = asks.mapNotNull { (it["id"] as? Number)?.toInt() }.toSet()
+        val nm = ctx.getSystemService(NotificationManager::class.java)
         for (o in old) {
             pending(ctx, ACTION_ASK, o, PendingIntent.FLAG_NO_CREATE)?.let { am.cancel(it) }
+            // Already shown (the prayer was marked in the app): it goes too.
+            if (o.getInt("id") !in keep) nm.cancel(o.getInt("id"))
         }
         val now = JSONArray()
         for (a in asks) {
@@ -154,6 +162,7 @@ object PrayedAsk {
         val p = prefs(ctx)
         p.edit().putString(QUEUE, PrayedQueue.add(p.getString(QUEUE, null), o.optString("day"), o.optString("prayer"))).apply()
         ctx.getSystemService(NotificationManager::class.java).cancel(o.getInt("id"))
+        onMarked?.invoke()
     }
 
     /** The marks made while the app was away; cleared once read. */
