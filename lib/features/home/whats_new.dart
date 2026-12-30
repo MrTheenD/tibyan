@@ -71,6 +71,28 @@ List<WhatsNewGroup> whatsNewGroups(
   List<ReciterRow> reciters = const [],
 }) => [
   for (final group in <WhatsNewGroup>[
+    // 2.2.2: the redesigned salawat reminder, word timing for three reciters,
+    // and fixes in «صلواتي» and the adhan screen (`wn222…` in both arb files).
+    (
+      version: '2.2.2',
+      items: [
+        WhatsNewItem(
+          icon: Icons.notifications_active_outlined,
+          title: l.wn222Salawat,
+          body: l.wn222SalawatBody,
+        ),
+        WhatsNewItem(
+          icon: Icons.graphic_eq,
+          title: l.wn222WordTiming,
+          body: l.wn222WordTimingBody,
+        ),
+        WhatsNewItem(
+          icon: Icons.build_outlined,
+          title: l.wn222Fixes,
+          body: l.wn222FixesBody,
+        ),
+      ],
+    ),
     // 2.2.0: cross-device sync, the redesigned downloads center, recitation
     // printing and bundled reciter portraits (`wn220…` in both arb files).
     (

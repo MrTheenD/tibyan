@@ -95,7 +95,7 @@ void main() {
         final groups = whatsNewGroups(l, large: true);
         expect(
           [for (final g in groups) g.version],
-          ['2.2.0', '2.1.0', '2.0.5'],
+          ['2.2.2', '2.2.0', '2.1.0', '2.0.5'],
         );
         expect(groups.first.version, whatsNewId);
         for (final i in items(l, large: true)) {
@@ -130,7 +130,7 @@ void main() {
           l,
           large: false,
           serverRiwayat: const [WhatsNewRiwaya.bazzi, WhatsNewRiwaya.qunbul],
-        ).first.items;
+        ).singleWhere((g) => g.version == '2.2.0').items;
         expect(notes.first.body, contains(l.wn210RiwayaBazziQunbul));
         expect(notes[1].title, l.wn220Sync);
         expect(notes[2].title, l.wn220WordTiming);

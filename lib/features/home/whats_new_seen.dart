@@ -2,7 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// The version whose notes the «what's new» sheet opens with. Raise it to
 /// the released version when notes are added for it.
-const whatsNewId = '2.2.0';
+const whatsNewId = '2.2.2';
 
 /// Where the last notes seen are remembered.
 const whatsNewSeenKey = 'app.whatsNewSeen';

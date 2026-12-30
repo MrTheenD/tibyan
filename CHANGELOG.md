@@ -6,13 +6,17 @@ All notable changes to Tibyan are recorded here. The format follows
 
 ## [Unreleased]
 
-## [2.2.1] - 2026-12-29
+## [2.2.2] - 2026-12-30
 
 ### Added
 - «الأذكار»: خطوة «الأذكار» في شاشة البداية بعد خطوة الصلاة، وصفّ متابعة أذونات تذكير الأذكار في إعداداتها.
+- «الاستماع»: توقيت الكلمات للشيخ عبد الباسط عبد الصمد برواية ورش عن نافع، والشيخ نورين محمد صديق برواية الدوري عن أبي عمرو، والشيخ علي الحذيفي برواية شعبة عن عاصم.
 
 ### Changed
-- «الأذكار»: أقل مدة لتكرار التذكير ١٥ دقيقة (أو ساعة)، بخطوة ٥ دقائق وزرّي زيادة ونقصان، مع تصميم جديد لشاشة التذكير.
+- «الأذكار»: إعادة تصميم شاملة لتذكير الصلاة على النبي، وأقل مدة للتكرار ١٥ دقيقة (أو ساعة)، بخطوة ٥ دقائق وزرّي زيادة ونقصان، وإشعار هادئ لا يظهر فوق الشاشة، وإغلاق تلقائي عند انتهاء المقطع، وزرّ الإغلاق يوقف الصوت والإشعار.
+
+### Fixed
+- «صلواتي» و«الأذان»: تسجيل «نعم، صليت» من الإشعار يُسجَّل فورًا ويلغي سؤاله، وتسجيل الصلاة من التطبيق يُخفي الإشعار فورًا.
 
 ## [2.2.0]
 
@@ -798,8 +802,8 @@ Phase 0: foundation. No Quran or religious text appears in this release.
 4. Switch the language to English and back to Arabic; the layout should flip direction.
 5. Close and reopen the app: every choice should be kept.
 
-[Unreleased]: https://github.com/helalrules7/tibyan/compare/v2.2.1...HEAD
-[2.2.1]: https://github.com/helalrules7/tibyan/compare/v2.0.5...v2.2.1
+[Unreleased]: https://github.com/helalrules7/tibyan/compare/v2.2.2...HEAD
+[2.2.2]: https://github.com/helalrules7/tibyan/compare/v2.2.0...v2.2.2
 [2.0.5]: https://github.com/helalrules7/tibyan/compare/v2.0.4...v2.0.5
 [2.0.4]: https://github.com/helalrules7/tibyan/compare/v2.0.3...v2.0.4
 [2.0.3]: https://github.com/helalrules7/tibyan/compare/v2.0.2...v2.0.3

@@ -5773,6 +5773,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Downloading all the surahs now finishes after you leave the screen, going to a page is steadier, and Back from a search result returns to the results.';
 
   @override
+  String get wn222Salawat => 'A redesigned salawat reminder';
+
+  @override
+  String get wn222SalawatBody =>
+      'A new reminder screen for salawat on the Prophet: a mosque scene, the chosen reciter\'s photo, a progress bar for the clip, a repeat no shorter than 15 minutes, closing by itself when the clip ends, and a quiet notice that never pops over the screen.';
+
+  @override
+  String get wn222WordTiming => 'Word timing for three reciters';
+
+  @override
+  String get wn222WordTimingBody =>
+      'Word timing for Sheikh Abdul Basit Abdul Samad in Warsh from Nafi, Sheikh Noreen Mohammad Siddiq in al-Duri from Abu Amr, and Sheikh Ali al-Hudhaifi in Shubah from Asim, highlighting words as they are recited where timings are available.';
+
+  @override
+  String get wn222Fixes => 'Fixes and improvements';
+
+  @override
+  String get wn222FixesBody =>
+      'Recording «Yes, I prayed» from the notification is saved at once and cancels its ask, and recording a prayer in the app hides the notification at once. On the adhan screen: the notice is quiet and never pops over the screen, and the mute button follows the volume keys.';
+
+  @override
   String get wn220WordTiming => 'Word highlighting in Warsh and al-Duri';
 
   @override

@@ -931,7 +931,19 @@
   "journalEdit": "Edit",
   "journalOpenVerse": "Open the verse",
   "journalVersesRef": "{surah} | verses {from}–{to}",
-  "@journalVersesRef": {"placeholders": {"surah": {"type": "String"}, "from": {"type": "String"}, "to": {"type": "String"}}},
+  "@journalVersesRef": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "journalVerseRef": "{surah} | verse {ayah}",
   "journalSaved": "Note saved",
   "journalEarlier": "Your notes on this verse",
@@ -977,7 +989,19 @@
   "hifzStartTest": "Start a test",
   "hifzClear": "Clear memorization of these verses",
   "hifzClearBody": "{n, plural, =1{{count} verse in {where} goes back to «not memorized».} other{{count} verses in {where} go back to «not memorized».}} It is cleared on your other devices at the next sync.",
-  "@hifzClearBody": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}, "where": {"type": "String"}}},
+  "@hifzClearBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      },
+      "where": {
+        "type": "String"
+      }
+    }
+  },
   "hifzClearDone": "Memorization cleared",
   "hifzClearNone": "No memorized verses here",
   "hifzMap": "Hifz map",
@@ -2168,6 +2192,12 @@
   "wn205ZoomBodyCtrl": "They are now translucent, and you can hide them under “Reading” in Settings. Shortcuts: Ctrl with +, − or 0.",
   "wn205Fixes": "Fixes and improvements",
   "wn205FixesBody": "Downloading all the surahs now finishes after you leave the screen, going to a page is steadier, and Back from a search result returns to the results.",
+  "wn222Salawat": "A redesigned salawat reminder",
+  "wn222SalawatBody": "A new reminder screen for salawat on the Prophet: a mosque scene, the chosen reciter's photo, a progress bar for the clip, a repeat no shorter than 15 minutes, closing by itself when the clip ends, and a quiet notice that never pops over the screen.",
+  "wn222WordTiming": "Word timing for three reciters",
+  "wn222WordTimingBody": "Word timing for Sheikh Abdul Basit Abdul Samad in Warsh from Nafi, Sheikh Noreen Mohammad Siddiq in al-Duri from Abu Amr, and Sheikh Ali al-Hudhaifi in Shubah from Asim, highlighting words as they are recited where timings are available.",
+  "wn222Fixes": "Fixes and improvements",
+  "wn222FixesBody": "Recording «Yes, I prayed» from the notification is saved at once and cancels its ask, and recording a prayer in the app hides the notification at once. On the adhan screen: the notice is quiet and never pops over the screen, and the mute button follows the volume keys.",
   "wn220WordTiming": "Word highlighting in Warsh and al-Duri",
   "wn220WordTimingBody": "Follow Mahmoud Khalil al-Husary in al-Duri from Abu Amr and Warsh from Nafi, and Yassine al-Jazairi in Warsh from Nafi, with synchronized word highlighting where timings are available.",
   "wn220Prayer": "Longer coverage for adhan alerts and prayer times",
@@ -2562,10 +2592,22 @@
   "prayedCardLate": "Late",
   "prayedCardMissed": "Did not pray",
   "prayedAfterIqama": "After the iqama of {prayer}",
-  "@prayedAfterIqama": {"placeholders": {"prayer": {"type": "String"}}},
+  "@prayedAfterIqama": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "prayedClose": "Close",
   "prayedSaved": "{prayer} is recorded in your prayers",
-  "@prayedSaved": {"placeholders": {"prayer": {"type": "String"}}},
+  "@prayedSaved": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "prayedBarDismiss": "Later",
   "prayedClear": "Clear",
   "prayedAsk": "How did you pray {prayer}?",
@@ -3105,11 +3147,38 @@
   "sgDays": "{n, plural, =1{{count} day} other{{count} days}}",
   "sgPages": "{n, plural, =1{{count} page} other{{count} pages}}",
   "sgPagesObl": "{n, plural, =1{{count} page} other{{count} pages}}",
-  "@sgPagesObl": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgPagesObl": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgDaysObl": "{n, plural, =1{{count} day} other{{count} days}}",
-  "@sgDaysObl": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgDaysObl": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgDaysBy": "{n, plural, =1{{count} day} other{{count} days}}",
-  "@sgDaysBy": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@sgDaysBy": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "sgWords": "{n, plural, =1{{count} word} other{{count} words}}",
   "sgSessions": "{n, plural, =1{{count} session} other{{count} sessions}}",
   "sgNotes": "{n, plural, =1{{count} note} other{{count} notes}}",
@@ -3290,7 +3359,16 @@
   "rmTimesNote": "Times come from your city's prayer times.",
   "rmPreviewNote": "Preview with a test date.",
   "rmDaysLeft": "{n, plural, =1{{count} day} other{{count} days}} left in Ramadan",
-  "@rmDaysLeft": {"placeholders": {"n": {"type": "int"}, "count": {"type": "String"}}},
+  "@rmDaysLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "rmCardTitle": "Your Ramadan plan is ready",
   "sgHomeMore": "Plan, map and journey",
   "sgKindAdhanHealth": "Adhan",
@@ -3330,52 +3408,163 @@
   "iqamaSection": "Iqama",
   "iqamaNote": "The minutes between the adhan and the iqama of each prayer, as in most mosques in Egypt. «هل صليت؟» comes five minutes after the iqama, and the «between adhan and iqama» suggestion uses them.",
   "iqamaReset": "Restore the default ({minutes})",
-  "@iqamaReset": {"placeholders": {"minutes": {"type": "String"}}},
+  "@iqamaReset": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "iqamaLess": "Fewer minutes before the {prayer} iqama",
-  "@iqamaLess": {"placeholders": {"prayer": {"type": "String"}}},
+  "@iqamaLess": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "iqamaMore": "More minutes before the {prayer} iqama",
-  "@iqamaMore": {"placeholders": {"prayer": {"type": "String"}}},
+  "@iqamaMore": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "iqamaValue": "{prayer} iqama {minutes} after the adhan",
-  "@iqamaValue": {"placeholders": {"prayer": {"type": "String"}, "minutes": {"type": "String"}}},
+  "@iqamaValue": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "prayedAskTitle": "Did you pray {prayer}?",
-  "@prayedAskTitle": {"placeholders": {"prayer": {"type": "String"}}},
+  "@prayedAskTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
   "prayedAskBody": "Tap «Yes, I prayed» to record it in «صلواتي».",
   "prayedAskYes": "Yes, I prayed",
   "prayedAskChannel": "Did you pray?",
   "hcHifzDue": "Reviews due today: {count}",
-  "@hcHifzDue": {"placeholders": {"count": {"type": "String"}}},
+  "@hcHifzDue": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "hcHifzNew": "New today: {verses}",
-  "@hcHifzNew": {"placeholders": {"verses": {"type": "String"}}},
+  "@hcHifzNew": {
+    "placeholders": {
+      "verses": {
+        "type": "String"
+      }
+    }
+  },
   "hcMapRead": "{percent} of the mushaf read",
-  "@hcMapRead": {"placeholders": {"percent": {"type": "String"}}},
+  "@hcMapRead": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "hcJourneyStep": "{surah}: step {step} of {total}",
-  "@hcJourneyStep": {"placeholders": {"surah": {"type": "String"}, "step": {"type": "String"}, "total": {"type": "String"}}},
+  "@hcJourneyStep": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "step": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "hcJourneyDone": "{surah}: journey complete",
-  "@hcJourneyDone": {"placeholders": {"surah": {"type": "String"}}},
+  "@hcJourneyDone": {
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      }
+    }
+  },
   "sgPreviewGroup": "Preview",
   "sgRamadanPreviewNote": "The plan appears two weeks before Ramadan; this previews it now.",
   "deleteDownloadOk": "Delete",
   "deleteDownloadButton": "Delete {name}",
-  "@deleteDownloadButton": {"placeholders": {"name": {"type": "String"}}},
+  "@deleteDownloadButton": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "deleteInUseTitle": "“{name}” is open for reading",
-  "@deleteInUseTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@deleteInUseTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "deleteInUseBody": "The mushaf you are reading can't be deleted. Switch to another edition first.",
   "deleteInUseSwitch": "Switch to {name} and delete",
-  "@deleteInUseSwitch": {"placeholders": {"name": {"type": "String"}}},
+  "@deleteInUseSwitch": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "guideHow": "How?",
   "guideSheetTitle": "Steps in Settings",
   "guideStepLabel": "Step {n}",
-  "@guideStepLabel": {"placeholders": {"n": {"type": "String"}}},
+  "@guideStepLabel": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "guideOpen": "Open settings",
   "guideDone": "Done",
   "guideOpens": "The button opens Tibyan's page in your device settings.",
   "guideComeBack": "Then return to Tibyan; it checks again by itself.",
   "guideTap": "Tap “{item}”.",
-  "@guideTap": {"placeholders": {"item": {"type": "String"}}},
+  "@guideTap": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
   "guideTurnOn": "Turn on “{item}”.",
-  "@guideTurnOn": {"placeholders": {"item": {"type": "String"}}},
+  "@guideTurnOn": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
   "guideChoose": "Choose “{item}”.",
-  "@guideChoose": {"placeholders": {"item": {"type": "String"}}},
+  "@guideChoose": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
   "gmSettings": "Settings",
   "gmApps": "Apps",
   "gmAppInfo": "App info",

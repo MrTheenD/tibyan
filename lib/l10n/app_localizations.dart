@@ -9684,6 +9684,42 @@ abstract class AppLocalizations {
   /// **'يكتمل تحميل السور كلها بعد مغادرة الشاشة، وصار الانتقال إلى صفحة أكثر ثباتًا، والرجوع من نتيجة البحث يعيدك إلى النتائج.'**
   String get wn205FixesBody;
 
+  /// No description provided for @wn222Salawat.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكير الصلاة على النبي بتصميم جديد'**
+  String get wn222Salawat;
+
+  /// No description provided for @wn222SalawatBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'شاشة جديدة لتذكير الصلاة على النبي: مشهد المسجد، وصورة الشيخ المختار، وشريط تقدّم للمقطع، وتكرار لا يقل عن ١٥ دقيقة، وإغلاق تلقائي عند انتهاء المقطع، وإشعار هادئ لا يظهر فوق الشاشة.'**
+  String get wn222SalawatBody;
+
+  /// No description provided for @wn222WordTiming.
+  ///
+  /// In ar, this message translates to:
+  /// **'توقيت الكلمات لثلاثة قرّاء'**
+  String get wn222WordTiming;
+
+  /// No description provided for @wn222WordTimingBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'توقيت الكلمات للشيخ عبد الباسط عبد الصمد برواية ورش عن نافع، والشيخ نورين محمد صديق برواية الدوري عن أبي عمرو، والشيخ علي الحذيفي برواية شعبة عن عاصم، مع تظليل الكلمات المتزامن في الآيات التي يتوفر توقيتها.'**
+  String get wn222WordTimingBody;
+
+  /// No description provided for @wn222Fixes.
+  ///
+  /// In ar, this message translates to:
+  /// **'إصلاحات وتحسينات'**
+  String get wn222Fixes;
+
+  /// No description provided for @wn222FixesBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل «نعم، صليت» من الإشعار يُسجَّل فورًا ويلغي سؤاله، وتسجيل الصلاة من التطبيق يُخفي الإشعار فورًا. وفي شاشة الأذان: إشعار هادئ لا يظهر فوق الشاشة، ومفتاح الكتم في الشاشة يتبع أزرار الصوت.'**
+  String get wn222FixesBody;
+
   /// No description provided for @wn220WordTiming.
   ///
   /// In ar, this message translates to:
