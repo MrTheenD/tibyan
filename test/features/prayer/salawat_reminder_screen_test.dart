@@ -356,6 +356,86 @@ void main() {
     expect(find.text('OPEN'), findsOneWidget);
   });
 
+  testWidgets('closing with «X» stops the clip and its notice', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(390, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final tmp = Directory.systemTemp.createTempSync('salawat-x');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    _installFashni(tmp);
+    final downloads = BackgroundDownloads(downloader: FakeDownloader());
+    final adhan = AdhanDownloads(
+      downloads: downloads,
+      supportDir: () async => tmp,
+      apple: false,
+      fetchBytes: (_) async => [0xff, 0xd8, 0xff, 0xd9],
+      fetchText: (_) async =>
+          '${'a' * 64}  fashni/short.m4a\n'
+          '${'b' * 64}  fashni/photo.jpg\n',
+    );
+    await tester.runAsync(() => adhan.refresh());
+    final native = _Native((pos: 1000, dur: 9000))..playing.value = true;
+    final container = await tasmeeContainer(
+      tester,
+      data,
+      prefs: {
+        prayerSettingsKey: const PrayerSettings(salawatReciter: 'dhikr_fashni')
+            .encode(),
+        'settings.language': 'ar',
+      },
+      overrides: [
+        backgroundDownloadsProvider.overrideWithValue(downloads),
+        adhanDownloadsProvider.overrideWithValue(adhan),
+        prayerNativeProvider.overrideWithValue(native),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          theme: tasmeeTheme(container),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        const LookTheme(child: SalawatReminderScreen()),
+                  ),
+                ),
+                child: const Text('OPEN'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('OPEN'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(SalawatReminderScreen), findsOneWidget);
+    expect(native.playing.value, isTrue);
+    await tester.tap(find.byKey(const ValueKey('salawat-close')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(native.stopped, isTrue);
+    expect(native.playing.value, isFalse);
+    expect(find.byType(SalawatReminderScreen), findsNothing);
+    expect(find.text('OPEN'), findsOneWidget);
+  });
+
   testWidgets('pressing «إيقاف» keeps the screen on its ended state', (
     tester,
   ) async {

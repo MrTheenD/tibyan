@@ -142,8 +142,20 @@ class _SalawatReminderScreenState extends ConsumerState<SalawatReminderScreen>
   bool get _playing =>
       ref.read(prayerNativeProvider).playing.value || _progress != null;
 
-  /// Leaves the screen. The clip keeps playing.
-  void _close() => _leave();
+  /// The reader closed the screen with «X»: the clip stops and its notice
+  /// goes with it, then the screen leaves.
+  Future<void> _close() async {
+    if (_closing) return;
+    _closing = true;
+    _timer?.cancel();
+    _stoppedByReader = true;
+    final native = ref.read(prayerNativeProvider);
+    try {
+      await native.stop().timeout(const Duration(seconds: 2));
+    } catch (_) {}
+    if (mounted) _leave();
+    _closing = false;
+  }
 
   /// Pops, or goes to the prayer times when the screen is the root (the
   /// reminder is shown over home).
