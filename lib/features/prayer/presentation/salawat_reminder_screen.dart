@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/reveal.dart' show reduceMotion;
+import '../../../core/ui/app_toast.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/adhan_catalog.dart';
 import '../data/adhan_downloads.dart';
@@ -208,8 +209,7 @@ class _SalawatReminderScreenState extends ConsumerState<SalawatReminderScreen>
 
   void _toast(String text) {
     ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+        ?.showSnackBar(appToast(content: Text(text)));
   }
 
   @override

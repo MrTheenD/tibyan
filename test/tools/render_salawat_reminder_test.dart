@@ -28,7 +28,7 @@ import '../tasmee/tasmee_test_env.dart';
 class _Native extends PrayerNative {
   _Native(this._progress);
 
-  ({int pos, int dur})? _progress;
+  final ({int pos, int dur})? _progress;
 
   @override
   Future<({int pos, int dur})?> playbackProgress() async => _progress;

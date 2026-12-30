@@ -22,6 +22,8 @@ void main() {
       'lib/features/suggestions/presentation/adhan_fix.dart',
       'lib/core/ui/settings_guides.dart',
       'lib/features/tasmee/data/tasmee_backend.dart',
+      // fixAdhkarProblem holds the links; AdhkarHealthRow has the «كيف؟» button.
+      'lib/features/adhkar/domain/adhkar_health.dart',
       // Passes its opener to the recording panel, which has the guide.
       'lib/features/tasmee/presentation/tasmee_session_screen.dart',
     };
