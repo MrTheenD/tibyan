@@ -145,10 +145,13 @@ void main() {
     (102, 'warsh-yasin-102'),
     (103, 'warsh-koushi-103'),
     (104, 'warsh-qazabri-104'),
+    (106, 'warsh-abdulbasit-106'),
     (111, 'qalun-husary-111'),
     (112, 'qalun-hudhaifi-112'),
     (113, 'qalun-dokali-113'),
     (121, 'douri-husary-121'),
+    (122, 'douri-noreen-122'),
+    (131, 'shubah-hudhaifi-131'),
   ]) {
     test('$slug download preserves the published timings', () {
       final spec = wordTimingSpecs[reciter]!;

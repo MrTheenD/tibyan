@@ -70,10 +70,13 @@ void main() {
       102, // Yassine al-Jazairi, Warsh
       103, // al-Koushi, Warsh
       104, // al-Qazabri, Warsh
+      106, // Abdulbasit, Warsh
       111, // al-Husary, Qalun
       112, // al-Hudhaifi, Qalun
       113, // al-Dokali, Qalun
       121, // al-Husary, al-Duri
+      122, // Noreen, al-Duri
+      131, // al-Hudhaifi, Shubah
     });
     for (final MapEntry(:key, :value) in wordTimingSpecs.entries) {
       final bytes = packFile(key).readAsBytesSync();

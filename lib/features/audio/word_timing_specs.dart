@@ -90,6 +90,11 @@ const wordTimingSpecs = <int, WordTimingSpec>{
     sha256: 'ccaf68030ec2fc70a3f949adc734b0c0ecda9f1f16c6477e3238274093a0a853',
     bytes: 497017,
   ),
+  106: WordTimingSpec(
+    file: 'words-106-9800f147ad34.json.gz',
+    sha256: '9800f147ad347e1b0d4b380416048dda55cc533e5345075bcb4a9e9e47c2154d',
+    bytes: 507918,
+  ),
   111: WordTimingSpec(
     file: 'words-111-c849926a3ff9.json.gz',
     sha256: 'c849926a3ff9f265926548a7372c5475c65d4ad365b38a4c810317fc52421fcb',
@@ -109,5 +114,15 @@ const wordTimingSpecs = <int, WordTimingSpec>{
     file: 'words-121-c78d4b5d7f6d.json.gz',
     sha256: 'c78d4b5d7f6de9d4fc53fd91c8582107ece3f07e6e5225f947490fb3d674ecf3',
     bytes: 491632,
+  ),
+  122: WordTimingSpec(
+    file: 'words-122-0b4cba8245be.json.gz',
+    sha256: '0b4cba8245beb3c561e7fd828f64a179dcfc77ed6e93060c21d1f4704a82226a',
+    bytes: 495305,
+  ),
+  131: WordTimingSpec(
+    file: 'words-131-63e238255deb.json.gz',
+    sha256: '63e238255debf602039bf87ed0c2a40d458c37bcdd14a6846b1d88deb1a0a342',
+    bytes: 497875,
   ),
 };
