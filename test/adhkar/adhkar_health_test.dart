@@ -86,80 +86,82 @@ void main() {
     expect(parse({}, audio: false).blocking, AdhkarProblem.audio);
   });
 
-  testWidgets('the settings screen shows the warning row with its fix', (
-    tester,
-  ) async {
-    tester.view
-      ..physicalSize = const Size(390, 1600)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final tmp = Directory.systemTemp.createTempSync('adhkar-health');
-    addTearDown(() => tmp.deleteSync(recursive: true));
-    final downloads = BackgroundDownloads(downloader: FakeDownloader());
-    final adhan = AdhanDownloads(
-      downloads: downloads,
-      supportDir: () async => tmp,
-      apple: false,
-      fetchBytes: (_) async => [0xff, 0xd8, 0xff, 0xd9],
-      fetchText: (_) async => '',
-    );
-    final native = _Native({
-      'notifications': true,
-      'channel': true,
-      'exact': true,
-      'battery': false,
-      'audio': true,
-    });
-    final container = await tasmeeContainer(
-      tester,
-      data,
-      prefs: {
-        adhkarSettingsKey: const AdhkarSettings(morningOn: true).encode(),
-        prayerSettingsKey: const PrayerSettings().encode(),
-        'settings.language': 'ar',
-      },
-      overrides: [
-        backgroundDownloadsProvider.overrideWithValue(downloads),
-        adhanDownloadsProvider.overrideWithValue(adhan),
-        prayerNativeProvider.overrideWithValue(native),
-      ],
-    );
-    await tester.pumpWidget(
-      tasmeeApp(
-        container,
-        const LookTheme(
-          child: Scaffold(
-            body: AdhkarSettingsScreen(embedded: true, salawat: true),
+  testWidgets(
+    'the settings screen shows the warning row with its fix',
+    skip: !salawatSupported,
+    (tester) async {
+      tester.view
+        ..physicalSize = const Size(390, 1600)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final tmp = Directory.systemTemp.createTempSync('adhkar-health');
+      addTearDown(() => tmp.deleteSync(recursive: true));
+      final downloads = BackgroundDownloads(downloader: FakeDownloader());
+      final adhan = AdhanDownloads(
+        downloads: downloads,
+        supportDir: () async => tmp,
+        apple: false,
+        fetchBytes: (_) async => [0xff, 0xd8, 0xff, 0xd9],
+        fetchText: (_) async => '',
+      );
+      final native = _Native({
+        'notifications': true,
+        'channel': true,
+        'exact': true,
+        'battery': false,
+        'audio': true,
+      });
+      final container = await tasmeeContainer(
+        tester,
+        data,
+        prefs: {
+          adhkarSettingsKey: const AdhkarSettings(morningOn: true).encode(),
+          prayerSettingsKey: const PrayerSettings().encode(),
+          'settings.language': 'ar',
+        },
+        overrides: [
+          backgroundDownloadsProvider.overrideWithValue(downloads),
+          adhanDownloadsProvider.overrideWithValue(adhan),
+          prayerNativeProvider.overrideWithValue(native),
+        ],
+      );
+      await tester.pumpWidget(
+        tasmeeApp(
+          container,
+          const LookTheme(
+            child: Scaffold(
+              body: AdhkarSettingsScreen(embedded: true, salawat: true),
+            ),
           ),
+          lang: 'ar',
+          theme: tasmeeTheme(container),
         ),
-        lang: 'ar',
-        theme: tasmeeTheme(container),
-      ),
-    );
-    await tester.pump();
-    await tester.pump();
-    expect(find.byKey(const ValueKey('adhkar-health')), findsOneWidget);
-    expect(
-      find.text('توفير البطارية قد يؤخّر تذكيرات الأذكار'),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const ValueKey('adhkar-health-fix')));
-    await tester.pump();
-    expect(native.batteryOpened, 1);
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('adhkar-health')), findsOneWidget);
+      expect(
+        find.text('توفير البطارية قد يؤخّر تذكيرات الأذكار'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('adhkar-health-fix')));
+      await tester.pump();
+      expect(native.batteryOpened, 1);
 
-    // Nothing wrong: the row goes.
-    native.setHealth({
-      'notifications': true,
-      'channel': true,
-      'exact': true,
-      'battery': true,
-      'audio': true,
-    });
-    container.invalidate(adhkarHealthProvider);
-    await tester.pump();
-    await tester.pump();
-    expect(find.byKey(const ValueKey('adhkar-health')), findsNothing);
-  });
+      // Nothing wrong: the row goes.
+      native.setHealth({
+        'notifications': true,
+        'channel': true,
+        'exact': true,
+        'battery': true,
+        'audio': true,
+      });
+      container.invalidate(adhkarHealthProvider);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('adhkar-health')), findsNothing);
+    },
+  );
 
   test('an adhkar channel problem opens the adhkar channel page and its '
       'guide topic', () {
