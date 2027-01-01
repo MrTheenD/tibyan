@@ -19,8 +19,6 @@ class _ReadingTools extends StatelessWidget {
     required this.onTajweedLegend,
     required this.focus,
     required this.onFocus,
-    this.voiceSearch = false,
-    this.onVoiceSearch,
     this.labelled = false,
   });
 
@@ -43,8 +41,6 @@ class _ReadingTools extends StatelessWidget {
   final VoidCallback onTouchReading;
   final VoidCallback onListen;
   final VoidCallback onRecite;
-  final bool voiceSearch;
-  final VoidCallback? onVoiceSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -81,15 +77,6 @@ class _ReadingTools extends StatelessWidget {
             listening,
             onListen,
           ),
-          if (onVoiceSearch != null)
-            named(
-              voiceSearch ? Icons.mic : Icons.mic_none_outlined,
-              Localizations.localeOf(context).languageCode == 'ar'
-                  ? 'بحث صوتي'
-                  : 'Voice search',
-              voiceSearch,
-              onVoiceSearch!,
-            ),
           named(Icons.visibility_off_outlined, l.reciteMode, recite, onRecite),
           if (tajweed case final on?)
             named(Icons.palette_outlined, l.tajweedColors, on, onTajweed),
@@ -177,15 +164,6 @@ class _ReadingTools extends StatelessWidget {
           listening,
           onListen,
         ),
-        if (onVoiceSearch != null)
-          button(
-            voiceSearch ? Icons.mic : Icons.mic_none_outlined,
-            Localizations.localeOf(context).languageCode == 'ar'
-                ? 'بحث صوتي'
-                : 'Voice search',
-            voiceSearch,
-            onVoiceSearch!,
-          ),
         button(Icons.visibility_off_outlined, l.reciteMode, recite, onRecite),
         if (tajweed case final on?) ...[
           const SizedBox(width: 10),

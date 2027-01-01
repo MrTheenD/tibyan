@@ -177,7 +177,7 @@ MushafTasmeeOverlayData buildInlineTasmeeOverlayForPage({
 ///
 /// Mirrors Tasmee's word-by-word reveal instead of unmasking full ayahs at once.
 MushafTasmeeOverlayData buildWordPeekOverlayForPage({
-  required Set<VerseKey> pageKeys,
+  required Iterable<VerseKey> pageKeys,
   required Map<(int, int, int), List<Rect>>? boxes,
   required Map<VerseKey, int> peekedWordCounts,
 }) {
@@ -453,9 +453,11 @@ class MushafFloatingControls extends StatelessWidget {
               ? Icons.visibility_rounded
               : Icons.visibility_off_rounded,
           active: hidden,
-          backgroundColor: hidden ? t.gold : t.paper.withValues(alpha: 0.94),
+          backgroundColor: hidden
+              ? t.goldText
+              : t.paper.withValues(alpha: 0.94),
           foregroundColor: hidden ? t.paper : t.ink,
-          borderColor: hidden ? t.gold : t.ink.withValues(alpha: 0.14),
+          borderColor: hidden ? t.goldText : t.ink.withValues(alpha: 0.14),
           onTap: onToggleHide,
         ),
         const SizedBox(height: 10),
@@ -464,9 +466,11 @@ class MushafFloatingControls extends StatelessWidget {
           tooltip: micTooltip,
           icon: hidden ? Icons.graphic_eq_rounded : Icons.mic_rounded,
           active: hidden,
-          backgroundColor: hidden ? t.gold : t.paper.withValues(alpha: 0.94),
-          foregroundColor: hidden ? t.paper : t.gold,
-          borderColor: t.gold.withValues(alpha: hidden ? 1.0 : 0.45),
+          backgroundColor: hidden
+              ? t.goldText
+              : t.paper.withValues(alpha: 0.94),
+          foregroundColor: hidden ? t.paper : t.goldText,
+          borderColor: t.goldText.withValues(alpha: hidden ? 1.0 : 0.45),
           onTap: onMicTap,
         ),
       ],
@@ -580,7 +584,7 @@ class MushafInlineTasmeeBar extends StatelessWidget {
     } else if (toast != null && toast.accuracy != null) {
       final pct = (toast.accuracy! * 100).round();
       statusText = isAr ? 'دقة الآية: $pct٪' : 'Verse accuracy: $pct%';
-      statusColor = toast.needsReview ? c.wrong : t.gold;
+      statusColor = toast.needsReview ? c.wrong : t.goldText;
     } else if (isListening) {
       statusText = acc != null
           ? (isAr ? 'أستمع إليك · $acc٪' : 'Listening · $acc%')
@@ -602,7 +606,7 @@ class MushafInlineTasmeeBar extends StatelessWidget {
           border: Border.all(
             color: stopToCorrect
                 ? c.wrong.withValues(alpha: 0.5)
-                : t.gold.withValues(alpha: 0.35),
+                : t.goldText.withValues(alpha: 0.35),
           ),
         ),
         child: Column(
@@ -613,7 +617,7 @@ class MushafInlineTasmeeBar extends StatelessWidget {
                 _MiniSpectrumBars(
                   bands: session.bands,
                   active: isListening,
-                  color: stopToCorrect ? c.wrong : t.gold,
+                  color: stopToCorrect ? c.wrong : t.goldText,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -632,7 +636,7 @@ class MushafInlineTasmeeBar extends StatelessWidget {
                   TextButton(
                     onPressed: onSkipWaiting,
                     style: TextButton.styleFrom(
-                      foregroundColor: t.gold,
+                      foregroundColor: t.goldText,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       minimumSize: const Size(0, 32),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -657,7 +661,7 @@ class MushafInlineTasmeeBar extends StatelessWidget {
                         ? Icons.visibility_rounded
                         : Icons.visibility_off_rounded,
                     size: 20,
-                    color: peeking ? t.gold : t.ink,
+                    color: peeking ? t.goldText : t.ink,
                   ),
                   visualDensity: VisualDensity.compact,
                 ),
@@ -685,7 +689,7 @@ class MushafInlineTasmeeBar extends StatelessWidget {
                               : Icons.pause_circle_outline_rounded)
                         : Icons.play_circle_outline_rounded,
                     size: 22,
-                    color: t.gold,
+                    color: t.goldText,
                   ),
                   visualDensity: VisualDensity.compact,
                 ),
