@@ -118,7 +118,7 @@ class TasmeeSessionController extends ChangeNotifier {
     if (mode == TasmeeMode.verseByVerse && engine.cursor < words.length) {
       final verseId = words[engine.cursor].verseId;
       final versePos = _verseOrder.indexOf(verseId);
-      if (versePos >= 0) _verseIndex = versePos;
+      if (versePos >= 0) _verse = versePos;
     }
     _notify();
   }
