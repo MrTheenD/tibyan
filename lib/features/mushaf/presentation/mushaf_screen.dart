@@ -276,6 +276,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
 
   /// Live voice ayah search & follow-along overlay on the Mushaf screen.
   bool _voiceSearchOpen = false;
+  bool _voiceSearchFollowing = false;
+  int _voiceSearchGeneration = 0;
 
   /// Active inline Tasmee session (mic when ayahs are hidden).
   TasmeeSessionController? _inlineTasmee;
@@ -804,8 +806,11 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   /// voice search overlay or selection first, then the word picker, then the
   /// menus and tools.
   void _unwindOnBack() {
-    if (_voiceSearchOpen) {
-      setState(() => _voiceSearchOpen = false);
+    if (_voiceSearchOpen && !_voiceSearchFollowing) {
+      setState(() {
+        _voiceSearchOpen = false;
+        _voiceSearchFollowing = false;
+      });
     } else if (_inlineTasmee != null) {
       unawaited(_stopAndSaveInlineTasmee());
     } else if (_multi || _selA != null) {
@@ -815,9 +820,14 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       });
     } else if (_pickWord) {
       setState(() => _pickWord = false);
-    } else {
+    } else if (_focusTools || _chrome) {
       if (_focusTools) _setFocusTools(false);
       _setChrome(false);
+    } else if (_voiceSearchOpen) {
+      setState(() {
+        _voiceSearchOpen = false;
+        _voiceSearchFollowing = false;
+      });
     }
   }
 
@@ -837,6 +847,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       _multi = false;
       _pickWord = false;
       _voiceSearchOpen = true;
+      _voiceSearchFollowing = false;
+      _voiceSearchGeneration++;
     });
   }
 
@@ -848,6 +860,10 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     }
     setState(() {
       _mushafHidden = !_mushafHidden;
+      if (_mushafHidden && _voiceSearchOpen) {
+        _voiceSearchOpen = false;
+        _voiceSearchFollowing = false;
+      }
       _peekedWordCounts.clear();
       _selA = _selB = null;
       _multi = false;
@@ -884,6 +900,17 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     if (_inlineTasmee != null || _startingInlineTasmee) return;
     _startingInlineTasmee = true;
     _setChrome(false);
+    if (_voiceSearchOpen) {
+      setState(() {
+        _voiceSearchOpen = false;
+        _voiceSearchFollowing = false;
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 180));
+      if (!mounted) {
+        _startingInlineTasmee = false;
+        return;
+      }
+    }
     try {
       final edition = ref.read(editionProvider);
       final startPage = _page.clamp(1, lastMushafPage);
@@ -1037,6 +1064,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     setState(() {
       _place.visiting = false;
       _glow = key;
+      _voiceSearchFollowing = keepListening;
       if (!keepListening) _voiceSearchOpen = false;
     });
     if (!_onScreen(targetPage)) {
@@ -2265,10 +2293,10 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
         },
         ornateOpening: openingSurah != null,
         showHandles: _multi,
-        divineNames: settings.highlightDivineNames
+        divineNames: settings.highlightDivineNames && _inlineTasmee == null
             ? ref.watch(divineNameBoxesProvider(pg)).value ?? const []
             : const [],
-        divineColor: settings.highlightDivineNames
+        divineColor: settings.highlightDivineNames && _inlineTasmee == null
             ? (context.tokens.mode.isLight
                   ? const Color(0xFFC62828)
                   : const Color(0xFFFF8A80))
@@ -3156,7 +3184,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                             !_autoScroll &&
                             !_multi &&
                             !_pickWord &&
-                            !_voiceSearchOpen &&
+                            (!_voiceSearchOpen || _voiceSearchFollowing) &&
                             _inlineTasmee == null &&
                             !_testing &&
                             !shownPages.every(isCover),
@@ -3228,7 +3256,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                             !_autoScroll &&
                             !_multi &&
                             !_pickWord &&
-                            !_voiceSearchOpen &&
+                            (!_voiceSearchOpen || _voiceSearchFollowing) &&
                             _inlineTasmee == null &&
                             !_testing &&
                             !shownPages.every(isCover),
@@ -3266,9 +3294,13 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                       ),
                     if (_voiceSearchOpen)
                       MushafVoiceSearchOverlay(
+                        key: ValueKey(_voiceSearchGeneration),
                         onNavigateToAyah: _navigateToVoiceAyah,
                         onFollowAyah: _followVoiceAyah,
-                        onClose: () => setState(() => _voiceSearchOpen = false),
+                        onClose: () => setState(() {
+                          _voiceSearchOpen = false;
+                          _voiceSearchFollowing = false;
+                        }),
                       ),
                   ],
                 ),

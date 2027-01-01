@@ -53,7 +53,7 @@ class TasmeeSessionController extends ChangeNotifier {
     required this.request,
     required this.backend,
     required this.onError,
-    required MatchStrictness strictness,
+    required this.strictness,
     required this.toastSeconds,
     required this.vibration,
     this.tilawaManager,
@@ -87,6 +87,7 @@ class TasmeeSessionController extends ChangeNotifier {
   final TasmeeSessionRequest request;
   final TasmeeBackend backend;
   final ErrorBehavior onError;
+  final MatchStrictness strictness;
   final int toastSeconds;
   final bool vibration;
   final TasmeeEngine engine;
@@ -97,7 +98,11 @@ class TasmeeSessionController extends ChangeNotifier {
   final TasmeeFeedback _feedback;
   final Set<String> _alertedWordMistakeIds = <String>{};
   final Map<String, Timer> _suspectedMistakeTimers = <String, Timer>{};
-  static const _suspectedConfirmDelay = Duration(milliseconds: 900);
+  Duration get _suspectedConfirmDelay => switch (strictness) {
+    MatchStrictness.strict => const Duration(milliseconds: 350),
+    MatchStrictness.medium => const Duration(milliseconds: 900),
+    MatchStrictness.lenient => const Duration(milliseconds: 1600),
+  };
 
   void _cancelSuspectedTimers() {
     for (final t in _suspectedMistakeTimers.values) {
@@ -636,13 +641,23 @@ class TasmeeSessionController extends ChangeNotifier {
     }
     final isListening = _phase == TasmeePhase.listening;
     if (mistake.category == RecitationErrorCategory.pronunciation) {
-      // Strictly NO vibration or error sound for Tajweed / harakat / madd / ghunnah.
+      // In medium/lenient modes, Tajweed/harakat mistakes do not trigger alerts;
+      // in strict (aggressive) mode, alert on visible pronunciation mistakes too.
       if (mistake.isResolved) {
         pronunciationMistakes.remove(idx);
+        final wasAlerted = _alertedWordMistakeIds.remove(mistake.id);
+        if (isListening && wasAlerted) {
+          unawaited(_feedback.onWordCorrected(vibrate: vibration));
+        }
       } else if (mistake.isVisible) {
         pronunciationMistakes[idx] = mistake;
         if (engine.statusOf(idx) == WordStatus.hidden) {
           engine.applyExternalStatus(idx, WordStatus.correct);
+        }
+        if (strictness == MatchStrictness.strict &&
+            isListening &&
+            _alertedWordMistakeIds.add(mistake.id)) {
+          unawaited(_feedback.onWordMistake(vibrate: vibration));
         }
       }
     } else if (mistake.isResolved) {

@@ -293,7 +293,7 @@ class TasmeeEngine {
       if (_waitingAt == index) _waitingAt = null;
     } else if (status.isError &&
         options.onError == ErrorBehavior.stopToCorrect &&
-        index == _cursor) {
+        (_waitingAt == null || index <= _waitingAt!)) {
       _waitingAt = index;
     }
     if (advanceCursor) {

@@ -158,7 +158,7 @@ class SettingsController extends Notifier<AppSettings> {
           _enumByName(MarkerStyle.values, _prefs.getString(_kMarkerStyle)) ??
           _defaultMarker(styleId),
       markerTint: _prefs.getInt(_kMarkerTint),
-      highlightDivineNames: _prefs.getBool(_kDivine) ?? true,
+      highlightDivineNames: _prefs.getBool(_kDivine) ?? false,
       tafsirFont:
           _enumByName(TafsirFont.values, _prefs.getString(_kTafsirFont)) ??
           TafsirFont.naskh,

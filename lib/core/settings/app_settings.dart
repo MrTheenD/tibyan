@@ -230,7 +230,7 @@ class AppSettings {
     this.keepScreenOn = true,
     this.markerStyle = MarkerStyle.rosette16,
     this.markerTint,
-    this.highlightDivineNames = true,
+    this.highlightDivineNames = false,
     this.tafsirFont = TafsirFont.naskh,
     this.tafsirFontScale = 1.0,
     this.hiddenCommentaries = const {},

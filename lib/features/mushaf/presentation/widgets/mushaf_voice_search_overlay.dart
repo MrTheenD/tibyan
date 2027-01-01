@@ -329,6 +329,10 @@ class _MushafVoiceSearchOverlayState
       _candidates = hits;
       if (previewPrefix.isNotEmpty) _heardTranscript = previewPrefix;
     });
+    if (hits.length == 1) {
+      unawaited(_selectCandidate(hits.single));
+      return;
+    }
     _resetSilenceTimer();
   }
 
@@ -366,6 +370,10 @@ class _MushafVoiceSearchOverlayState
       _heardTranscript = query;
       if (hits.isNotEmpty) _candidates = hits;
     });
+    if (hits.length == 1) {
+      unawaited(_selectCandidate(hits.single));
+      return;
+    }
     _resetSilenceTimer();
   }
 
@@ -416,21 +424,6 @@ class _MushafVoiceSearchOverlayState
     await widget.onNavigateToAyah(candidate, keepListening: true);
   }
 
-  void _restartSearch() {
-    _cancelTimers();
-    unawaited(HapticFeedback.selectionClick());
-    setState(() {
-      _phase = _VoiceOverlayPhase.listening;
-      _hasHeardSpeech = false;
-      _heardTranscript = '';
-      _candidates = const [];
-      _lockedAyah = null;
-    });
-    if (!_usingSherpa) {
-      unawaited(_initializeAndListen());
-    }
-  }
-
   void _onError(Object e) {
     if (!mounted) return;
     setState(() {
@@ -470,110 +463,9 @@ class _MushafVoiceSearchOverlayState
   @override
   Widget build(BuildContext context) {
     if (_phase == _VoiceOverlayPhase.following) {
-      return _buildFollowingPill(context);
+      return const SizedBox.shrink();
     }
     return _buildFullOverlay(context);
-  }
-
-  Widget _buildFollowingPill(BuildContext context) {
-    final t = context.tokens.colors;
-    final lang = Localizations.localeOf(context).languageCode;
-    final isAr = lang == 'ar';
-    final digits = NumberFormatter(Localizations.localeOf(context));
-    final cur = _lockedAyah;
-    final title = cur == null
-        ? (isAr ? 'متابعة التلاوة…' : 'Following recitation…')
-        : isAr
-        ? '${cur.surahNameFor(lang)} — الآية ${digits(cur.ayah)}'
-        : '${cur.surahNameFor(lang)} — Ayah ${digits(cur.ayah)}';
-
-    return Positioned(
-      top: 8,
-      left: 12,
-      right: 12,
-      child: SafeArea(
-        bottom: false,
-        child: Center(
-          child: Material(
-            color: t.paper.withValues(alpha: 0.96),
-            elevation: 6,
-            borderRadius: BorderRadius.circular(28),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(
-                  color: t.goldText.withValues(alpha: 0.45),
-                  width: 1,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 44,
-                    height: 22,
-                    child: _DynamicSoundwave(
-                      bands: _bands,
-                      ticker: _waveTicker,
-                      color: t.goldText,
-                      active: true,
-                      barCount: 9,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: t.ink,
-                      ),
-                    ),
-                  ),
-                  if (widget.onTogglePeek != null) ...[
-                    const SizedBox(width: 4),
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      tooltip: widget.isPageHidden
-                          ? (isAr ? 'كشف الآيات' : 'Peek')
-                          : (isAr ? 'إخفاء الآيات' : 'Unpeek'),
-                      icon: Icon(
-                        widget.isPageHidden
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_rounded,
-                        size: 18,
-                        color: t.control,
-                      ),
-                      onPressed: widget.onTogglePeek,
-                    ),
-                  ],
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: isAr ? 'بحث جديد' : 'Search again',
-                    icon: Icon(
-                      Icons.mic_none_rounded,
-                      size: 18,
-                      color: t.muted,
-                    ),
-                    onPressed: _restartSearch,
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: isAr ? 'إيقاف' : 'Stop',
-                    icon: Icon(Icons.close_rounded, size: 18, color: t.muted),
-                    onPressed: widget.onClose,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _buildFullOverlay(BuildContext context) {
