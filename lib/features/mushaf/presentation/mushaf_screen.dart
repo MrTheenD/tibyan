@@ -2928,18 +2928,6 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                                   setState(() => _scrubPage = null);
                                   _visitPage(p);
                                 },
-                                onRecite: _startRecite,
-                                onMemorize: _toggleMemorize,
-                                memorize: _memo != null,
-                                onListen: _listenFromPage,
-                                onGoTo: _goToPage,
-                                onAutoScroll: _startAutoScroll,
-                                onContinuous: _openContinuous,
-                                onOneVerse: _openOneVerse,
-                                touchReading: _touchReading,
-                                onTouchReading: _toggleTouchReading,
-                                recite: _recite,
-                                listening: reciting.active,
                               ),
                       ),
                     ),
@@ -3157,11 +3145,83 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                       ),
                     ),
                     const SajdahCardLayer(),
-                    // On-screen Unpeek/Peek and unified Mic (Search / Tasmee)
-                    // buttons that hide and show smoothly with the UI chrome.
+                    // Morphing stock tools button on the opposite side of the
+                    // Unpeek/Peek & Mic controls, hidden/shown with UI chrome.
                     PositionedDirectional(
-                      end: 16,
-                      bottom: 132,
+                      start: 14,
+                      bottom: 112,
+                      child: Reveal(
+                        visible:
+                            _chrome &&
+                            !_autoScroll &&
+                            !_multi &&
+                            !_pickWord &&
+                            !_voiceSearchOpen &&
+                            _inlineTasmee == null &&
+                            !_testing &&
+                            !shownPages.every(isCover),
+                        from: const Offset(-0.35, 0),
+                        child: SafeArea(
+                          top: false,
+                          child: MushafStockToolsFab(
+                            chromeVisible: _chrome,
+                            items: [
+                              MushafStockToolItem(
+                                icon: Icons.screen_rotation_outlined,
+                                label: l.oneVerse,
+                                onTap: _openOneVerse,
+                              ),
+                              MushafStockToolItem(
+                                icon: Icons.headphones_outlined,
+                                label: l.listen,
+                                active: reciting.active,
+                                onTap: _listenFromPage,
+                              ),
+                              MushafStockToolItem(
+                                icon: Icons.menu_book_outlined,
+                                label: l.goToPage,
+                                onTap: _goToPage,
+                              ),
+                              MushafStockToolItem(
+                                icon: Icons.visibility_outlined,
+                                label: l.reciteMode,
+                                active: _recite,
+                                onTap: _startRecite,
+                              ),
+                              MushafStockToolItem(
+                                icon: Icons.psychology_outlined,
+                                label: l.memorizeMode,
+                                active: _memo != null,
+                                onTap: _toggleMemorize,
+                              ),
+                              MushafStockToolItem(
+                                icon: _touchReading
+                                    ? Icons.touch_app
+                                    : Icons.touch_app_outlined,
+                                label: l.touchReading,
+                                active: _touchReading,
+                                onTap: _toggleTouchReading,
+                              ),
+                              MushafStockToolItem(
+                                icon: Icons.keyboard_double_arrow_down,
+                                label: l.autoScroll,
+                                onTap: _startAutoScroll,
+                              ),
+                              MushafStockToolItem(
+                                icon: Icons.view_agenda_outlined,
+                                label: l.continuousView,
+                                onTap: _openContinuous,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    // On-screen Unpeek/Peek and unified Mic (Search / Tasmee)
+                    // buttons with explanatory labels, hidden/shown with chrome.
+                    PositionedDirectional(
+                      end: 14,
+                      bottom: 112,
                       child: Reveal(
                         visible:
                             _chrome &&

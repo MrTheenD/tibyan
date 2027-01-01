@@ -438,6 +438,48 @@ class StripLayout implements LinePlaces {
       toScreenRect(b),
   ];
 
+  /// Tight per-line boxes around the actual glyph [pieces] (image px), on
+  /// screen — avoids snapping to nominal 15-line grid centres (which shift
+  /// highlights vertically on opening pages 1–2 and on lines whose ink sits
+  /// below the grid midpoint).
+  List<Rect> glowFrames(Iterable<Rect> pieces) {
+    final list = pieces.toList();
+    if (list.isEmpty) return const [];
+    if (g.whole) {
+      return [
+        for (final r in wordRows(list))
+          Rect.fromPoints(
+            toScreen(r.inflate(2).topLeft),
+            toScreen(r.inflate(2).bottomRight),
+          ),
+      ];
+    }
+    final spans = <int, Rect>{};
+    for (final r in list) {
+      final j = lineOfImageY(r.center.dy);
+      final cur = spans[j];
+      spans[j] = cur == null ? r : cur.expandToInclude(r);
+    }
+    final minHalf = g.boxHalfHeight * 0.85;
+    return [
+      for (final MapEntry(key: j, value: b) in spans.entries)
+        () {
+          final cy = b.center.dy;
+          final (topBound, bottomBound) = band(j);
+          final top = math.max(math.min(b.top, cy - minHalf), topBound + 1);
+          final bottom = math.min(
+            math.max(b.bottom, cy + minHalf),
+            bottomBound - 1,
+          );
+          final r = Rect.fromLTRB(b.left, top, b.right, bottom);
+          return Rect.fromPoints(
+            toScreen(r.topLeft, line: j),
+            toScreen(r.bottomRight, line: j),
+          );
+        }(),
+    ];
+  }
+
   /// [emphasis] lines (the basmala) are drawn a little larger and bolder.
   void paint(
     Canvas canvas,
@@ -978,7 +1020,7 @@ class _ImageMushafPageState extends ConsumerState<ImageMushafPage> {
                   x,
                   glow: x.glow == null
                       ? const []
-                      : layout.frames(piecesOf((k) => k == x.glow)),
+                      : layout.glowFrames(piecesOf((k) => k == x.glow)),
                   selection: x.selectionMark == null
                       ? const []
                       : layout.frames(selected),

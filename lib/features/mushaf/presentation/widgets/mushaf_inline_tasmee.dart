@@ -436,41 +436,50 @@ class MushafFloatingControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens.colors;
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    final peekTooltip = hidden
+    final peekTitle = hidden
         ? (isAr ? 'إظهار الآيات' : 'Peek')
-        : (isAr ? 'إخفاء الآيات للتسميع' : 'Unpeek');
-    final micTooltip = hidden
+        : (isAr ? 'إخفاء الآيات' : 'Unpeek');
+    final peekSubtitle = hidden
+        ? (isAr ? 'كشف الصفحة' : 'Reveal page')
+        : (isAr ? 'للتسميع' : 'Hide for Tasmee');
+    final micTitle = hidden
         ? (isAr ? 'بدء التسميع' : 'Start Tasmee')
-        : (isAr ? 'بحث صوتي عن آية' : 'Voice Ayah Search');
+        : (isAr ? 'بحث صوتي' : 'Voice Search');
+    final micSubtitle = hidden
+        ? (isAr ? 'تسميع وتصحيح' : 'Live error check')
+        : (isAr ? 'ابحث بالصوت' : 'Recite to find');
 
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         _FloatingMushafButton(
           key: const ValueKey('mushaf-peek-toggle'),
-          tooltip: peekTooltip,
+          title: peekTitle,
+          subtitle: peekSubtitle,
           icon: hidden
               ? Icons.visibility_rounded
               : Icons.visibility_off_rounded,
-          active: hidden,
           backgroundColor: hidden
               ? t.goldText
-              : t.paper.withValues(alpha: 0.94),
+              : t.paper.withValues(alpha: 0.96),
           foregroundColor: hidden ? t.paper : t.ink,
-          borderColor: hidden ? t.goldText : t.ink.withValues(alpha: 0.14),
+          subtitleColor: hidden ? t.paper.withValues(alpha: 0.85) : t.muted,
+          borderColor: hidden ? t.goldText : t.ink.withValues(alpha: 0.16),
           onTap: onToggleHide,
         ),
         const SizedBox(height: 10),
         _FloatingMushafButton(
           key: const ValueKey('mushaf-mic-button'),
-          tooltip: micTooltip,
+          title: micTitle,
+          subtitle: micSubtitle,
           icon: hidden ? Icons.graphic_eq_rounded : Icons.mic_rounded,
-          active: hidden,
           backgroundColor: hidden
               ? t.goldText
-              : t.paper.withValues(alpha: 0.94),
+              : t.paper.withValues(alpha: 0.96),
           foregroundColor: hidden ? t.paper : t.goldText,
-          borderColor: t.goldText.withValues(alpha: hidden ? 1.0 : 0.45),
+          subtitleColor: hidden ? t.paper.withValues(alpha: 0.85) : t.muted,
+          borderColor: t.goldText.withValues(alpha: hidden ? 1.0 : 0.48),
           onTap: onMicTap,
         ),
       ],
@@ -481,41 +490,302 @@ class MushafFloatingControls extends StatelessWidget {
 class _FloatingMushafButton extends StatelessWidget {
   const _FloatingMushafButton({
     super.key,
-    required this.tooltip,
+    required this.title,
+    required this.subtitle,
     required this.icon,
-    required this.active,
     required this.backgroundColor,
     required this.foregroundColor,
+    required this.subtitleColor,
     required this.borderColor,
     required this.onTap,
   });
 
-  final String tooltip;
+  final String title;
+  final String subtitle;
   final IconData icon;
-  final bool active;
   final Color backgroundColor;
   final Color foregroundColor;
+  final Color subtitleColor;
   final Color borderColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: tooltip,
+      message: '$title — $subtitle',
       child: Material(
         color: backgroundColor,
         elevation: 4,
         shadowColor: Colors.black.withValues(alpha: 0.22),
-        shape: CircleBorder(side: BorderSide(color: borderColor, width: 1.2)),
+        shape: StadiumBorder(side: BorderSide(color: borderColor, width: 1.2)),
         child: InkWell(
           onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: SizedBox(
-            width: 48,
-            height: 48,
-            child: Icon(icon, size: 22, color: foregroundColor),
+          customBorder: const StadiumBorder(),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 21, color: foregroundColor),
+                const SizedBox(width: 8),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        height: 1.15,
+                        color: foregroundColor,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        height: 1.15,
+                        color: subtitleColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A single stock action entry inside [MushafStockToolsFab].
+class MushafStockToolItem {
+  const MushafStockToolItem({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.active = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool active;
+}
+
+/// Floating morphing button on the opposite side of [MushafFloatingControls]
+/// that holds all stock Mushaf reading tools and morphs them out smoothly
+/// when tapped.
+class MushafStockToolsFab extends StatefulWidget {
+  const MushafStockToolsFab({
+    super.key,
+    required this.chromeVisible,
+    required this.items,
+  });
+
+  final bool chromeVisible;
+  final List<MushafStockToolItem> items;
+
+  @override
+  State<MushafStockToolsFab> createState() => _MushafStockToolsFabState();
+}
+
+class _MushafStockToolsFabState extends State<MushafStockToolsFab> {
+  bool _expanded = false;
+
+  @override
+  void didUpdateWidget(covariant MushafStockToolsFab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.chromeVisible && _expanded) {
+      _expanded = false;
+    }
+  }
+
+  void _toggle() => setState(() => _expanded = !_expanded);
+
+  void _select(MushafStockToolItem item) {
+    setState(() => _expanded = false);
+    item.onTap();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens.colors;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final anyActive = widget.items.any((i) => i.active);
+
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+      alignment: AlignmentDirectional.bottomStart,
+      child: Material(
+        color: _expanded
+            ? t.paper.withValues(alpha: 0.98)
+            : (anyActive ? t.goldText : t.paper.withValues(alpha: 0.96)),
+        elevation: _expanded ? 8 : 4,
+        shadowColor: Colors.black.withValues(alpha: 0.25),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(_expanded ? 22 : 28),
+          side: BorderSide(
+            color: _expanded || anyActive
+                ? t.goldText.withValues(alpha: 0.55)
+                : t.ink.withValues(alpha: 0.16),
+            width: 1.2,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: _expanded
+            ? ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: 230,
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.55,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Flexible(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final item in widget.items)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: Material(
+                                  color: item.active
+                                      ? t.goldText.withValues(alpha: 0.14)
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: InkWell(
+                                    onTap: () => _select(item),
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 9,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            item.icon,
+                                            size: 19,
+                                            color: item.active
+                                                ? t.goldText
+                                                : t.ink,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Text(
+                                              item.label,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: item.active
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w600,
+                                                color: item.active
+                                                    ? t.goldText
+                                                    : t.ink,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Divider(height: 1, color: t.ink.withValues(alpha: 0.1)),
+                    InkWell(
+                      onTap: _toggle,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.close_rounded, size: 18, color: t.muted),
+                            const SizedBox(width: 6),
+                            Text(
+                              isAr ? 'إغلاق الأدوات' : 'Close tools',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: t.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : InkWell(
+                key: const ValueKey('mushaf-stock-tools-fab'),
+                onTap: _toggle,
+                borderRadius: BorderRadius.circular(28),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.apps_rounded,
+                        size: 21,
+                        color: anyActive ? t.paper : t.ink,
+                      ),
+                      const SizedBox(width: 8),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isAr ? 'الأدوات' : 'Tools',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              height: 1.15,
+                              color: anyActive ? t.paper : t.ink,
+                            ),
+                          ),
+                          Text(
+                            isAr ? 'خيارات المصحف' : 'Mushaf options',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              height: 1.15,
+                              color: anyActive
+                                  ? t.paper.withValues(alpha: 0.85)
+                                  : t.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
       ),
     );
   }

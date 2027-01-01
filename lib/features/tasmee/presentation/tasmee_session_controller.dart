@@ -475,6 +475,9 @@ class TasmeeSessionController extends ChangeNotifier {
               WordStatus.correctedAfterError,
               advanceCursor: true,
             );
+            if (_phase == TasmeePhase.listening) {
+              unawaited(_feedback.onWordCorrected(vibrate: vibration));
+            }
           } else {
             engine.revealUpTo(idx);
           }

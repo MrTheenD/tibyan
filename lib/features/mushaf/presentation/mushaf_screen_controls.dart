@@ -260,126 +260,17 @@ class _BottomControls extends StatelessWidget {
     required this.label,
     required this.onChanged,
     required this.onChangeEnd,
-    required this.onRecite,
-    required this.onMemorize,
-    required this.memorize,
-    required this.onListen,
-    required this.onGoTo,
-    required this.onAutoScroll,
-    required this.onContinuous,
-    required this.onOneVerse,
-    required this.touchReading,
-    required this.onTouchReading,
-    required this.recite,
-    required this.listening,
   });
 
-  final bool recite;
-  final bool listening;
-  final bool touchReading;
-  final VoidCallback onTouchReading;
-
-  /// Memorization mode (hidden words): on, and the button that turns it
-  /// on or off.
-  final bool memorize;
-  final VoidCallback onMemorize;
   final int page;
   final int pageCount;
   final String label;
   final ValueChanged<int> onChanged;
   final ValueChanged<int> onChangeEnd;
-  final VoidCallback onRecite;
-  final VoidCallback onListen;
-  final VoidCallback onGoTo;
-  final VoidCallback onAutoScroll;
-
-  /// Opens the continuous view (with the texts under each verse).
-  final VoidCallback onContinuous;
-
-  /// Opens «آية آية»: one verse a screen, sideways, in large print.
-  final VoidCallback onOneVerse;
 
   @override
   Widget build(BuildContext context) =>
       LookTheme(child: Builder(builder: _dressed));
-
-  Widget _actionBar(AppLocalizations l) {
-    final modes = [
-      IconButton.filledTonal(
-        tooltip: l.reciteMode,
-        isSelected: recite,
-        onPressed: onRecite,
-        icon: const Icon(Icons.visibility_outlined),
-      ),
-      IconButton.filledTonal(
-        tooltip: l.memorizeMode,
-        isSelected: memorize,
-        onPressed: onMemorize,
-        icon: const Icon(Icons.psychology_outlined),
-      ),
-      IconButton.filledTonal(
-        tooltip: l.listen,
-        isSelected: listening,
-        onPressed: onListen,
-        icon: const Icon(Icons.headphones_outlined),
-      ),
-    ];
-    final views = [
-      IconButton.filledTonal(
-        tooltip: l.oneVerse,
-        onPressed: onOneVerse,
-        icon: const Icon(Icons.screen_rotation_outlined),
-      ),
-      IconButton.filledTonal(
-        tooltip: l.continuousView,
-        onPressed: onContinuous,
-        icon: const Icon(Icons.view_agenda_outlined),
-      ),
-      IconButton.filledTonal(
-        tooltip: l.autoScroll,
-        onPressed: onAutoScroll,
-        icon: const Icon(Icons.keyboard_double_arrow_down),
-      ),
-    ];
-
-    Widget group(List<Widget> children, {double spacing = 8}) => Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: spacing,
-      runSpacing: 6,
-      children: children,
-    );
-
-    return LayoutBuilder(
-      key: const ValueKey('mushaf-page-actions'),
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 600;
-        final pageButton = wide
-            ? FilledButton.tonalIcon(
-                onPressed: onGoTo,
-                icon: const Icon(Icons.menu_book_outlined, size: 18),
-                label: Text(l.goToPage, textAlign: TextAlign.center),
-              )
-            : IconButton.filled(
-                tooltip: l.goToPage,
-                onPressed: onGoTo,
-                icon: const Icon(Icons.menu_book_outlined),
-              );
-
-        if (!wide) return group([...modes, pageButton, ...views], spacing: 4);
-
-        // Use thirds of the available width so the jump button stays in
-        // the middle in either text direction.
-        return Row(
-          children: [
-            Expanded(child: group(modes)),
-            Expanded(child: Center(child: pageButton)),
-            Expanded(child: group(views)),
-          ],
-        );
-      },
-    );
-  }
 
   Widget _dressed(BuildContext context) {
     final t = context.tokens.colors;
@@ -394,72 +285,6 @@ class _BottomControls extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (context.tokens.elderly)
-                // Elderly mode: every tool with its name, large enough to
-                // press easily.
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: onOneVerse,
-                      icon: const Icon(Icons.screen_rotation_outlined),
-                      label: Text(l.oneVerse),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: onListen,
-                      icon: const Icon(Icons.headphones_outlined),
-                      label: Text(l.listen),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: onGoTo,
-                      icon: const Icon(Icons.menu_book_outlined),
-                      label: Text(l.goToPage),
-                    ),
-                    Semantics(
-                      toggled: recite,
-                      child: FilledButton.tonalIcon(
-                        onPressed: onRecite,
-                        icon: const Icon(Icons.visibility_outlined),
-                        label: Text(l.reciteMode),
-                      ),
-                    ),
-                    Semantics(
-                      toggled: memorize,
-                      child: FilledButton.tonalIcon(
-                        onPressed: onMemorize,
-                        icon: const Icon(Icons.psychology_outlined),
-                        label: Text(l.memorizeMode),
-                      ),
-                    ),
-                    Semantics(
-                      toggled: touchReading,
-                      child: FilledButton.tonalIcon(
-                        onPressed: onTouchReading,
-                        icon: Icon(
-                          touchReading
-                              ? Icons.touch_app
-                              : Icons.touch_app_outlined,
-                        ),
-                        label: Text(l.touchReading),
-                      ),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: onAutoScroll,
-                      icon: const Icon(Icons.keyboard_double_arrow_down),
-                      label: Text(l.autoScroll),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: onContinuous,
-                      icon: const Icon(Icons.view_agenda_outlined),
-                      label: Text(l.continuousView),
-                    ),
-                  ],
-                )
-              else
-                _actionBar(l),
-              const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,

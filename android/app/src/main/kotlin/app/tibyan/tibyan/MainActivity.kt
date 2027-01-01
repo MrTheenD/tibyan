@@ -12,6 +12,7 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -86,7 +87,7 @@ class MainActivity : AudioServiceActivity() {
             .setMaxStreams(2)
             .setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build(),
             )
@@ -107,32 +108,60 @@ class MainActivity : AudioServiceActivity() {
                     @Suppress("DEPRECATION")
                     getSystemService(VIBRATOR_SERVICE) as? Vibrator
                 }
+                fun vibrateWithAlarmUsage(effect: VibrationEffect) {
+                    if (vibrator == null || !vibrator.hasVibrator()) return
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        val attrs = VibrationAttributes.Builder()
+                            .setUsage(VibrationAttributes.USAGE_ALARM)
+                            .build()
+                        vibrator.vibrate(effect, attrs)
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        @Suppress("DEPRECATION")
+                        val attrs = AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                        @Suppress("DEPRECATION")
+                        vibrator.vibrate(effect, attrs)
+                    }
+                }
                 when (call.method) {
                     "vibrateMistake" -> {
                         if (vibrator != null && vibrator.hasVibrator()) {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                vibrator.vibrate(
+                                vibrateWithAlarmUsage(
                                     VibrationEffect.createWaveform(
-                                        longArrayOf(0L, 120L, 90L, 120L),
+                                        longArrayOf(0L, 140L, 85L, 140L),
                                         intArrayOf(0, 255, 0, 255),
                                         -1,
                                     ),
                                 )
                             } else {
                                 @Suppress("DEPRECATION")
-                                vibrator.vibrate(longArrayOf(0L, 120L, 90L, 120L), -1)
+                                vibrator.vibrate(longArrayOf(0L, 140L, 85L, 140L), -1)
                             }
                         }
                         result.success(null)
                     }
                     "playErrorSound" -> {
                         val pool = tasmeeSoundPool
-                        if (pool != null && tasmeeErrorSoundLoaded && tasmeeErrorSoundId != 0) {
+                        val streamId = if (pool != null && tasmeeErrorSoundLoaded && tasmeeErrorSoundId != 0) {
                             pool.play(tasmeeErrorSoundId, 1.0f, 1.0f, 1, 0, 1.0f)
                         } else {
-                            // Fallback if SoundPool is still decoding on first instant mistake.
+                            0
+                        }
+                        if (streamId == 0) {
+                            // Fallback if SoundPool is still decoding or failed to allocate a stream.
                             try {
-                                val mp = MediaPlayer.create(applicationContext, R.raw.tasmee_error)
+                                val mp = MediaPlayer.create(
+                                    applicationContext,
+                                    R.raw.tasmee_error,
+                                    AudioAttributes.Builder()
+                                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                        .build(),
+                                    AudioManager.AUDIO_SESSION_ID_GENERATE,
+                                )
                                 mp?.setOnCompletionListener { it.release() }
                                 mp?.setOnErrorListener { player, _, _ ->
                                     player.release()
@@ -146,10 +175,10 @@ class MainActivity : AudioServiceActivity() {
                     "vibrateCorrection" -> {
                         if (vibrator != null && vibrator.hasVibrator()) {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                vibrator.vibrate(VibrationEffect.createOneShot(75L, 210))
+                                vibrateWithAlarmUsage(VibrationEffect.createOneShot(80L, 220))
                             } else {
                                 @Suppress("DEPRECATION")
-                                vibrator.vibrate(75L)
+                                vibrator.vibrate(80L)
                             }
                         }
                         result.success(null)

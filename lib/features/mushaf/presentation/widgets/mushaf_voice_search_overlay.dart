@@ -483,7 +483,9 @@ class _MushafVoiceSearchOverlayState
     final cur = _lockedAyah;
     final title = cur == null
         ? (isAr ? 'متابعة التلاوة…' : 'Following recitation…')
-        : '${cur.surahNameFor(lang)} · ${digits(cur.ayah)}';
+        : isAr
+        ? '${cur.surahNameFor(lang)} — الآية ${digits(cur.ayah)}'
+        : '${cur.surahNameFor(lang)} — Ayah ${digits(cur.ayah)}';
 
     return Positioned(
       top: 8,
