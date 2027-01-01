@@ -46,7 +46,13 @@ import '../../hifz/presentation/memorize_voice.dart';
 import '../../tasmee/data/tasmee_backend.dart';
 import '../../tasmee/data/tilawa_model_manager.dart';
 import '../../tasmee/data/tasmee_settings.dart';
+import '../../tasmee/data/model_auto_updater.dart';
+import '../../tasmee/data/tasmee_words_repository.dart';
+import '../../tasmee/domain/expected_words.dart';
 import '../../tasmee/domain/recitation_range.dart';
+import '../../tasmee/domain/tasmee_session_request.dart';
+import '../../tasmee/presentation/tasmee_session_controller.dart';
+import '../../tasmee/presentation/tasmee_style.dart';
 import '../../hifz/data/recitation_service.dart';
 import '../../hifz/domain/recitation_record.dart';
 import '../../hifz/presentation/mastery_line.dart';
@@ -98,6 +104,7 @@ import 'widgets/go_to_page.dart';
 import 'widgets/illuminated_frame.dart';
 import '../../search/voice_ayah_matcher.dart';
 import 'widgets/mushaf_page.dart';
+import 'widgets/mushaf_inline_tasmee.dart';
 import 'widgets/mushaf_voice_search_overlay.dart';
 import 'widgets/ornate_pages.dart';
 import 'widgets/old_mushaf_page.dart';
@@ -261,15 +268,22 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   bool _recite = false;
   final Set<VerseKey> _revealed = {};
 
-  /// Quick Peek/Unpeek override above the Mushaf page: when true, temporarily
-  /// reveals all covered verses without losing recitation/memorization state.
-  bool _peekAll = false;
+  /// Word-by-word Unpeek/Hide mode on the Mushaf screen (mirrors Tasmee).
+  bool _mushafHidden = false;
+
+  /// Words peeked one-by-one when [_mushafHidden] is on without active Tasmee.
+  final Map<VerseKey, int> _peekedWordCounts = {};
 
   /// Live voice ayah search & follow-along overlay on the Mushaf screen.
   bool _voiceSearchOpen = false;
 
-  /// True when verses on the current page are actively hidden/covered.
-  bool get _isPageHidden => (_recite || _memo != null) && !_peekAll;
+  /// Active inline Tasmee session (mic when ayahs are hidden).
+  TasmeeSessionController? _inlineTasmee;
+  ModelAutoUpdater? _inlineTasmeeUpdater;
+  Map<int, List<ExpectedWord>> _inlineTasmeeWordsByPage = const {};
+  bool _inlineTasmeePeek = false;
+  bool _inlineTasmeeSaving = false;
+  int? _inlineTasmeeLastAutoPage;
 
   /// Hifz test (word by word): unlike recitation mode, it goes on across
   /// pages (a unit may span several) until it is graded or closed.
@@ -778,6 +792,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   /// (and its handles), the word picker, the menus, focus mode's tools.
   bool get _backUnwinds =>
       _voiceSearchOpen ||
+      _inlineTasmee != null ||
       _multi ||
       _selA != null ||
       _pickWord ||
@@ -790,6 +805,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   void _unwindOnBack() {
     if (_voiceSearchOpen) {
       setState(() => _voiceSearchOpen = false);
+    } else if (_inlineTasmee != null) {
+      unawaited(_stopAndSaveInlineTasmee());
     } else if (_multi || _selA != null) {
       setState(() {
         _multi = false;
@@ -803,8 +820,16 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     }
   }
 
-  void _openVoiceSearch() {
+  void _onMushafMicTap() {
     unawaited(HapticFeedback.selectionClick());
+    if (_mushafHidden) {
+      unawaited(_startInlineTasmee());
+    } else {
+      _openVoiceSearch();
+    }
+  }
+
+  void _openVoiceSearch() {
     _setChrome(false);
     setState(() {
       _selA = _selB = null;
@@ -814,19 +839,180 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     });
   }
 
-  void _togglePeek() {
+  void _toggleMushafHide() {
     unawaited(HapticFeedback.selectionClick());
+    if (_inlineTasmee != null) {
+      setState(() => _inlineTasmeePeek = !_inlineTasmeePeek);
+      return;
+    }
     setState(() {
-      if (_recite || _memo != null) {
-        _peekAll = !_peekAll;
+      _mushafHidden = !_mushafHidden;
+      _peekedWordCounts.clear();
+      _selA = _selB = null;
+      _multi = false;
+      _pickWord = false;
+    });
+  }
+
+  void _peekNextWord(int pg, VerseKey v) {
+    final boxes = ref.read(pageWordBoxesProvider(pg)).value;
+    if (boxes == null || boxes.isEmpty) {
+      setState(() {
+        final cur = _peekedWordCounts[v] ?? 0;
+        _peekedWordCounts[v] = cur > 0 ? 0 : 1;
+      });
+      return;
+    }
+    var count = 0;
+    for (final k in boxes.keys) {
+      if (k.$1 == v.surah && k.$2 == v.ayah) count++;
+    }
+    setState(() {
+      final cur = _peekedWordCounts[v] ?? 0;
+      if (count <= 0) {
+        _peekedWordCounts[v] = cur > 0 ? 0 : 1;
+      } else if (cur >= count) {
+        _peekedWordCounts[v] = 0;
       } else {
-        _recite = true;
-        _revealed.clear();
-        _peekAll = false;
-        _selA = _selB = null;
-        _multi = false;
+        _peekedWordCounts[v] = cur + 1;
       }
     });
+  }
+
+  Future<void> _startInlineTasmee() async {
+    if (_inlineTasmee != null) return;
+    _setChrome(false);
+    final edition = ref.read(editionProvider);
+    final startPage = _page.clamp(1, lastMushafPage);
+    final endPage = math.min(startPage + 29, lastMushafPage);
+    final words = await TasmeeWordsRepository(ref.read(contentDatabaseProvider))
+        .expectedWords(PageRange(startPage, endPage), edition: edition);
+    if (!mounted || words.isEmpty) return;
+
+    final byPage = <int, List<ExpectedWord>>{};
+    for (final w in words) {
+      (byPage[w.page] ??= []).add(w);
+    }
+
+    final settings = ref.read(tasmeeSettingsProvider);
+    final updater = ref.read(tasmeeModelAutoUpdaterProvider)..sessionStarted();
+    final session = TasmeeSessionController(
+      request: TasmeeSessionRequest(
+        range: PageRange(startPage, endPage),
+        mode: settings.mode,
+        words: words,
+        onError: settings.onError,
+      ),
+      backend: ref.read(tasmeeBackendProvider),
+      onError: settings.onError,
+      strictness: settings.strictness,
+      toastSeconds: settings.toastSeconds,
+      vibration: settings.vibration,
+      tilawaManager: ref.read(tilawaModelManagerProvider.notifier),
+      readTilawaState: () => ref.read(tilawaModelManagerProvider),
+    )..addListener(_onInlineTasmeeChanged);
+
+    setState(() {
+      _selA = _selB = null;
+      _multi = false;
+      _pickWord = false;
+      _mushafHidden = true;
+      _inlineTasmee = session;
+      _inlineTasmeeUpdater = updater;
+      _inlineTasmeeWordsByPage = byPage;
+      _inlineTasmeePeek = false;
+      _inlineTasmeeSaving = false;
+      _inlineTasmeeLastAutoPage = startPage;
+    });
+
+    await session.load();
+    if (!mounted || _inlineTasmee != session) return;
+    if (session.modelReady) {
+      await session.listen();
+    }
+  }
+
+  void _onInlineTasmeeChanged() {
+    final session = _inlineTasmee;
+    if (!mounted || session == null) return;
+    setState(() {});
+    final targetPage = session.page;
+    if (session.phase == TasmeePhase.listening &&
+        targetPage != _inlineTasmeeLastAutoPage &&
+        !_onScreen(targetPage)) {
+      _inlineTasmeeLastAutoPage = targetPage;
+      _jumpTo(targetPage);
+    }
+    if (session.phase == TasmeePhase.finished && !_inlineTasmeeSaving) {
+      unawaited(_finalizeInlineTasmee(session));
+    }
+  }
+
+  void _toggleInlineTasmeeListen() {
+    final session = _inlineTasmee;
+    if (session == null) return;
+    if (session.phase == TasmeePhase.listening) {
+      if (session.mode == TasmeeMode.verseByVerse) {
+        unawaited(session.finishVerse());
+      } else {
+        unawaited(session.pause());
+      }
+    } else if (session.modelReady) {
+      unawaited(session.listen());
+    }
+  }
+
+  Future<void> _stopAndSaveInlineTasmee() async {
+    final session = _inlineTasmee;
+    if (session == null || _inlineTasmeeSaving) return;
+    setState(() => _inlineTasmeeSaving = true);
+    await session.end();
+    if (!mounted) return;
+    if (_inlineTasmee == session) {
+      await _finalizeInlineTasmee(session);
+    }
+  }
+
+  Future<void> _finalizeInlineTasmee(TasmeeSessionController session) async {
+    if (_inlineTasmee != session) return;
+    if (!_inlineTasmeeSaving && mounted) {
+      setState(() => _inlineTasmeeSaving = true);
+    }
+    final summary = await recordInlineTasmeeSession(ref, session);
+    session
+      ..removeListener(_onInlineTasmeeChanged)
+      ..dispose();
+    final updater = _inlineTasmeeUpdater;
+    _inlineTasmeeUpdater = null;
+    if (updater != null) unawaited(updater.sessionEnded());
+    if (!mounted) return;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    setState(() {
+      _inlineTasmee = null;
+      _inlineTasmeeWordsByPage = const {};
+      _inlineTasmeePeek = false;
+      _inlineTasmeeSaving = false;
+      _inlineTasmeeLastAutoPage = null;
+      _mushafHidden = false;
+      _peekedWordCounts.clear();
+    });
+    if (summary.verses > 0) {
+      final accStr = summary.accuracy != null
+          ? (isAr ? ' · دقة ${summary.accuracy}٪' : ' · ${summary.accuracy}%')
+          : '';
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          appToast(
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              isAr
+                  ? 'تم حفظ التسميع في السجل (${summary.verses} آية$accStr)'
+                  : 'Saved to Tasmee journal (${summary.verses} verses$accStr)',
+            ),
+          ),
+        );
+    }
   }
 
   Future<void> _navigateToVoiceAyah(
@@ -840,13 +1026,14 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     final key = editionKeyOf(_riwaya, candidate.surah, candidate.ayah);
     if (!mounted) return;
     setState(() {
+      _place.visiting = false;
       _glow = key;
-      if (_recite && !_peekAll) _revealed.add(key);
       if (!keepListening) _voiceSearchOpen = false;
     });
     if (!_onScreen(targetPage)) {
-      _visitPage(targetPage, fade: true);
+      unawaited(_fadeJumpTo(targetPage));
     }
+    unawaited(_saveHere());
   }
 
   void _followVoiceAyah(VoiceAyahCandidate candidate) {
@@ -857,8 +1044,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     final key = editionKeyOf(_riwaya, candidate.surah, candidate.ayah);
     if (!mounted) return;
     setState(() {
+      _place.visiting = false;
       _glow = key;
-      if (_recite && !_peekAll) _revealed.add(key);
     });
     if (!_onScreen(targetPage)) {
       _jumpTo(targetPage);
@@ -899,8 +1086,6 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       onTouchReading: act(_toggleTouchReading),
       listening: r.watch(recitationProvider.select((s) => s.active)),
       onListen: act(_listenFromPage),
-      voiceSearch: _voiceSearchOpen,
-      onVoiceSearch: act(_openVoiceSearch),
       recite: _recite || _testing,
       onRecite: act(
         () => _testing
@@ -908,7 +1093,6 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
             : _recite
             ? setState(() {
                 _recite = false;
-                _peekAll = false;
                 _revealed.clear();
               })
             : _startRecite(),
@@ -1380,6 +1564,14 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     _placeholder = null;
     shot?.$2.dispose();
     unawaited(_voice?.close());
+    _inlineTasmee
+      ?..removeListener(_onInlineTasmeeChanged)
+      ..dispose();
+    _inlineTasmee = null;
+    if (_inlineTasmeeUpdater != null) {
+      unawaited(_inlineTasmeeUpdater!.sessionEnded());
+      _inlineTasmeeUpdater = null;
+    }
     _jumpFade.dispose();
     if (_testing) _muteSajdah(false);
     _lifecycle.dispose();
@@ -1858,6 +2050,27 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
           : ref.watch(pageWordBoxesProvider(pg)).value ??
                 const <MemoWord, List<Rect>>{};
       final memoWhole = memo?.wholeVersesOn(_pageKeys(pg), memoBoxes);
+      final tasmeeWordBoxes = (_inlineTasmee != null || _mushafHidden)
+          ? ref.watch(pageWordBoxesProvider(pg)).value
+          : null;
+      final tasmeeOverlay = _inlineTasmee != null
+          ? buildInlineTasmeeOverlayForPage(
+              pageWords: _inlineTasmeeWordsByPage[pg] ?? const [],
+              boxes: tasmeeWordBoxes,
+              session: _inlineTasmee!,
+              peekAll: _inlineTasmeePeek,
+              tasmeeColors: context.tasmeeColors,
+              gold: context.tokens.colors.goldText,
+              paper: context.tokens.colors.paper,
+              muted: context.tokens.colors.muted,
+            )
+          : _mushafHidden
+          ? buildWordPeekOverlayForPage(
+              pageKeys: _pageKeys(pg),
+              boxes: tasmeeWordBoxes,
+              peekedWordCounts: _peekedWordCounts,
+            )
+          : null;
       final interaction = PageInteraction(
         // The reader's selection, or else (set by [RecitedPage]) the verse
         // being recited.
@@ -1996,18 +2209,22 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
         // Recitation mode covers the page being drawn, whatever the page
         // count says: after an edition change the two can differ for a
         // moment (turning the page ends the mode anyway).
-        hidden: _testing
+        hidden: tasmeeOverlay != null
+            ? tasmeeOverlay.hidden
+            : _testing
             ? testCovers?.hidden
-            : _peekAll
-            ? null
             : _recite
             ? _hiddenOn(pg)
             : memoWhole != null && memoWhole.isNotEmpty
             ? memoWhole
             : null,
-        revealedWords: _testing
+        revealedWords: tasmeeOverlay != null
+            ? tasmeeOverlay.revealedWords
+            : _testing
             ? _test.shownPieces(_pageKeys(pg), testUnits)
             : const {},
+        wordTints: tasmeeOverlay?.wordTints ?? const {},
+        wordOverlay: tasmeeOverlay?.wordOverlay,
         // A hifz test follows the last word shown.
         follow: _testing
             ? _test
@@ -2018,15 +2235,25 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
             : null,
         // A tap shows a covered verse, or covers it again; in a hifz test
         // it shows the verse's next word.
-        onHiddenTap: (v) => setState(
-          () => memo != null
-              ? memo.revealVerse(v)
-              : _testing
-              ? _test.revealPiece(v, testUnits[v])
-              : _revealed.contains(v)
-              ? _revealed.remove(v)
-              : _revealed.add(v),
-        ),
+        onHiddenTap: (v) {
+          if (_inlineTasmee != null) {
+            _inlineTasmee?.hint();
+            return;
+          }
+          if (_mushafHidden) {
+            _peekNextWord(pg, v);
+            return;
+          }
+          setState(
+            () => memo != null
+                ? memo.revealVerse(v)
+                : _testing
+                ? _test.revealPiece(v, testUnits[v])
+                : _revealed.contains(v)
+                ? _revealed.remove(v)
+                : _revealed.add(v),
+          );
+        },
         ornateOpening: openingSurah != null,
         showHandles: _multi,
         divineNames: settings.highlightDivineNames
@@ -2044,11 +2271,9 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
             : memo != null
             ? (point, verse) => _memoTap(pg, point, verse)
             : null,
-        coveredWords: _peekAll
-            ? const {}
-            : memo?.hiddenOn(memoBoxes) ?? const {},
+        coveredWords: memo?.hiddenOn(memoBoxes) ?? const {},
         cueWords: memo?.cuesOn(memoBoxes) ?? const {},
-        hiddenPlace: _recite
+        hiddenPlace: (_inlineTasmee != null || _mushafHidden || _recite)
             ? ref.watch(memorizePrefsProvider.select((p) => p.reciteLines))
                   ? HiddenPlace.lines
                   : HiddenPlace.blank
@@ -2660,15 +2885,6 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                                   () => context.push('/search'),
                                 ),
                                 (
-                                  Icons.mic_none_outlined,
-                                  Localizations.localeOf(context)
-                                              .languageCode ==
-                                          'ar'
-                                      ? 'بحث صوتي'
-                                      : 'Voice',
-                                  _openVoiceSearch,
-                                ),
-                                (
                                   Icons.tune,
                                   l.settingsTitle,
                                   () => context.push('/settings'),
@@ -2932,33 +3148,55 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                       ),
                     ),
                     const SajdahCardLayer(),
-                    // Unpeek / Peek quick toggle button above the Mushaf page.
-                    if (!_chrome &&
-                        !_autoScroll &&
-                        !_multi &&
-                        !_pickWord &&
-                        !_voiceSearchOpen &&
-                        !_testing &&
-                        !shownPages.every(isCover))
-                      Positioned(
-                        top: 2,
-                        left: 0,
-                        right: 0,
+                    // On-screen Unpeek/Peek and unified Mic (Search / Tasmee)
+                    // buttons that hide and show smoothly with the UI chrome.
+                    PositionedDirectional(
+                      end: 16,
+                      bottom: 132,
+                      child: Reveal(
+                        visible:
+                            _chrome &&
+                            !_autoScroll &&
+                            !_multi &&
+                            !_pickWord &&
+                            !_voiceSearchOpen &&
+                            _inlineTasmee == null &&
+                            !_testing &&
+                            !shownPages.every(isCover),
+                        from: const Offset(0.35, 0),
                         child: SafeArea(
-                          bottom: false,
-                          child: Align(
-                            alignment: Alignment.topCenter,
-                            child: _MushafPeekButton(
-                              hidden: _isPageHidden,
-                              onTap: _togglePeek,
+                          top: false,
+                          child: MushafFloatingControls(
+                            hidden: _mushafHidden,
+                            onToggleHide: _toggleMushafHide,
+                            onMicTap: _onMushafMicTap,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_inlineTasmee != null)
+                      Positioned(
+                        left: 12,
+                        right: 12,
+                        bottom: 12,
+                        child: SafeArea(
+                          top: false,
+                          child: MushafInlineTasmeeBar(
+                            session: _inlineTasmee!,
+                            peeking: _inlineTasmeePeek,
+                            saving: _inlineTasmeeSaving,
+                            onTogglePeek: () => setState(
+                              () => _inlineTasmeePeek = !_inlineTasmeePeek,
                             ),
+                            onHint: () => _inlineTasmee?.hint(),
+                            onToggleListen: _toggleInlineTasmeeListen,
+                            onSkipWaiting: () => _inlineTasmee?.skipWaiting(),
+                            onStopAndSave: _stopAndSaveInlineTasmee,
                           ),
                         ),
                       ),
                     if (_voiceSearchOpen)
                       MushafVoiceSearchOverlay(
-                        isPageHidden: _isPageHidden,
-                        onTogglePeek: _togglePeek,
                         onNavigateToAyah: _navigateToVoiceAyah,
                         onFollowAyah: _followVoiceAyah,
                         onClose: () => setState(() => _voiceSearchOpen = false),
@@ -3596,7 +3834,6 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     final prefs = ref.read(memorizePrefsProvider);
     setState(() {
       _recite = false;
-      _peekAll = false;
       _revealed.clear();
       _selA = _selB = null;
       _multi = false;
@@ -3969,7 +4206,6 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     _endMemorize();
     setState(() {
       _recite = true;
-      _peekAll = false;
       _revealed.clear();
       _selA = _selB = null;
       _multi = false;
