@@ -218,7 +218,7 @@ class TasmeePage extends ConsumerWidget {
       label: _pageLabel(context, s),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
-        child: PageGround(
+        child: ColoredBox(
           color: t.paper,
           child: IlluminatedFrame(
             info: _frameInfo(ref, edition, readingEdition),

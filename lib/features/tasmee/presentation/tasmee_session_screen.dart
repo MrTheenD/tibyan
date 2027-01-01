@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:tilawa_sdk/tilawa_sdk.dart' show TilawaTier;
 
 import '../../../core/flags/feature_flags.dart';
+import '../../../core/settings/app_settings.dart' show MushafEdition;
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/interface_style.dart';
 import '../../../core/ui/look_kit.dart';
@@ -540,7 +541,7 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
         progress: s.progress,
         onClose: () => context.pop(),
         onHelp: () => _showNotice(firstTime: false),
-        showPrint: edition == MushafEdition.madina1441,
+        showPrint: ref.watch(editionProvider) == MushafEdition.madina1441,
         onPrint:
             s.phase == TasmeePhase.listening || s.phase == TasmeePhase.finishing
             ? null

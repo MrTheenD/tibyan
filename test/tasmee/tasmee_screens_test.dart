@@ -949,6 +949,14 @@ void main() {
       container,
       elderly: true,
     ).extension<TibyanTokens>()!.colors;
-    expect(PageGround.of(tester.element(find.byType(MushafPage))), t.bg);
+    final ground = tester.widget<ColoredBox>(
+      find
+          .ancestor(
+            of: find.byType(MushafPage),
+            matching: find.byType(ColoredBox),
+          )
+          .first,
+    );
+    expect(ground.color, t.paper);
   });
 }

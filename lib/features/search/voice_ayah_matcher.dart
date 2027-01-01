@@ -90,7 +90,7 @@ class VoiceAyahMatcher {
     List<SurahRow> surahs, {
     required int Function(AyahRow row) pageOf,
   }) {
-    final surahMap = {for (final s in surahs) s.number: s};
+    final surahMap = {for (final s in surahs) s.id: s};
     final list = <VoiceAyahEntry>[];
     for (final r in rows) {
       final s = surahMap[r.surah];
