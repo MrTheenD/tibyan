@@ -104,6 +104,25 @@ class TasmeeSessionController extends ChangeNotifier {
     MatchStrictness.lenient => const Duration(milliseconds: 1600),
   };
 
+  /// Pre-seeds words already recited during voice search/follow-along so they
+  /// stay revealed and count toward the Tasmee session from the first word.
+  void seedRecitedSpan({
+    required (int, int, int) startCoord,
+    required (int, int, int) reachedCoord,
+  }) {
+    final startIdx = _wordIndexByCoord[startCoord];
+    final reachedIdx = _wordIndexByCoord[reachedCoord];
+    if (startIdx == null || reachedIdx == null || reachedIdx < startIdx) return;
+    engine.anchorCursorAt(startIdx);
+    engine.revealUpTo(reachedIdx);
+    if (mode == TasmeeMode.verseByVerse && engine.cursor < words.length) {
+      final verseId = words[engine.cursor].verseId;
+      final versePos = _verseOrder.indexOf(verseId);
+      if (versePos >= 0) _verseIndex = versePos;
+    }
+    _notify();
+  }
+
   void _cancelSuspectedTimers() {
     for (final t in _suspectedMistakeTimers.values) {
       t.cancel();

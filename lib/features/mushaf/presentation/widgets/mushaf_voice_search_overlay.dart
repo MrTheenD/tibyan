@@ -53,11 +53,12 @@ class MushafVoiceSearchOverlay extends ConsumerStatefulWidget {
   final Future<void> Function(
     VoiceAyahCandidate candidate, {
     required bool keepListening,
+    int? word,
   })
   onNavigateToAyah;
 
   /// Called continuously as the user keeps reciting in follow-along mode.
-  final void Function(VoiceAyahCandidate candidate) onFollowAyah;
+  final void Function(VoiceAyahCandidate candidate, {int? word}) onFollowAyah;
 
   /// Closes the overlay and stops audio capture.
   final VoidCallback onClose;
@@ -103,6 +104,7 @@ class _MushafVoiceSearchOverlayState
 
   List<VoiceAyahCandidate> _candidates = const [];
   VoiceAyahCandidate? _lockedAyah;
+  int? _lockedWord;
 
   @override
   void initState() {
@@ -300,9 +302,13 @@ class _MushafVoiceSearchOverlayState
       final next = matcher.candidateOf(event.word.surah, event.word.ayah);
       if (next != null &&
           (_lockedAyah?.surah != next.surah ||
-              _lockedAyah?.ayah != next.ayah)) {
-        setState(() => _lockedAyah = next);
-        widget.onFollowAyah(next);
+              _lockedAyah?.ayah != next.ayah ||
+              _lockedWord != event.word.word)) {
+        setState(() {
+          _lockedAyah = next;
+          _lockedWord = event.word.word;
+        });
+        widget.onFollowAyah(next, word: event.word.word);
       }
       return;
     }
@@ -330,7 +336,7 @@ class _MushafVoiceSearchOverlayState
       if (previewPrefix.isNotEmpty) _heardTranscript = previewPrefix;
     });
     if (hits.length == 1) {
-      unawaited(_selectCandidate(hits.single));
+      unawaited(_selectCandidate(hits.single, word: event.word.word));
       return;
     }
     _resetSilenceTimer();
@@ -353,9 +359,26 @@ class _MushafVoiceSearchOverlayState
         currentSurah: cur.surah,
         currentAyah: cur.ayah,
       );
-      if (next != null && (next.surah != cur.surah || next.ayah != cur.ayah)) {
-        setState(() => _lockedAyah = next);
-        widget.onFollowAyah(next);
+      final target = next ?? cur;
+      final spokenCount = text
+          .split(RegExp(r'\s+'))
+          .where((w) => w.isNotEmpty)
+          .length;
+      final ayahWordCount = target.ayahText
+          .split(' ')
+          .where((w) => w.isNotEmpty && w != '۞')
+          .length;
+      final wordIdx = ayahWordCount > 0 && spokenCount > 0
+          ? spokenCount.clamp(1, ayahWordCount)
+          : null;
+      if (target.surah != cur.surah ||
+          target.ayah != cur.ayah ||
+          (wordIdx != null && wordIdx != _lockedWord)) {
+        setState(() {
+          _lockedAyah = target;
+          _lockedWord = wordIdx;
+        });
+        widget.onFollowAyah(target, word: wordIdx);
       }
       return;
     }
@@ -402,11 +425,15 @@ class _MushafVoiceSearchOverlayState
     setState(() => _phase = _VoiceOverlayPhase.disambiguating);
   }
 
-  Future<void> _selectCandidate(VoiceAyahCandidate candidate) async {
+  Future<void> _selectCandidate(
+    VoiceAyahCandidate candidate, {
+    int? word,
+  }) async {
     _cancelTimers();
     unawaited(HapticFeedback.selectionClick());
     setState(() {
       _lockedAyah = candidate;
+      _lockedWord = word;
       _phase = _VoiceOverlayPhase.following;
     });
     try {
@@ -421,7 +448,7 @@ class _MushafVoiceSearchOverlayState
             matchedAyah: candidate.ayah,
           );
     } catch (_) {}
-    await widget.onNavigateToAyah(candidate, keepListening: true);
+    await widget.onNavigateToAyah(candidate, keepListening: true, word: word);
   }
 
   void _onError(Object e) {

@@ -278,6 +278,10 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   bool _voiceSearchOpen = false;
   bool _voiceSearchFollowing = false;
   int _voiceSearchGeneration = 0;
+  (int, int, int)? _voiceFollowWord;
+  (int, int, int)? _voiceSearchStartCoord;
+  (int, int, int)? _voiceSearchReachedCoord;
+  int? _voiceSearchStartPage;
 
   /// Active inline Tasmee session (mic when ayahs are hidden).
   TasmeeSessionController? _inlineTasmee;
@@ -810,6 +814,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       setState(() {
         _voiceSearchOpen = false;
         _voiceSearchFollowing = false;
+        _voiceFollowWord = null;
       });
     } else if (_inlineTasmee != null) {
       unawaited(_stopAndSaveInlineTasmee());
@@ -827,6 +832,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       setState(() {
         _voiceSearchOpen = false;
         _voiceSearchFollowing = false;
+        _voiceFollowWord = null;
       });
     }
   }
@@ -848,6 +854,10 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       _pickWord = false;
       _voiceSearchOpen = true;
       _voiceSearchFollowing = false;
+      _voiceFollowWord = null;
+      _voiceSearchStartCoord = null;
+      _voiceSearchReachedCoord = null;
+      _voiceSearchStartPage = null;
       _voiceSearchGeneration++;
     });
   }
@@ -863,8 +873,28 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       if (_mushafHidden && _voiceSearchOpen) {
         _voiceSearchOpen = false;
         _voiceSearchFollowing = false;
+        _voiceFollowWord = null;
       }
       _peekedWordCounts.clear();
+      if (_mushafHidden &&
+          _voiceSearchStartCoord != null &&
+          _voiceSearchReachedCoord != null) {
+        final start = _voiceSearchStartCoord!;
+        final reached = _voiceSearchReachedCoord!;
+        for (final v in _pageKeys(_page)) {
+          final afterStart =
+              v.surah > start.$1 || (v.surah == start.$1 && v.ayah >= start.$2);
+          final beforeReached =
+              v.surah < reached.$1 ||
+              (v.surah == reached.$1 && v.ayah <= reached.$2);
+          if (afterStart && beforeReached) {
+            _peekedWordCounts[v] =
+                (v.surah == reached.$1 && v.ayah == reached.$2)
+                ? reached.$3
+                : 999;
+          }
+        }
+      }
       _selA = _selB = null;
       _multi = false;
       _pickWord = false;
@@ -904,6 +934,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       setState(() {
         _voiceSearchOpen = false;
         _voiceSearchFollowing = false;
+        _voiceFollowWord = null;
       });
       await Future<void>.delayed(const Duration(milliseconds: 180));
       if (!mounted) {
@@ -913,8 +944,20 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     }
     try {
       final edition = ref.read(editionProvider);
-      final startPage = _page.clamp(1, lastMushafPage);
-      final endPage = math.min(startPage + 29, lastMushafPage);
+      final seedStart = _voiceSearchStartCoord;
+      final seedReached = _voiceSearchReachedCoord;
+      final seedPage = _voiceSearchStartPage;
+      final currentPage = _page.clamp(1, lastMushafPage);
+      final startPage =
+          (seedStart != null &&
+              seedReached != null &&
+              seedPage != null &&
+              seedPage >= 1 &&
+              seedPage <= currentPage &&
+              currentPage - seedPage <= 5)
+          ? seedPage
+          : currentPage;
+      final endPage = math.min(currentPage + 29, lastMushafPage);
       final words = await TasmeeWordsRepository(
         ref.read(contentDatabaseProvider),
       ).expectedWords(PageRange(startPage, endPage), edition: edition);
@@ -944,6 +987,12 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
         readTilawaState: () => ref.read(tilawaModelManagerProvider),
         dynamicStart: true,
       )..addListener(_onInlineTasmeeChanged);
+      if (seedStart != null && seedReached != null) {
+        session.seedRecitedSpan(
+          startCoord: seedStart,
+          reachedCoord: seedReached,
+        );
+      }
 
       setState(() {
         _selA = _selB = null;
@@ -955,7 +1004,10 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
         _inlineTasmeeWordsByPage = byPage;
         _inlineTasmeePeek = false;
         _inlineTasmeeSaving = false;
-        _inlineTasmeeLastAutoPage = startPage;
+        _inlineTasmeeLastAutoPage = currentPage;
+        _voiceSearchStartCoord = null;
+        _voiceSearchReachedCoord = null;
+        _voiceSearchStartPage = null;
       });
 
       await session.load();
@@ -1054,6 +1106,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   Future<void> _navigateToVoiceAyah(
     VoiceAyahCandidate candidate, {
     required bool keepListening,
+    int? word,
   }) async {
     final targetPage = candidate.page.clamp(
       1,
@@ -1065,6 +1118,13 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       _place.visiting = false;
       _glow = key;
       _voiceSearchFollowing = keepListening;
+      final reachedWord = word ?? 1;
+      _voiceFollowWord = keepListening && word != null
+          ? (key.surah, key.ayah, word)
+          : null;
+      _voiceSearchStartCoord ??= (key.surah, key.ayah, 1);
+      _voiceSearchReachedCoord = (key.surah, key.ayah, reachedWord);
+      _voiceSearchStartPage ??= targetPage;
       if (!keepListening) _voiceSearchOpen = false;
     });
     if (!_onScreen(targetPage)) {
@@ -1073,7 +1133,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     unawaited(_saveHere());
   }
 
-  void _followVoiceAyah(VoiceAyahCandidate candidate) {
+  void _followVoiceAyah(VoiceAyahCandidate candidate, {int? word}) {
     final targetPage = candidate.page.clamp(
       1,
       ref.read(editionProvider).pageCount,
@@ -1083,6 +1143,12 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     setState(() {
       _place.visiting = false;
       _glow = key;
+      _voiceFollowWord = word != null ? (key.surah, key.ayah, word) : null;
+      _voiceSearchStartCoord ??= (key.surah, key.ayah, 1);
+      _voiceSearchStartPage ??= targetPage;
+      if (word != null) {
+        _voiceSearchReachedCoord = (key.surah, key.ayah, word);
+      }
     });
     if (!_onScreen(targetPage)) {
       _jumpTo(targetPage);
@@ -2108,6 +2174,17 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
               peekedWordCounts: _peekedWordCounts,
             )
           : null;
+      final voiceFollowBoxes =
+          (_voiceFollowWord != null &&
+              _inlineTasmee == null &&
+              !reciting.active)
+          ? ref.watch(pageWordBoxesProvider(pg)).value
+          : null;
+      final voiceActiveWord = _voiceFollowWord == null
+          ? null
+          : voiceFollowBoxes?[_voiceFollowWord!]?.reduce(
+              (a, b) => a.expandToInclude(b),
+            );
       final interaction = PageInteraction(
         // The reader's selection, or else (set by [RecitedPage]) the verse
         // being recited.
@@ -2118,6 +2195,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
             : const {},
         marks: marks,
         glow: _glow,
+        activeWord: voiceActiveWord,
         selectionMark: _selA != null && !_multi && pg == _firstSelPage
             ? _selectionMark
             : null,
@@ -3300,6 +3378,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                         onClose: () => setState(() {
                           _voiceSearchOpen = false;
                           _voiceSearchFollowing = false;
+                          _voiceFollowWord = null;
                         }),
                       ),
                   ],
