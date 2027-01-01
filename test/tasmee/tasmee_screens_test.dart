@@ -575,6 +575,9 @@ void main() {
             tester,
             prefs: {...seen, 'settings.edition': edition.name},
             overrides: [
+              availableEditionsProvider.overrideWithValue(
+                MushafEdition.values.toSet(),
+              ),
               installedEditionsProvider.overrideWithValue(
                 MushafEdition.values.toSet(),
               ),
