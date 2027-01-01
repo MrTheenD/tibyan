@@ -105,6 +105,7 @@ class _MushafVoiceSearchOverlayState
   List<VoiceAyahCandidate> _candidates = const [];
   VoiceAyahCandidate? _lockedAyah;
   int? _lockedWord;
+  bool _selecting = false;
 
   @override
   void initState() {
@@ -429,13 +430,23 @@ class _MushafVoiceSearchOverlayState
     VoiceAyahCandidate candidate, {
     int? word,
   }) async {
+    if (_selecting) return;
+    _selecting = true;
     _cancelTimers();
     unawaited(HapticFeedback.selectionClick());
-    setState(() {
-      _lockedAyah = candidate;
-      _lockedWord = word;
-      _phase = _VoiceOverlayPhase.following;
-    });
+    if (mounted) {
+      setState(() {
+        _lockedAyah = candidate;
+        _lockedWord = word;
+        _phase = _VoiceOverlayPhase.following;
+      });
+    }
+    try {
+      await _capture.stop();
+    } catch (_) {}
+    try {
+      await _stopEngines();
+    } catch (_) {}
     try {
       await ref
           .read(tilawaAnalyticsRepositoryProvider)
@@ -448,7 +459,8 @@ class _MushafVoiceSearchOverlayState
             matchedAyah: candidate.ayah,
           );
     } catch (_) {}
-    await widget.onNavigateToAyah(candidate, keepListening: true, word: word);
+    if (!mounted) return;
+    await widget.onNavigateToAyah(candidate, keepListening: false, word: word);
   }
 
   void _onError(Object e) {

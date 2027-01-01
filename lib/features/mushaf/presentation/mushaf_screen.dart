@@ -926,7 +926,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     });
   }
 
-  Future<void> _startInlineTasmee() async {
+  Future<void> _startInlineTasmee({int? overridePage}) async {
     if (_inlineTasmee != null || _startingInlineTasmee) return;
     _startingInlineTasmee = true;
     _setChrome(false);
@@ -947,7 +947,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
       final seedStart = _voiceSearchStartCoord;
       final seedReached = _voiceSearchReachedCoord;
       final seedPage = _voiceSearchStartPage;
-      final currentPage = _page.clamp(1, lastMushafPage);
+      final currentPage = (overridePage ?? _page).clamp(1, lastMushafPage);
       final startPage =
           (seedStart != null &&
               seedReached != null &&
@@ -996,6 +996,8 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
 
       setState(() {
         _selA = _selB = null;
+        _glow = null;
+        _voiceFollowWord = null;
         _multi = false;
         _pickWord = false;
         _mushafHidden = true;
@@ -1114,23 +1116,22 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     );
     final key = editionKeyOf(_riwaya, candidate.surah, candidate.ayah);
     if (!mounted) return;
+    final reachedWord = word ?? 1;
     setState(() {
       _place.visiting = false;
-      _glow = key;
-      _voiceSearchFollowing = keepListening;
-      final reachedWord = word ?? 1;
-      _voiceFollowWord = keepListening && word != null
-          ? (key.surah, key.ayah, word)
-          : null;
-      _voiceSearchStartCoord ??= (key.surah, key.ayah, 1);
+      _glow = null;
+      _voiceSearchOpen = false;
+      _voiceSearchFollowing = false;
+      _voiceFollowWord = null;
+      _voiceSearchStartCoord = (key.surah, key.ayah, 1);
       _voiceSearchReachedCoord = (key.surah, key.ayah, reachedWord);
-      _voiceSearchStartPage ??= targetPage;
-      if (!keepListening) _voiceSearchOpen = false;
+      _voiceSearchStartPage = targetPage;
     });
     if (!_onScreen(targetPage)) {
-      unawaited(_fadeJumpTo(targetPage));
+      _jumpTo(targetPage);
     }
     unawaited(_saveHere());
+    unawaited(_startInlineTasmee(overridePage: targetPage));
   }
 
   void _followVoiceAyah(VoiceAyahCandidate candidate, {int? word}) {
