@@ -21,12 +21,7 @@ import '../../data/mushaf_repository.dart';
 import '../../mushaf_providers.dart';
 import 'illuminated_frame.dart' show NumberFormatter;
 
-enum _VoiceOverlayPhase {
-  initializing,
-  listening,
-  disambiguating,
-  following,
-}
+enum _VoiceOverlayPhase { initializing, listening, disambiguating, following }
 
 /// Overlay on the Mushaf screen for live voice ayah search and follow-along.
 ///
@@ -57,7 +52,8 @@ class MushafVoiceSearchOverlay extends ConsumerStatefulWidget {
   final Future<void> Function(
     VoiceAyahCandidate candidate, {
     required bool keepListening,
-  }) onNavigateToAyah;
+  })
+  onNavigateToAyah;
 
   /// Called continuously as the user keeps reciting in follow-along mode.
   final void Function(VoiceAyahCandidate candidate) onFollowAyah;
@@ -239,7 +235,8 @@ class _MushafVoiceSearchOverlayState
       final prev = _bands.value;
       final smoothed = List<double>.generate(
         levels.length,
-        (i) => i < prev.length ? (prev[i] * 0.45 + levels[i] * 0.55) : levels[i],
+        (i) =>
+            i < prev.length ? (prev[i] * 0.45 + levels[i] * 0.55) : levels[i],
         growable: false,
       );
       _bands.value = smoothed;
@@ -341,8 +338,7 @@ class _MushafVoiceSearchOverlayState
         currentSurah: cur.surah,
         currentAyah: cur.ayah,
       );
-      if (next != null &&
-          (next.surah != cur.surah || next.ayah != cur.ayah)) {
+      if (next != null && (next.surah != cur.surah || next.ayah != cur.ayah)) {
         setState(() => _lockedAyah = next);
         widget.onFollowAyah(next);
       }
@@ -545,7 +541,11 @@ class _MushafVoiceSearchOverlayState
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     tooltip: isAr ? 'بحث جديد' : 'Search again',
-                    icon: Icon(Icons.mic_none_rounded, size: 18, color: t.muted),
+                    icon: Icon(
+                      Icons.mic_none_rounded,
+                      size: 18,
+                      color: t.muted,
+                    ),
                     onPressed: _restartSearch,
                   ),
                   IconButton(
@@ -820,7 +820,8 @@ class _MushafVoiceSearchOverlayState
                                       candidate: c,
                                       lang: lang,
                                       digits: digits,
-                                      onTap: () => unawaited(_selectCandidate(c)),
+                                      onTap: () =>
+                                          unawaited(_selectCandidate(c)),
                                     );
                                   },
                                 ),
@@ -998,7 +999,8 @@ class _SoundwavePainter extends CustomPainter {
 
     for (var i = 0; i < barCount; i++) {
       // Mirror spectrum around the center for a balanced symmetric waveform.
-      final normPos = ((i / (barCount - 1)) - 0.5).abs() * 2.0; // 0 center, 1 edge
+      final normPos =
+          ((i / (barCount - 1)) - 0.5).abs() * 2.0; // 0 center, 1 edge
       final envelope = 1.0 - 0.45 * normPos;
       final srcIdx = levels.isEmpty
           ? 0

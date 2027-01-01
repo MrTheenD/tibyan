@@ -680,7 +680,6 @@ class _AutoScrollBar extends StatelessWidget {
   }
 }
 
-
 /// Compact Unpeek / Peek toggle pill positioned above the Mushaf page.
 class _MushafPeekButton extends StatelessWidget {
   const _MushafPeekButton({required this.hidden, required this.onTap});

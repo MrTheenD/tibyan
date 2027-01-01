@@ -833,7 +833,10 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
     VoiceAyahCandidate candidate, {
     required bool keepListening,
   }) async {
-    final targetPage = candidate.page.clamp(1, ref.read(editionProvider).pageCount);
+    final targetPage = candidate.page.clamp(
+      1,
+      ref.read(editionProvider).pageCount,
+    );
     final key = editionKeyOf(_riwaya, candidate.surah, candidate.ayah);
     if (!mounted) return;
     setState(() {
@@ -847,7 +850,10 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   }
 
   void _followVoiceAyah(VoiceAyahCandidate candidate) {
-    final targetPage = candidate.page.clamp(1, ref.read(editionProvider).pageCount);
+    final targetPage = candidate.page.clamp(
+      1,
+      ref.read(editionProvider).pageCount,
+    );
     final key = editionKeyOf(_riwaya, candidate.surah, candidate.ayah);
     if (!mounted) return;
     setState(() {
@@ -2038,7 +2044,9 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
             : memo != null
             ? (point, verse) => _memoTap(pg, point, verse)
             : null,
-        coveredWords: _peekAll ? const {} : memo?.hiddenOn(memoBoxes) ?? const {},
+        coveredWords: _peekAll
+            ? const {}
+            : memo?.hiddenOn(memoBoxes) ?? const {},
         cueWords: memo?.cuesOn(memoBoxes) ?? const {},
         hiddenPlace: _recite
             ? ref.watch(memorizePrefsProvider.select((p) => p.reciteLines))
@@ -2953,8 +2961,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
                         onTogglePeek: _togglePeek,
                         onNavigateToAyah: _navigateToVoiceAyah,
                         onFollowAyah: _followVoiceAyah,
-                        onClose: () =>
-                            setState(() => _voiceSearchOpen = false),
+                        onClose: () => setState(() => _voiceSearchOpen = false),
                       ),
                   ],
                 ),

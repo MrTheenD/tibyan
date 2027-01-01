@@ -94,7 +94,8 @@ class VoiceAyahMatcher {
     final list = <VoiceAyahEntry>[];
     for (final r in rows) {
       final s = surahMap[r.surah];
-      final cleanSearch = r.searchBasmalaPrefix > 0 &&
+      final cleanSearch =
+          r.searchBasmalaPrefix > 0 &&
               r.searchBasmalaPrefix < r.textSearch.length
           ? r.textSearch.substring(r.searchBasmalaPrefix)
           : r.textSearch;
@@ -135,7 +136,10 @@ class VoiceAyahMatcher {
   /// When Tier 1 produces matches, only Tier 1 matches are returned so that
   /// ayahs sharing the same opening 2–3 words are presented cleanly without
   /// noisy partial matches from unrelated ayahs.
-  List<VoiceAyahCandidate> matchTranscript(String transcript, {int limit = 30}) {
+  List<VoiceAyahCandidate> matchTranscript(
+    String transcript, {
+    int limit = 30,
+  }) {
     final folded = normalize(transcript);
     if (folded.isEmpty) return const [];
     final qWords = folded
@@ -274,9 +278,7 @@ class VoiceAyahMatcher {
 
     // Look at the tail 2–6 words of the transcript so ongoing recitation
     // matches the newest ayah the user has moved into.
-    final tail = qWords.length > 6
-        ? qWords.sublist(qWords.length - 6)
-        : qWords;
+    final tail = qWords.length > 6 ? qWords.sublist(qWords.length - 6) : qWords;
 
     VoiceAyahCandidate? best;
     final endIdx = math.min(entries.length - 1, startIdx + windowAyahs);
@@ -287,12 +289,19 @@ class VoiceAyahMatcher {
 
       final p = _prefixMatchScore(tail, words);
       final s = p ?? _contiguousMatchScore(tail, words);
-      final f = s ?? (tail.length >= 2 ? _orderedFuzzyScore(tail, words) : null);
+      final f =
+          s ?? (tail.length >= 2 ? _orderedFuzzyScore(tail, words) : null);
       if (f == null) continue;
 
       // Slight bonus for advancing forward vs staying stuck, but keep high
       // accuracy dominant.
-      final total = (p != null ? 100.0 : s != null ? 60.0 : 30.0) + f;
+      final total =
+          (p != null
+              ? 100.0
+              : s != null
+              ? 60.0
+              : 30.0) +
+          f;
       if (best == null || total > best.score) {
         best = entry.toCandidate(total);
       }
