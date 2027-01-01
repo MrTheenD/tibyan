@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/net/server.dart';
 import '../presentation/credits_registry.dart';
 
 /// The credits API, edited from the admin panel on altibyan.app.
@@ -15,7 +16,7 @@ const creditsApiUrl = 'https://altibyan.app/api/credits';
 
 /// The static mirror: the fallback for the file, and the base of relative
 /// logo paths (our own servers; never a third-party host).
-const creditsBaseUrl = 'https://tibyan.ahmedhelal.dev/mirror/credits/v1/';
+const creditsBaseUrl = '$serverBase/mirror/credits/v1/';
 
 /// Updates the credit lines from [creditsApiUrl] (or, failing that, the
 /// mirror at [creditsBaseUrl]) without a release: at
@@ -35,6 +36,7 @@ class CreditsService {
        _now = now ?? DateTime.now;
 
   final http.Client _client;
+  late final _mirror = FallbackClient(_client, timeout ~/ 2);
   final Future<Directory> Function() _supportDir;
   final DateTime Function() _now;
   final Duration timeout;
@@ -96,11 +98,16 @@ class CreditsService {
     }
   }
 
+  /// A mirror file from the first of our hosts that has it; the API's own
+  /// addresses as they are.
+  Future<http.Response> _get(Uri url) =>
+      isMirrorUrl(url) ? _mirror.get(mirrorName(url)) : _client.get(url);
+
   /// One source's file, parsed and not older than the bundled one; null on
   /// any failure, so the caller can try the next source.
   Future<(String, CreditsFile)?> _fetch(String url) async {
     try {
-      final response = await _client.get(Uri.parse(url)).timeout(timeout);
+      final response = await _get(Uri.parse(url)).timeout(timeout);
       if (response.statusCode != 200) return null;
       final text = utf8.decode(response.bodyBytes);
       final file = CreditsFile.parse(text);
@@ -135,7 +142,7 @@ class CreditsService {
       final dir = await _dir();
       final file = File('${dir.path}/$cachePath');
       if (file.existsSync() && file.lengthSync() > 0) return file;
-      final response = await _client.get(url).timeout(timeout);
+      final response = await _get(url).timeout(timeout);
       final bytes = response.bodyBytes;
       if (response.statusCode != 200 ||
           bytes.isEmpty ||

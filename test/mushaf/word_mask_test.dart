@@ -12,15 +12,15 @@ import 'package:tibyan/features/mushaf/presentation/widgets/page_interaction.dar
 
 import '../tasmee/tasmee_test_env.dart';
 
-/// Memorization masks land on their words at any page size: the letters
-/// under a mask are gone, the word beside it keeps its ink.
+/// Memorization mode hides exactly its words at any page size: the letters
+/// of a hidden word are gone, the word beside it keeps its ink.
 void main() {
   late TasmeeTestData data;
   setUpAll(() => data = TasmeeTestData.open());
   tearDownAll(() => data.close());
 
   for (final size in const [Size(400, 700), Size(820, 1180)]) {
-    testWidgets('masks cover exactly their words at $size', (tester) async {
+    testWidgets('exactly the hidden words go at $size', (tester) async {
       final container = await tasmeeContainer(tester, data);
       final boxes = (await tester.runAsync(
         () => container.read(pageWordBoxesProvider(3).future),
@@ -38,28 +38,37 @@ void main() {
       await tester.pumpWidget(
         tasmeeApp(
           container,
-          MushafPage(
-            page: 3,
-            interaction: PageInteraction(
-              selection: const {},
-              marks: const {},
-              onTap: () {},
-              onVerseLongPress: (_) {},
-              onMarkerTap: (_) {},
-              onHandleDrag: (_, _) {},
-              wordMasks: memo.masksOn({(2, 6, 1): shown, (2, 6, 2): hidden}),
-              wordOverlay: (canvas, toScreen) {
-                for (final r in [...hidden, ...shown]) {
-                  screen[r] = toScreen(r);
-                }
-              },
+          ColoredBox(
+            color: Colors.white,
+            child: MushafPage(
+              page: 3,
+              interaction: PageInteraction(
+                selection: const {},
+                marks: const {},
+                onTap: () {},
+                onVerseLongPress: (_) {},
+                onMarkerTap: (_) {},
+                onHandleDrag: (_, _) {},
+                coveredWords: memo.hiddenOn({
+                  (2, 6, 1): shown,
+                  (2, 6, 2): hidden,
+                }),
+                wordOverlay: (canvas, toScreen) {
+                  for (final r in [...hidden, ...shown]) {
+                    screen[r] = toScreen(r);
+                  }
+                },
+              ),
             ),
           ),
           theme: tasmeeTheme(container, mode: ThemeModeId.light),
           boundary: boundary,
         ),
       );
-      await settle(tester);
+      // Until the page is drawn: a slow machine needs longer.
+      for (var i = 0; i < 20 && screen.isEmpty; i++) {
+        await settle(tester);
+      }
       final object =
           boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final bytes = (await tester.runAsync(() async {
@@ -70,7 +79,7 @@ void main() {
       }))!;
       int inkIn(Rect r) => _ink(bytes, w, h, r.deflate(1));
       expect(inkIn(screen[shown.first]!), greaterThan(20), reason: 'shown');
-      expect(inkIn(screen[hidden.first]!), 0, reason: 'covered');
+      expect(inkIn(screen[hidden.first]!), 0, reason: 'hidden');
     });
   }
 }

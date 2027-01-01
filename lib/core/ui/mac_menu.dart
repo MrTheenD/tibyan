@@ -6,9 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:window_manager/window_manager.dart';
 
 import '../../features/assistant/assistant_screen.dart' show assistantLocation;
 import '../../features/audio/recitation.dart';
+import '../../features/mushaf/presentation/widgets/page_zoom.dart';
 import '../../l10n/app_localizations.dart';
 import 'responsive.dart';
 
@@ -189,11 +191,43 @@ class _MacMenuState extends ConsumerState<MacMenu> {
       ),
       PlatformMenu(
         label: l.menuView,
-        menus: [?system(PlatformProvidedMenuItemType.toggleFullScreen)],
+        menus: [
+          PlatformMenuItemGroup(
+            members: [
+              item(
+                l.mapZoomIn,
+                () => MushafPageZoom.send(PageZoomCommand.zoomIn),
+                const CharacterActivator('+', meta: true),
+              ),
+              item(
+                l.mapZoomOut,
+                () => MushafPageZoom.send(PageZoomCommand.zoomOut),
+                const SingleActivator(LogicalKeyboardKey.minus, meta: true),
+              ),
+              item(
+                l.mushafResetZoom,
+                () => MushafPageZoom.send(PageZoomCommand.reset),
+                const SingleActivator(LogicalKeyboardKey.digit0, meta: true),
+              ),
+            ],
+          ),
+          ?system(PlatformProvidedMenuItemType.toggleFullScreen),
+        ],
       ),
       PlatformMenu(
         label: l.menuWindow,
         menus: [
+          // As the window's red button: what closing does is the reader's
+          // choice (desktop_background.dart).
+          PlatformMenuItemGroup(
+            members: [
+              item(
+                l.menuCloseWindow,
+                () => windowManager.close(),
+                const SingleActivator(LogicalKeyboardKey.keyW, meta: true),
+              ),
+            ],
+          ),
           PlatformMenuItemGroup(
             members: [
               for (final t in [

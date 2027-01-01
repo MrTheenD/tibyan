@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/home/whats_new_seen.dart';
 import '../db/user_database.dart';
 import '../sync/outbox_writer.dart';
 
@@ -43,7 +44,7 @@ class Backup {
   /// `khatma.wirdBannerDismissed` (one day's banner). The fasil, the
   /// bookmarks and the rest of the reader's record are in the database.
   static const preferenceKeys = {
-    'app.whatsNewSeen',
+    whatsNewSeenKey,
     'habits.streakNotes',
     'search.mode',
     'tasmee.autoUpdateModel',
@@ -86,6 +87,7 @@ class Backup {
     'qada_count',
     'suggestion_state',
     'feature_usage',
+    'download_item',
   ];
 
   /// The backup as JSON text.
@@ -175,6 +177,12 @@ class Backup {
     for (final MapEntry(:key, :value) in saved.entries) {
       if (key is! String || !carries(key)) continue;
       final ok = switch (value) {
+        // Never back to an older mark: seen notes would open again.
+        String v when key == whatsNewSeenKey => await restoreWhatsNewSeen(
+          prefs,
+          v,
+        ),
+        _ when key == whatsNewSeenKey => false,
         bool v => await prefs.setBool(key, v),
         int v => await prefs.setInt(key, v),
         double v => await prefs.setDouble(key, v),
@@ -319,6 +327,15 @@ class Backup {
         if (v['feature'] is! String) return null;
         return _Where('feature = ?', [
           Variable.withString(v['feature']! as String),
+        ]);
+      // «التحميلات»: one row an item a device.
+      case 'download_item':
+        if (v['kind'] is! String || v['item_id'] is! String) return null;
+        final device = v['device'];
+        return _Where('kind = ? AND item_id = ? AND device = ?', [
+          Variable.withString(v['kind']! as String),
+          Variable.withString(v['item_id']! as String),
+          Variable.withString(device is String ? device : ''),
         ]);
       default:
         final uuid = v['uuid'];

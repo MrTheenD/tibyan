@@ -1,5 +1,5 @@
 {% extends "_site_page.html" %}
-{% block title %}{{ 'مزايا تبيان' if ar else 'Tibyan features' }}{% endblock %}
+{% block title %}{{ 'مزايا تطبيق القرآن الكريم: المصحف والتلاوة والتفسير' if ar else 'Quran App Features: Mushaf, Recitation and Tafsir' }}{% endblock %}
 {% block desc %}{{ 'مزايا تطبيق تبيان: مصاحف متعددة، وتلاوة متزامنة، وتفاسير بجوار الآية، وتسميع على جهازك، ومواقيت الصلاة والأذان والقبلة، بلا إعلانات.' if ar else 'What Tibyan does: several mushaf editions, synced recitation, tafsir beside the verse, on-device tasmee, prayer times, adhan and qibla, with no ads.' }}{% endblock %}
 {% block content %}
 {% set editions = [
@@ -9,10 +9,11 @@
   ('مصحف المدينة برواية ورش عن نافع', 'Madina Mushaf: Warsh from Nafi', 'صفحات مصحف المدينة لهذه الرواية من مجمع الملك فهد، بعدّ آياتها وترقيمها.', 'The King Fahd Complex’s Madina pages for this riwaya, with its own verse count and numbering.'),
   ('مصحف المدينة برواية قالون عن نافع', 'Madina Mushaf: Qalun from Nafi', 'صفحات مصحف المدينة لهذه الرواية من مجمع الملك فهد، بعدّ آياتها وترقيمها.', 'The King Fahd Complex’s Madina pages for this riwaya, with its own verse count and numbering.'),
   ('مصحف المدينة برواية الدوري عن أبي عمرو', 'Madina Mushaf: al-Duri from Abu Amr', 'صفحات مصحف المدينة لهذه الرواية من مجمع الملك فهد، بعدّ آياتها وترقيمها.', 'The King Fahd Complex’s Madina pages for this riwaya, with its own verse count and numbering.'),
+  ('مصحف المدينة برواية السوسي عن أبي عمرو', 'Madina Mushaf: al-Susi from Abu Amr', 'صفحات مصحف المدينة لهذه الرواية من مجمع الملك فهد، بعدّ آياتها وترقيمها.', 'The King Fahd Complex’s Madina pages for this riwaya, with its own verse count and numbering.'),
 ] %}
     <section class="feature-intro" aria-labelledby="features-title">
       <div class="feature-intro-copy">
-        <h1 id="features-title" class="install-title">{{ 'مزايا تبيان' if ar else 'Explore Tibyan' }}</h1>
+        <h1 id="features-title" class="install-title">{{ 'مزايا تطبيق تبيان للقرآن الكريم' if ar else 'Tibyan Quran app features' }}</h1>
         <p class="install-lead">{{ 'اقرأ من طبعتك المفضلة، وتابع التلاوة كلمةً بكلمة، وراجع حفظك على جهازك.' if ar else 'Read your preferred mushaf edition, follow the recitation word by word, and review your memorization on your device.' }}</p>
       </div>
       <img class="feature-intro-image" src="/static/screens/desktop-spread.webp?v={{ asset_v }}" width="1400" height="875" alt="{{ 'صفحتان من المصحف في تبيان على الحاسوب' if ar else 'Two facing mushaf pages in Tibyan on desktop' }}" decoding="async">
@@ -25,6 +26,7 @@
       <a href="#feature-group-3">{{ 'الواجهة والأدوات' if ar else 'Interface and tools' }}</a>
       <a href="#editions">{{ 'طبعات المصحف' if ar else 'Mushaf editions' }}</a>
     </nav>
+    <p><a href="{{ prefix }}/memorization">{{ 'دليل حفظ القرآن والتسميع في تبيان' if ar else 'Guide to Quran memorization and tasmee in Tibyan' }}</a></p>
 
 {% include "_feature_details.html" %}
 {% include "_feature_screenshot_viewer.html" %}

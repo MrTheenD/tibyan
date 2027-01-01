@@ -70,7 +70,7 @@ IconData soundIcon(AlertSound s) => switch (s) {
 };
 
 /// A prayer row's summary: «حسب العام», or its own setup
-/// («المنشاوي · حتى «حي على الصلاة»», «النغمة الهادئة»).
+/// (for example, a muezzin and the adhan length, or the quiet tone).
 String prayerAdhanSummary(AppLocalizations l, PrayerAdhan? c) {
   if (c == null) return l.prayerGeneralShort;
   if (c.sound != AlertSound.adhan) return soundName(l, c.sound);

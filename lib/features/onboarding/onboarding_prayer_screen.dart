@@ -10,6 +10,7 @@ import '../prayer/prayer_providers.dart';
 import '../prayer/services/prayer_alarms.dart'
     show dayPrayerName, formatPrayerTime;
 import 'onboarding_frame.dart';
+import '../../core/ui/meta_separator.dart';
 
 /// First launch, the step before the recitation model: prayer times. The
 /// city first («اختر المدينة», whose list has «حدّد موقعي»), then the next
@@ -98,7 +99,7 @@ class OnboardingPrayerScreen extends ConsumerWidget {
                     ),
                     subtitle: upcoming == null
                         ? null
-                        : Text(
+                        : MetaText(
                             '${l.nextPrayerLabel}: '
                             '${dayPrayerName(l, upcoming.prayer, upcoming.at, place)} · '
                             // The time and its «ص/م» stay together.

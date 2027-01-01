@@ -53,7 +53,7 @@ def _view_box(svg):
     return [float(v) for v in vb]
 
 
-def _lines_of(svg, grid, old):
+def _lines_of(svg, grid, old, fixes=None):
     """(outline, line) of every contour, as the pack gives them a line."""
     items, _ = B.read_page(svg)
     items = items + L.marker_items(svg)
@@ -71,7 +71,7 @@ def _lines_of(svg, grid, old):
             else:
                 lines.append(sum(1 for c in cuts if b[1] >= c))
     else:
-        lines = L._item_lines(items, *grid)
+        lines = L._item_lines(items, *grid, fixes)
     return list(zip(outlines, lines))
 
 
@@ -90,7 +90,8 @@ def prepare(riwaya, pages, out, old=False, pack=None):
             cuts = packed['cuts'][str(page)]
             overflow = packed['overflow'].get(str(page), [])
         else:
-            cuts, overflow = (L.svg_page_cuts if old else L.svg_page_cuts_by_line)(svg, *grid)
+            cuts, overflow = L.svg_page_cuts(svg, *grid) if old else L.svg_page_cuts_by_line(
+                svg, *grid, fixes=L.line_fixes(riwaya, page))
         (out / f'{page:03d}.svg').write_text(svg)
         geometry[f'{page:03d}'] = dict(viewBox=_view_box(svg), grid=list(grid),
                                        cuts=list(cuts), overflow=[list(o) for o in overflow])
@@ -104,7 +105,7 @@ def _rsvg(svg):
     return Image.open(io.BytesIO(png)).convert('L')
 
 
-def _reference(svg, grid, spread, old):
+def _reference(svg, grid, spread, old, fixes=None):
     vb = _view_box(svg)
     if spread == 0:
         # rsvg's own drawing, all ink black (the app draws it black too).
@@ -113,7 +114,7 @@ def _reference(svg, grid, spread, old):
         black = re.sub(r'<path class="ayahPolygon"[^>]*/>', '', black)
         return _rsvg(black)
     by_line = {}
-    for d, line in _lines_of(svg, grid, False):
+    for d, line in _lines_of(svg, grid, False, fixes):
         by_line.setdefault(line, []).append(d)
     h = vb[3] + 14 * spread
     body = ''.join(f'<path transform="translate(0 {j * spread})" d="{" ".join(ds)}"/>'
@@ -144,7 +145,7 @@ def compare(riwaya, out, old=False):
     for png in sorted((out / 'app').glob('*_s*.png')):
         page, spread = re.match(r'(\d+)_s(\d+)', png.stem).groups()
         svg = (out / f'{page}.svg').read_text()
-        ref = _reference(svg, grid, int(spread), old)
+        ref = _reference(svg, grid, int(spread), old, L.line_fixes(riwaya, int(page)))
         d, app, ref = _diff(Image.open(png).convert('L'), ref)
         bad = sum(1 for v in d.get_flattened_data() if v)
         report.append((int(page), int(spread), bad))

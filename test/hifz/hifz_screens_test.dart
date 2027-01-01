@@ -80,7 +80,27 @@ void main() {
   testWidgets('nothing due: the screen says so and offers a test', (
     tester,
   ) async {
-    await tester.pumpWidget(app(const HifzScreen()));
+    await tester.runAsync(
+      () => user.savePosition(
+        edition: 'madina1441',
+        view: 'mushaf',
+        surah: 2,
+        ayah: 20,
+        page: 4,
+      ),
+    );
+    await tester.pumpWidget(
+      app(
+        // As the mushaf under it does.
+        Consumer(
+          builder: (_, ref, child) {
+            ref.watch(readingPositionProvider);
+            return child!;
+          },
+          child: const HifzScreen(),
+        ),
+      ),
+    );
     await settle(tester);
     expect(find.text('مراجعة اليوم'), findsOneWidget);
     expect(find.text('لا مراجعة مستحقة اليوم.'), findsOneWidget);
@@ -91,6 +111,15 @@ void main() {
     await settle(tester);
     expect(find.text('ماذا تسمّع؟'), findsOneWidget);
     expect(find.text('ربع'), findsOneWidget);
+    // The page being read is filled in, and «ابدأ» is ready for it.
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, '٤');
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'ابدأ'))
+          .onPressed,
+      isNotNull,
+    );
     await finish(tester);
   });
 

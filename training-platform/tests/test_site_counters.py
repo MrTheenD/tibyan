@@ -125,7 +125,7 @@ class VisitCounterTest(CountersBase):
         self.assertEqual(self.rows(DailyVisitor), [])
 
     def test_salt_rotates_and_old_salt_dropped(self):
-        old = date.today() - timedelta(days=1)
+        old = analytics.today() - timedelta(days=1)
         with patch.object(analytics, "today", return_value=old):
             self.get("/", ip="203.0.113.5")
         self.get("/", ip="203.0.113.5")

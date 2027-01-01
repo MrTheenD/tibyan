@@ -6,8 +6,9 @@ import '../domain/prayer_settings.dart';
 import 'prayer_alarms.dart' show dayPrayerName, formatPrayerTime;
 
 /// How many days of prayer times the widget is given: it picks the next
-/// prayer by the clock, so it keeps going while the app stays closed.
-const prayerWidgetDays = 4;
+/// prayer by the clock, so it keeps going while the app stays closed. Two
+/// weeks cover a reader who does not open the app for a while.
+const prayerWidgetDays = 14;
 
 /// «الصلاة القادمة»'s entries for the home screen widget:
 /// - `pt_<yyyy-MM-dd>`: the five prayers of that day (at the place) as
@@ -35,7 +36,7 @@ Map<String, String> prayerWidgetEntries(
   final today = placeToday(place, now);
   final days = <String>[];
   for (var i = 0; i < prayerWidgetDays; i++) {
-    final date = today.add(Duration(days: i));
+    final date = addDays(today, i);
     final day = computeDay(place, date, s);
     final key =
         '${date.year.toString().padLeft(4, '0')}-'

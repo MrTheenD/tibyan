@@ -18,8 +18,8 @@ goalReminderPortions(
   int days,
   HifzGoal Function(HifzGoalRow row) goalOf,
 ) async {
-  final rows = await db.watchHifzGoals().first;
-  final mastered = await db.watchMasteredEvents().first;
+  final rows = await db.hifzGoalRows();
+  final mastered = await db.masteredEvents();
   final planner = Planner(index);
   final snap = Snapper(index, index.madina1441, quarters: true);
   final out = <({HifzGoal goal, Map<Day, PageRange> portions, int minutes})>[];

@@ -26,7 +26,8 @@ API = 'https://www.mp3quran.net/api/v3/ayat_timing?surah={surah}&read={read}'
 # 2026-10-01; reads 31 (al-Shuraim) and 74 (al-Hudhaify) were left out: a
 # duplicated verse and a gap in nearly every surah make them unusable.
 # Read 1 (Ibrahim al-Akhdar) was added 2026-10-14, checked the same way.
-READS = [112, 118, 53, 54, 106, 123, 30, 1]
+# Reads 9 (Ahmad Naina) and 277 (Mahmoud Abdulhakam) 2026-12-24, likewise.
+READS = [112, 118, 53, 54, 106, 123, 30, 1, 9, 277]
 
 
 def fetch(url):

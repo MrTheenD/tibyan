@@ -85,8 +85,9 @@ class _TasbihScreenState extends ConsumerState<TasbihScreen>
   }
 
   Future<void> _absorb() async {
-    await ref.read(tasbihCounterProvider.notifier).absorbPending();
-    await ref.read(tasbihCounterProvider.notifier).syncWidget();
+    final counter = ref.read(tasbihCounterProvider.notifier);
+    await counter.absorbPending();
+    await counter.syncWidget();
   }
 
   void _applyPlatform(TasbihSettings s) {

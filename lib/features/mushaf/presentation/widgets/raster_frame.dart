@@ -35,7 +35,15 @@ class _RasterFrameState extends State<RasterFrame> {
             '${widget.cache}|${size.width.round()}x${size.height.round()}'
             '|${MediaQuery.devicePixelRatioOf(context)}';
         final image = _drawn[key];
-        if (image != null) return CustomPaint(painter: _Blit(image));
+        // RawImage keeps its own handle on the image: another frame may push
+        // this one out of [_drawn] while it is still on screen.
+        if (image != null) {
+          return RawImage(
+            image: image,
+            fit: BoxFit.fill,
+            filterQuality: FilterQuality.none,
+          );
+        }
         _draw(key, size, MediaQuery.devicePixelRatioOf(context));
         // Drawn the slow way until the image is ready.
         return CustomPaint(painter: widget.painter);
@@ -58,8 +66,8 @@ class _RasterFrameState extends State<RasterFrame> {
         );
       } finally {
         picture.dispose();
+        _pending.remove(key);
       }
-      _pending.remove(key);
       if (!mounted) {
         image.dispose();
         return;
@@ -80,25 +88,6 @@ class _RasterFrameState extends State<RasterFrame> {
   static final _drawn = <String, ui.Image>{};
   static final _order = <String>[];
   static final _pending = <String>{};
-}
-
-class _Blit extends CustomPainter {
-  _Blit(this.image);
-
-  final ui.Image image;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawImageRect(
-      image,
-      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      Offset.zero & size,
-      Paint(),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_Blit old) => old.image != image;
 }
 
 /// Draws a widget once into an image, then blits it.

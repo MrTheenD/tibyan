@@ -2,8 +2,8 @@
 <html lang="{{ lang }}" dir="{{ dir }}">
 <head>
   {% set ar = lang == 'ar' %}
-  {% set title = 'تبيان | القرآن، أقرب إلى يومك' if ar else 'Tibyan | The Quran, closer to your day' %}
-  {% set desc = 'تبيان تطبيق قرآن غير ربحي بلا إعلانات: يعمل دون إنترنت، مع التفسير والتسميع من الحفظ على جهازك. جرّب القارئ هنا، ثم نزّل التطبيق.' if ar else 'Tibyan is a non-profit, ad-free Quran app: works offline, with tafsir and on-device recitation from memory. Try the reader here, then get the app.' %}
+  {% set title = 'تبيان – تطبيق القرآن الكريم للقراءة والحفظ' if ar else 'Tibyan – Quran App for Reading and Memorization' %}
+  {% set desc = 'تطبيق للقرآن الكريم بلا إعلانات. اقرأ المصحف دون إنترنت، وتابع التلاوة والتفسير، وراجع حفظك بالتسميع على جهازك. جرّب القارئ أو نزّل تبيان.' if ar else 'Read the Quran offline, follow recitations and tafsir, and practise memorization with on-device tasmee. Try the web reader or download Tibyan.' %}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ title }}</title>
@@ -22,14 +22,16 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="{{ 'تبيان، تطبيق قرآن غير ربحي بلا إعلانات' if ar else 'Tibyan, a non-profit, ad-free Quran app' }}">
-  <meta property="og:locale" content="ar_EG">
-  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale" content="{{ 'ar_EG' if ar else 'en_US' }}">
+  <meta property="og:locale:alternate" content="{{ 'en_US' if ar else 'ar_EG' }}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{{ title }}">
   <meta name="twitter:description" content="{{ desc }}">
   <meta name="twitter:image" content="https://altibyan.app/static/coming-soon-share.png?v=3">
   {% include "_site_head.html" %}
-  <link rel="preload" href="/static/fonts/uthmanic_hafs_v20.ttf" as="font" type="font/ttf" crossorigin>
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"WebSite","name":"تبيان","alternateName":"Tibyan","url":"https://altibyan.app/","inLanguage":["ar","en"]}
+  </script>
   <link rel="stylesheet" href="/static/home.css?v={{ asset_v }}">
   <script src="/static/hero.js?v={{ asset_v }}" defer></script>
 </head>
@@ -45,7 +47,7 @@
     <section class="x-open" id="open" aria-labelledby="open-title">
       <div class="x-wrap x-open-grid">
         <div class="x-say">
-          <h1 id="open-title">{{ 'القرآن،' if ar else 'The Quran,' }} <br>{{ 'أقرب إلى يومك.' if ar else 'closer to your day.' }}</h1>
+          <h1 id="open-title">{{ 'تبيان للقرآن الكريم،' if ar else 'Tibyan Quran app,' }} <br>{{ 'أقرب إلى يومك.' if ar else 'closer to your day.' }}</h1>
           <p class="x-lead">{{ 'مصحف وتفسير وتلاوة وتسميع على هاتفك وحاسوبك، بلا إعلانات.' if ar else 'Read, listen, explore tafsir and recite from memory on your phone or computer. No ads.' }}</p>
           <div class="x-open-actions">
             <a class="x-btn" href="#get">{{ 'نزّل تبيان' if ar else 'Get Tibyan' }}</a>
@@ -204,7 +206,7 @@
         {% set recommended = stores | selectattr('os', 'equalto', my_os) | selectattr('live') | first %}
         <div class="x-get-options">
           {% if recommended %}
-          <a class="x-store-primary" href="{{ recommended.url }}" rel="noopener">
+          <a class="x-store-primary" href="{{ recommended.url }}" rel="noopener" data-store-platform="{{ recommended.key }}" data-store-placement="home_primary">
             {{ store_icon(recommended.os, recommended.key) }}
             <span><small>{{ 'نزّل لجهازك' if ar else 'Download for your device' }} · {{ recommended.kind(ar) }}</small>
               <b>{{ recommended.name(ar) }}</b></span>
@@ -215,7 +217,7 @@
             <ul class="x-stores">
               {% for s in stores %}
               <li>
-                {% if s.live %}<a href="{{ s.url }}" rel="noopener"><b>{{ store_icon(s.os, s.key) }}{{ s.name(ar) }}</b><span>{{ s.kind(ar) }}</span></a>
+                {% if s.live %}<a href="{{ s.url }}" rel="noopener" data-store-platform="{{ s.key }}" data-store-placement="home_stores"><b>{{ store_icon(s.os, s.key) }}{{ s.name(ar) }}</b><span>{{ s.kind(ar) }}</span></a>
                 {% else %}<span class="is-soon"><b>{{ store_icon(s.os, s.key) }}{{ s.name(ar) }}</b><span>{{ s.kind(ar) }} · {{ 'قريبًا' if ar else 'coming soon' }}</span></span>{% endif %}
               </li>
               {% endfor %}

@@ -428,6 +428,7 @@ class SuggestionEngine {
           f.qiblaPlaces == 0 &&
           (s.feature(FeatureId.qibla)?.uses ?? 0) >= 3,
     );
+    add(DiscoverFeature.sync, '/settings/sync', f.syncSupported);
     return out;
   }
 }

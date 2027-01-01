@@ -131,8 +131,11 @@ class _StartTestFormState extends ConsumerState<StartTestForm> {
       // In the interface's digits, once the locale is known.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _number.text.isEmpty) {
-          _number.text = NumberFormatter(Localizations.localeOf(context))(
-            pos.page,
+          // Rebuilt, so that «ابدأ» is ready at once.
+          setState(
+            () => _number.text = NumberFormatter(
+              Localizations.localeOf(context),
+            )(pos.page),
           );
         }
       });

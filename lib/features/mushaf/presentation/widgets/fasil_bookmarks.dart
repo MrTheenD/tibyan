@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/reveal.dart';
+import 'page_text_scope.dart';
 
 /// Card colours offered for tabs (and to any fasil): navy, mustard, cream,
 /// then deeper tones.
@@ -926,7 +927,8 @@ class _FasilTextScope extends InheritedWidget {
 
 /// Tells the [FasilPageLayer] around it where the page's text is: [rect]
 /// in this widget's own box. Placed by each edition's page over its whole
-/// area, so ribbons hang in the margin and never over a line.
+/// area, so ribbons hang in the margin and never over a line. The buttons
+/// over the page learn it too ([PageTextScope]).
 class FasilTextBlock extends StatefulWidget {
   const FasilTextBlock({super.key, required this.rect});
 
@@ -937,10 +939,19 @@ class FasilTextBlock extends StatefulWidget {
 }
 
 class _FasilTextBlockState extends State<FasilTextBlock> {
+  PageTextScope? _over;
+
+  @override
+  void deactivate() {
+    _over?.report(context, null);
+    super.deactivate();
+  }
+
   @override
   Widget build(BuildContext context) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      (_over = PageTextScope.of(context))?.report(context, widget.rect);
       final scope = context
           .getElementForInheritedWidgetOfExactType<_FasilTextScope>()
           ?.widget;

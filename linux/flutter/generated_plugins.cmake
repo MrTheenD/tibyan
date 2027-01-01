@@ -7,6 +7,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   flutter_timezone
   gtk
   media_kit_libs_linux
+  printing
   record_linux
   screen_retriever_linux
   sentry_flutter

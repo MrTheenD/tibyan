@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tibyan/core/db/content_database.dart';
+import 'package:tibyan/core/db/user_database.dart';
 import 'package:tibyan/core/flags/feature_flags.dart';
 import 'package:tibyan/core/settings/settings_controller.dart';
 import 'package:tibyan/core/theme/app_theme.dart';
@@ -72,6 +73,8 @@ void main() {
     final registry = (await tester.runAsync(
       () => ThemeRegistry.load(rootBundle),
     ))!;
+    final userDb = UserDatabase(NativeDatabase.memory());
+    addTearDown(userDb.close);
     final packRoot = Directory.systemTemp.createTempSync('tafsir_settings');
     addTearDown(() => packRoot.deleteSync(recursive: true));
     await tester.binding.setSurfaceSize(const Size(420, 4000));
@@ -80,6 +83,7 @@ void main() {
       ProviderScope(
         overrides: [
           contentDatabaseProvider.overrideWithValue(db),
+          userDatabaseProvider.overrideWithValue(userDb),
           themeRegistryProvider.overrideWithValue(registry),
           sharedPreferencesProvider.overrideWithValue(prefs!),
           featureFlagsProvider.overrideWithValue(FeatureFlags(flags)),

@@ -42,7 +42,7 @@ Future<void> openHifzTest(
   final page = verses.first.pageIn(ref.read(editionProvider));
   await context.push(
     '/mushaf?page=$page&hifz=${kind.name}&from=$fromRef&to=$toRef'
-    '&entry=memorization',
+    '&entry=memorization&jump=1',
   );
 }
 
@@ -61,7 +61,7 @@ Future<void> openMemorize(
   final page = verses.first.pageIn(ref.read(editionProvider));
   await context.push(
     '/mushaf?page=$page&memorize=1&from=$fromRef&to=$toRef'
-    '&entry=memorization',
+    '&entry=memorization&jump=1',
   );
 }
 

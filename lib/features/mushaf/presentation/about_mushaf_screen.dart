@@ -17,6 +17,7 @@ import '../data/credits_service.dart';
 import 'source_names.dart';
 import '../../tasbih/tasbih_providers.dart' show appAdhkarProvider;
 import '../../../core/ui/responsive.dart';
+import '../../../core/ui/meta_separator.dart';
 
 /// Where the text and pages come from, their licences, and open review notes.
 class AboutMushafScreen extends ConsumerWidget {
@@ -99,7 +100,7 @@ class AboutMushafScreen extends ConsumerWidget {
                                 style: TextStyle(color: t.accent),
                               ),
                               const SizedBox(height: 6),
-                              Text(
+                              MetaText(
                                 creditLine(
                                       s.key,
                                       Localizations.localeOf(context)
@@ -201,7 +202,7 @@ class AboutMushafScreen extends ConsumerWidget {
                                   style: TextStyle(color: t.goldText),
                                 ),
                                 const SizedBox(height: 6),
-                                Text(
+                                MetaText(
                                   named.credit,
                                   style: TextStyle(color: t.muted),
                                 ),
@@ -249,7 +250,7 @@ class AboutMushafScreen extends ConsumerWidget {
                                 style: TextStyle(color: t.accent),
                               ),
                               const SizedBox(height: 6),
-                              Text(
+                              MetaText(
                                 named.credit,
                                 style: TextStyle(color: t.muted),
                               ),
@@ -353,7 +354,7 @@ class AboutMushafScreen extends ConsumerWidget {
                         Text(l.adhanSourcesBody(adhanLicense)),
                         const SizedBox(height: 6),
                         for (final m in muezzins)
-                          Text(
+                          MetaText(
                             '${m.name(Localizations.localeOf(context).languageCode == 'ar')} · ${l.adhanLicense(adhanLicense)}',
                             style: TextStyle(color: t.muted),
                           ),
@@ -431,7 +432,7 @@ class _AdditionalSource extends StatelessWidget {
           Text(l.licenseLabel(named.license)),
           if (url != null)
             SelectableText(url, style: TextStyle(color: t.accent)),
-          Text(named.credit, style: TextStyle(color: t.muted)),
+          MetaText(named.credit, style: TextStyle(color: t.muted)),
         ],
       ),
     );
@@ -470,7 +471,7 @@ class _RecitationModelSource extends ConsumerWidget {
           Text(l.licenseLabel(src.text.license)),
           SelectableText(url, style: TextStyle(color: t.goldText)),
           const SizedBox(height: 6),
-          Text(src.text.credit, style: TextStyle(color: t.muted)),
+          MetaText(src.text.credit, style: TextStyle(color: t.muted)),
           if (src.credits.isNotEmpty)
             Text(
               l.sourceAlsoCredited(src.credits.join('، ')),

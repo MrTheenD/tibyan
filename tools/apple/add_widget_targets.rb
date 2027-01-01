@@ -88,6 +88,25 @@ EXTENSIONS.each do |name, display|
   file.settings = { 'ATTRIBUTES' => %w[RemoveHeadersOnCopy] }
 end
 
+# Each extension bundles its own pictures (the widget gallery's previews),
+# in an asset catalog beside its source. Also added to targets made before
+# the catalogs existed, so the script stays the single place that wires
+# extensions into the project.
+EXTENSIONS.each_key do |name|
+  target = project.targets.find { |t| t.name == name } or next
+  group = apple[name] || apple.new_group(name, name)
+  ref = group.files.find { |f| f.path == 'Assets.xcassets' }
+  if ref.nil?
+    next unless Dir.exist?(File.join(root, 'apple', name, 'Assets.xcassets'))
+
+    ref = group.new_reference('Assets.xcassets')
+  end
+  resources = target.resources_build_phase
+  next if resources.files.any? { |f| f.file_ref == ref }
+
+  resources.add_file_reference(ref)
+end
+
 # Flutter's "Thin Binary" script must run after the extensions are embedded,
 # or Xcode reports a build cycle.
 thin = runner.build_phases.find { |p| p.respond_to?(:name) && p.name == 'Thin Binary' }

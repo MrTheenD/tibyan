@@ -9,8 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/crash/crash_consent.dart';
 import '../../core/privacy/store_privacy_prompt.dart';
 import '../../core/db/content_database.dart' show SurahRow;
-import '../../core/settings/settings_controller.dart'
-    show settingsProvider, sharedPreferencesProvider;
+import '../../core/settings/settings_controller.dart' show settingsProvider;
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/interface_style.dart';
 import '../../core/theme/ornaments.dart';
@@ -19,8 +18,10 @@ import '../../core/ui/look_tile.dart' show LookCardInset, lookCardShape;
 import '../../core/ui/surah_name.dart';
 import '../../l10n/app_localizations.dart';
 import '../hifz/hifz_providers.dart';
+import '../khatma/domain/khatma_plan.dart' show PageRange;
 import '../khatma/domain/khatmah.dart' show EntryPoint;
 import '../khatma/khatma_providers.dart';
+import '../khatma/presentation/khatma_switcher.dart';
 import '../prayer/presentation/prayer_times_screen.dart'
     show prayerTimesLocation;
 import '../tasbih/presentation/tasbih_screen.dart'
@@ -33,9 +34,10 @@ import '../mushaf/presentation/widgets/illuminated_frame.dart';
 import '../tasmee/presentation/tasmee_setup_screen.dart' show showTasmeeSetup;
 import 'back_twice_to_exit.dart';
 import 'hijri_chip.dart';
+import 'khatma_card_pager.dart';
 import 'next_prayer_card.dart';
 import '../prayer/presentation/prayed_card.dart' show PrayedAskPager;
-import 'whats_new.dart';
+import 'whats_new_host.dart';
 import '../adhkar/presentation/adhkar_screen.dart' show adhkarLocation;
 import '../prayer/presentation/prayer_tracker_screen.dart'
     show prayerTrackerLocation;
@@ -55,19 +57,16 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
-      BackTwiceToExit(child: _home(context, ref));
+      BackTwiceToExit(child: WhatsNewHost(child: _home(context, ref)));
 
   Widget _home(BuildContext context, WidgetRef ref) {
-    // The store's privacy notice comes first; the other sheets wait for a
-    // later launch.
+    // The store's privacy notice comes first, then the crash reports'
+    // question; «what's new» waits for a visit without either
+    // ([WhatsNewHost]).
     if (storePrivacyPending(ref)) {
       maybeShowStorePrivacy(context, ref);
     } else {
-      final whatsNewNow = shouldShowWhatsNew(
-        ref.read(sharedPreferencesProvider),
-      );
-      maybeShowWhatsNew(context, ref);
-      maybeAskCrashConsent(context, ref, busy: whatsNewNow);
+      maybeAskCrashConsent(context, ref);
     }
     if (context.tokens.elderly) return const _ElderlyHome();
     final l = AppLocalizations.of(context);
@@ -78,6 +77,9 @@ class HomeScreen extends ConsumerWidget {
     final ayah = position?.ayah ?? 1;
     final khatma = ref.watch(khatmaStatusProvider).value;
     final portion = khatma?.todayPortion;
+    // With several khatmas the card says which, and offers to switch.
+    final several =
+        khatma != null && (ref.watch(openKhatmaCountProvider).value ?? 0) > 1;
 
     final sections = <HomeSection>[
       (
@@ -191,41 +193,79 @@ class HomeScreen extends ConsumerWidget {
         ),
       ),
     );
-    final today = khatma != null && portion != null
-        ? _TodayCard(
-            title: l.homeTodayTitle,
-            detail:
-                '${l.khatmaToday}: ${l.khatmaPagesRange(digits(portion.range.from), digits(portion.range.to))}',
-            done:
-                1 -
-                portion.pages /
-                    (portion.range.to - portion.range.from + 1).clamp(1, 604),
-            percent: digits(
-              ((1 -
-                          portion.pages /
-                              (portion.range.to - portion.range.from + 1).clamp(
-                                1,
-                                604,
-                              )) *
-                      100)
-                  .round()
-                  .clamp(0, 100),
+    // «متابعة» of a khatma: it becomes the primary one, as from the
+    // switcher.
+    Future<void> carryOn(KhatmaStatus s) async {
+      final route = await ref
+          .read(khatmaServiceProvider)
+          .routeFor(
+            Uri(
+              scheme: 'tibyan',
+              host: 'khatmah',
+              path: '/${s.khatmah.uuid}/continue',
             ),
-            onTap: () async => context.go(
-              await ref
-                  .read(khatmaServiceProvider)
-                  .routeFor(
-                    Uri(
-                      queryParameters: {
-                        'page': '${portion.range.from}',
-                        'edition': khatma.edition.name,
-                      },
-                    ),
-                    entry: EntryPoint.home,
-                  ),
-            ),
-          )
-        : null;
+            entry: EntryPoint.home,
+          );
+      if (context.mounted) context.go(route);
+    }
+
+    String portionLine(({PageRange range, int pages}) p) =>
+        '${l.khatmaToday}: ${l.khatmaPagesRange(digits(p.range.from), digits(p.range.to))}';
+    double portionDone(({PageRange range, int pages}) p) =>
+        1 - p.pages / (p.range.to - p.range.from + 1).clamp(1, 604);
+    String percent(double done) => digits((done * 100).round().clamp(0, 100));
+
+    // Two or more being read: a card for each, side by side.
+    final statuses = several ? ref.watch(khatmaStatusesProvider) : null;
+    final reading = [
+      for (final s in statuses?.value ?? const <KhatmaStatus>[])
+        if (s.khatmah.isActive && !s.complete) s,
+    ];
+    final Widget? today;
+    if (reading.length > 1) {
+      today = KhatmaCardPager(
+        key: const ValueKey('home-khatmas'),
+        statuses: reading,
+        scale: _scale(context),
+        // To the screen's edge on a phone; beside the sections, no further
+        // than its column.
+        bleed: MediaQuery.sizeOf(context).width < 760 ? 16 : 0,
+        onSwitch: () => showKhatmaSwitcher(context, ref),
+        card: (s, place, bringIn) {
+          final p = s.todayPortion;
+          return _TodayCard(
+            title: s.khatmah.title,
+            detail: p != null
+                ? portionLine(p)
+                : s.wird?.done ?? false
+                ? l.khatmaTodayDone
+                // A day of rest, or not begun: how far it is.
+                : l.khatmaProgress(digits(s.done), s.total, digits(s.total)),
+            done: p != null ? portionDone(p) : 1,
+            percent: p != null ? percent(portionDone(p)) : null,
+            place: place,
+            onPeekTap: bringIn,
+            onTap: () => carryOn(s),
+          );
+        },
+      );
+    } else if (statuses != null && !statuses.hasValue && !statuses.hasError) {
+      // Not the one card for a moment, then the several.
+      today = null;
+    } else if (khatma != null && portion != null) {
+      today = _TodayCard(
+        title: several
+            ? '${l.homeTodayTitle}: ${khatma.khatmah.title}'
+            : l.homeTodayTitle,
+        onSwitch: several ? () => showKhatmaSwitcher(context, ref) : null,
+        detail: portionLine(portion),
+        done: portionDone(portion),
+        percent: percent(portionDone(portion)),
+        onTap: () => carryOn(khatma),
+      );
+    } else {
+      today = null;
+    }
     // «الاقتراحات»: under «متابعة القراءة», in the home card's frame.
     final suggestion = SuggestionCarousel(
       key: const ValueKey('home-suggestion'),
@@ -974,26 +1014,40 @@ class _TodayCard extends StatelessWidget {
     required this.done,
     required this.percent,
     required this.onTap,
+    this.onSwitch,
+    this.place,
+    this.onPeekTap,
   });
 
   final String title;
   final String detail;
   final double done;
-  final String percent;
+
+  /// Null: nothing left to read today, or no portion today.
+  final String? percent;
   final VoidCallback onTap;
+
+  /// Which of several cards it is, for a screen reader ([KhatmaCardPager]).
+  final String? place;
+
+  /// A touch on the card while only its edge shows, instead of [onTap].
+  final VoidCallback? onPeekTap;
+
+  /// Offers the other khatmas; null with only one.
+  final VoidCallback? onSwitch;
 
   @override
   Widget build(BuildContext context) {
     final look = context.look;
     final k = _scale(context);
-    return Semantics(
+    final card = Semantics(
       button: true,
-      label: '$title. $detail',
+      label: place == null ? '$title. $detail' : '$title. $detail. $place',
       excludeSemantics: true,
       onTap: onTap,
       child: _HomeCardSurface(
         child: InkWell(
-          onTap: onTap,
+          onTap: onPeekTap ?? onTap,
           child: Padding(
             padding: EdgeInsets.all(16 * k),
             child: Row(
@@ -1008,17 +1062,20 @@ class _TodayCard extends StatelessWidget {
                       width: 5,
                     ),
                     child: Center(
-                      child: Text(
-                        Localizations.localeOf(context).languageCode == 'ar'
-                            ? '$percent٪'
-                            : '$percent%',
-                        textScaler: TextScaler.noScaling,
-                        style: TextStyle(
-                          fontSize: 14 * k,
-                          fontWeight: FontWeight.w600,
-                          color: look.ink,
-                        ),
-                      ),
+                      child: percent == null
+                          ? Icon(Icons.check, size: 26 * k, color: look.ink)
+                          : Text(
+                              Localizations.localeOf(context).languageCode ==
+                                      'ar'
+                                  ? '$percent٪'
+                                  : '$percent%',
+                              textScaler: TextScaler.noScaling,
+                              style: TextStyle(
+                                fontSize: 14 * k,
+                                fontWeight: FontWeight.w600,
+                                color: look.ink,
+                              ),
+                            ),
                     ),
                   ),
                 ),
@@ -1029,6 +1086,9 @@ class _TodayCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
+                        // A long name does not make every card tall.
+                        maxLines: place == null ? null : 2,
+                        overflow: place == null ? null : TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 16 * k,
                           fontWeight: FontWeight.w600,
@@ -1044,12 +1104,32 @@ class _TodayCard extends StatelessWidget {
                   ),
                 ),
                 // Mirrors itself: points left in Arabic, right in English.
-                Icon(Icons.chevron_right, color: look.sub),
+                if (onSwitch == null)
+                  Icon(Icons.chevron_right, color: look.sub)
+                else
+                  const SizedBox(width: 40),
               ],
             ),
           ),
         ),
       ),
+    );
+    if (onSwitch == null) return card;
+    // Beside the card's own tap, not inside it, so a screen reader finds
+    // both.
+    return Stack(
+      alignment: AlignmentDirectional.centerEnd,
+      children: [
+        card,
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 6),
+          child: IconButton(
+            tooltip: AppLocalizations.of(context).khatmaSwitch,
+            onPressed: onSwitch,
+            icon: Icon(Icons.swap_vert, color: look.sub),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1125,7 +1205,9 @@ class _ElderlyHome extends ConsumerWidget {
                   const SizedBox(height: 16),
                   _BigAction(
                     icon: Icons.auto_stories_outlined,
-                    label: l.homeTodayTitle,
+                    label: (ref.watch(openKhatmaCountProvider).value ?? 0) > 1
+                        ? '${l.homeTodayTitle}: ${khatma.khatmah.title}'
+                        : l.homeTodayTitle,
                     detail: portion != null
                         ? '${l.khatmaToday}: ${l.khatmaPagesRange(digits(portion.range.from), digits(portion.range.to))}'
                         : l.khatmaTodayDone,

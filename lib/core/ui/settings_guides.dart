@@ -12,6 +12,7 @@ import 'settings_guide.dart';
 enum GuideTopic {
   notifications,
   adhanChannel,
+  adhkarChannel,
   exactAlarms,
   fullScreen,
   battery,
@@ -216,6 +217,14 @@ List<GuideStep> guideSteps(
     GuideTopic.adhanChannel => [
       GuideStep(
         screen: l.gmAdhanChannel,
+        rows: [on(l.gmAllowNotifications)],
+        highlight: 0,
+        text: l.guideTurnOn(l.gmAllowNotifications),
+      ),
+    ],
+    GuideTopic.adhkarChannel => [
+      GuideStep(
+        screen: l.gmAdhkarChannel,
         rows: [on(l.gmAllowNotifications)],
         highlight: 0,
         text: l.guideTurnOn(l.gmAllowNotifications),

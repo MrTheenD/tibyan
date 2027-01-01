@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../core/ui/confirm_delete_download.dart';
+import '../../core/ui/progress_percent.dart';
 
 import '../../core/ui/look_kit.dart';
 
@@ -16,6 +17,7 @@ import '../mushaf/mushaf_providers.dart';
 import '../mushaf/presentation/mushaf_screen.dart';
 import '../mushaf/presentation/widgets/illuminated_frame.dart';
 import '../../core/downloads/background_downloads.dart';
+import '../../core/downloads/download_registry.dart';
 import 'background_recitations.dart';
 import 'player_bar.dart';
 import 'recitation.dart';
@@ -31,7 +33,19 @@ void resetListenChoice() => _AudioDownloadsScreenState._last = null;
 /// while listening are listed as downloaded. The player's controls show
 /// at the foot of the screen while a surah plays (GlobalPlayer).
 class AudioDownloadsScreen extends ConsumerStatefulWidget {
-  const AudioDownloadsScreen({super.key});
+  const AudioDownloadsScreen({
+    super.key,
+    this.reciter,
+    this.onlyReciter = false,
+  });
+
+  /// The reciter whose list it opens on. Only browsed: the reader's own
+  /// choice of reciter stays as it is.
+  final int? reciter;
+
+  /// Opened from a reciter's downloads card: only [reciter]'s surahs show,
+  /// without the strip of every reciter.
+  final bool onlyReciter;
 
   @override
   ConsumerState<AudioDownloadsScreen> createState() =>
@@ -41,22 +55,39 @@ class AudioDownloadsScreen extends ConsumerStatefulWidget {
 class _AudioDownloadsScreenState extends ConsumerState<AudioDownloadsScreen> {
   // Downloads run on the system's background downloader: they go on when
   // the reader leaves this screen or the app, and show in Downloads.
+  /// «سورة الروم – محمد صديق المنشاوي - مرتل»: the surah first, so a notice
+  /// or a download from another device names what the file is.
+  String _label(ReciterRow r, int surah) {
+    final l = AppLocalizations.of(context);
+    final surahs = ref.read(surahsProvider).value;
+    final head = surahs == null || surah < 1 || surah > surahs.length
+        ? ''
+        : '${l.surahWord(surahName(context, surahs[surah - 1]))} – ';
+    return '$head${plainMeta(reciterLabel(context, r))}';
+  }
+
   Future<void> _download(ReciterRow r, int surah) => ref
       .read(backgroundRecitationsProvider)
       .enqueue(
         r,
         surah,
         urls: ref.read(audioHostsProvider.notifier).urls(r, surah),
-        displayName: plainMeta(reciterLabel(context, r)),
+        displayName: _label(r, surah),
       );
 
-  Future<void> _downloadAll(ReciterRow r) => ref
-      .read(backgroundRecitationsProvider)
-      .enqueueAll(
-        r,
-        urls: (s) => ref.read(audioHostsProvider.notifier).urls(r, s),
-        displayName: plainMeta(reciterLabel(context, r)),
-      );
+  Future<void> _downloadAll(ReciterRow r) {
+    // Queuing 114 surahs goes on after the reader leaves the screen: nothing
+    // in it may use the screen's own ref.
+    final hosts = ref.read(audioHostsProvider.notifier);
+    return ref
+        .read(backgroundRecitationsProvider)
+        .enqueueAll(
+          r,
+          urls: (s) => hosts.urls(r, s),
+          displayName: plainMeta(reciterLabel(context, r)),
+          displayNameFor: (s) => _label(r, s),
+        );
+  }
 
   bool _anyQueued(BackgroundRecitations bg, int reciter) {
     for (var s = 1; s <= 114; s++) {
@@ -67,7 +98,7 @@ class _AudioDownloadsScreenState extends ConsumerState<AudioDownloadsScreen> {
 
   /// The reciter chosen on this screen, of any riwaya; until one is
   /// chosen, the one playing, else the reader's choice for the mushaf.
-  int? _chosen = _last;
+  late int? _chosen = widget.reciter ?? _last;
 
   /// The last reciter chosen here, kept while the app runs: leaving the
   /// screen and coming back finds the same reciter chosen.
@@ -118,13 +149,14 @@ class _AudioDownloadsScreenState extends ConsumerState<AudioDownloadsScreen> {
         child: Column(
           children: [
             LookTopBar(title: l.sectionListen),
-            _ReciterPicker(
-              all: all,
-              chosen: reciter,
-              // Choosing a reciter only browses its list: what is playing
-              // carries on, untouched, until a surah of this list is played.
-              onChoose: (r) => setState(() => _chosen = _last = r.id),
-            ),
+            if (!widget.onlyReciter)
+              _ReciterPicker(
+                all: all,
+                chosen: reciter,
+                // Choosing a reciter only browses its list: what is playing
+                // carries on, untouched, until a surah of this list is played.
+                onChoose: (r) => setState(() => _chosen = _last = r.id),
+              ),
             // The reciter's line scrolls with the surahs, so large text
             // keeps the list on the screen.
             Expanded(
@@ -276,15 +308,21 @@ class _AudioDownloadsScreenState extends ConsumerState<AudioDownloadsScreen> {
     bool done,
   ) {
     if (bg.queued(reciter.id, n) || files.downloading(reciter.id, n)) {
+      final record = ref
+          .read(backgroundDownloadsProvider)
+          .tasks
+          .value[BackgroundRecitations.taskIdFor(reciter.id, n)];
+      final double? fraction = record != null && record.progress > 0
+          ? record.progress
+          : files.progressOf(reciter.id, n);
       return SizedBox.square(
         dimension: 48,
         child: Center(
-          child: SizedBox.square(
-            dimension: 22,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              semanticsLabel: l.downloadingSurah(name),
-            ),
+          child: ProgressPercent(
+            value: fraction,
+            size: 34,
+            strokeWidth: 2.5,
+            semanticLabel: l.downloadingSurah(name),
           ),
         ),
       );
@@ -303,6 +341,12 @@ class _AudioDownloadsScreenState extends ConsumerState<AudioDownloadsScreen> {
             return;
           }
           if (mounted) setState(() => files.delete(reciter.id, n));
+          await ref
+              .read(downloadRegistryProvider)
+              .remove(
+                DownloadKind.recitation,
+                BackgroundRecitations.taskIdFor(reciter.id, n),
+              );
         },
       );
     }

@@ -55,10 +55,10 @@ List<DueAsk> dueAsks({
   final place = settings.place;
   if (place == null) return const [];
   final start = prayerDayStart(now, dayStartHour);
-  final first = placeToday(place, start).subtract(const Duration(days: 1));
+  final first = addDays(placeToday(place, start), -1);
   final times = <({PrayerKind prayer, DateTime at})>[];
   for (var d = 0; d < 4; d++) {
-    final day = computeDay(place, first.add(Duration(days: d)), settings);
+    final day = computeDay(place, addDays(first, d), settings);
     for (final p in obligatoryPrayers) {
       times.add((prayer: p, at: day[p]));
     }

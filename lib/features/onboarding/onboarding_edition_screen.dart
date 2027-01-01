@@ -18,13 +18,11 @@ class OnboardingEditionScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final settings = ref.watch(settingsProvider);
+    final edition = ref.watch(chosenEditionProvider);
     final ctrl = ref.read(settingsProvider.notifier);
     final t = context.tokens.colors;
     // The new Madina edition ships with the app; others download.
-    final onDevice = ref
-        .watch(installedEditionsProvider)
-        .contains(settings.edition);
+    final onDevice = ref.watch(installedEditionsProvider).contains(edition);
 
     return OnboardingFrame(
       step: OnboardingStep.edition,
@@ -34,7 +32,7 @@ class OnboardingEditionScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RadioGroup<MushafEdition>(
-            groupValue: settings.edition,
+            groupValue: edition,
             onChanged: (v) => v == null ? null : ctrl.setEdition(v),
             child: Column(
               children: [
@@ -72,7 +70,7 @@ class OnboardingEditionScreen extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         l.pagesDownloadNote(
-                          (PagePackSpec.of(settings.edition).bytes / 1e6)
+                          (PagePackSpec.of(edition).bytes / 1e6)
                               .round()
                               .toString(),
                         ),

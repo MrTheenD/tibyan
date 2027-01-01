@@ -46,6 +46,7 @@ class SurahJourney {
         'from': '$surah:1',
         'to': '$surah:$ayahs',
         'entry': 'home',
+        'jump': '1',
       },
     ).toString(),
     JourneyStep.tasmee => tasmeeRoute(surah, 1, surah, ayahs),

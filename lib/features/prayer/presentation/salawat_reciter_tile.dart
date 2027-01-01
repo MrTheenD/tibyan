@@ -11,19 +11,7 @@ import '../data/adhan_downloads.dart';
 import '../prayer_providers.dart';
 import 'adhan_library_screen.dart';
 import 'adhan_preview_button.dart';
-
-/// The sheikh of a salawat reciter: Minshawi for his salawat, else the
-/// library's reciter (photo and name, as the adhan's muezzin).
-Muezzin salawatReciterOf(String slug) => slug == salawatSlug
-    ? muezzinOf('minshawi')
-    : dhikrReciters.firstWhere(
-        (m) => m.slug == slug,
-        orElse: () => dhikrReciters.first,
-      );
-
-/// The salawat reciter's name (the sheikh's) in the interface language.
-String salawatReciterName(AppLocalizations l, String slug, bool arabic) =>
-    salawatReciterOf(slug).name(arabic);
+import '../../../core/ui/meta_separator.dart';
 
 /// «مقرئ الصلاة على النبي», as «المؤذن» in the adhan's settings: the
 /// sheikh's photo, name and download state; opens «أذكار وإبتهالات».
@@ -46,7 +34,7 @@ class SalawatReciterTile extends ConsumerWidget {
         minTileHeight: 60,
         leading: MuezzinAvatar(muezzin: m, size: 40),
         title: Text(l.salawatReciterTitle),
-        subtitle: Text(
+        subtitle: MetaText(
           l.prayerMuezzinState(
             m.name(arabic),
             adhan.isInstalled(current)

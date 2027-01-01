@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import '../../../core/crash/crash_reporting.dart';
 import 'e5_model.dart';
 import 'meaning_search.dart';
 import 'sentencepiece.dart';
@@ -83,6 +84,7 @@ class E5Searcher implements MeaningSearcher {
       dir,
       verses,
     ));
+    CrashReporting.watchIsolate(isolate);
     final events = replies.asBroadcastStream();
     final first = await events.first;
     if (first is String) {

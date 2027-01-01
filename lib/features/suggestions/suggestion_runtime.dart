@@ -9,6 +9,7 @@ import '../../core/router/app_router.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../audio/recitation.dart';
+import '../adhkar/domain/adhkar_health.dart' show adhkarHealthProvider;
 import '../khatma/khatma_providers.dart';
 import '../mushaf/mushaf_providers.dart';
 import '../prayer/services/prayer_runtime.dart' show prayerNativeProvider;
@@ -55,12 +56,39 @@ class SuggestionRuntime {
     _life = AppLifecycleListener(
       onResume: () {
         unawaited(checkAdhan());
+        unawaited(checkAdhkar());
         unawaited(plan());
       },
     );
     unawaited(checkAdhan());
+    unawaited(checkAdhkar());
     unawaited(plan());
   }
+
+  /// «صحة الأذكار»: like the adhan's, a problem posts its native notice
+  /// (once a day), and the last one fixed shows «تمّ».
+  Future<void> checkAdhkar() async {
+    try {
+      container.invalidate(adhkarHealthProvider);
+      final h = await container.read(adhkarHealthProvider.future);
+      final blocked = h?.blocking != null;
+      if (blocked) {
+        await container.read(prayerNativeProvider).adhkarHealthNotice();
+      } else if (_adhkarBlocked) {
+        final l = lookupAppLocalizations(
+          container.read(settingsProvider).resolvedLocale,
+        );
+        appMessengerKey.currentState?.showSnackBar(
+          appToast(content: Text(l.sgAdhkarFixed)),
+        );
+      }
+      _adhkarBlocked = blocked;
+    } catch (e) {
+      debugPrint('adhkar health: $e');
+    }
+  }
+
+  bool _adhkarBlocked = false;
 
   bool _adhanBlocked = false;
 

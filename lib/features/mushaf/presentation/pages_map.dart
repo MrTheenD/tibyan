@@ -129,7 +129,7 @@ final pagesMapProvider = FutureProvider<PagesMapData>((ref) async {
   final riwaya = await ref.watch(riwayaDataProvider.future);
   final cells = await ref.watch(verseCellsProvider.future);
   final strengths = await ref.watch(verseStrengthsProvider.future);
-  final status = await ref.watch(khatmaStatusProvider.future);
+  final status = await ref.watch(readerKhatmaStatusProvider.future);
   final marks = await ref.watch(bookmarkSetsProvider.future);
   final starts = riwaya != null
       ? [for (final v in riwaya.juzStarts()) v.page]

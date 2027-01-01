@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/page_zoom.dart';
 import 'package:tibyan/l10n/app_localizations.dart';
@@ -229,6 +233,127 @@ void main() {
     controller.jumpToPage(0);
     await tester.pumpAndSettle();
     expect(tester.getRect(find.byKey(highlight)), original);
+  });
+
+  Future<double> widthAfter(
+    WidgetTester tester,
+    LogicalKeyboardKey modifier,
+    PhysicalKeyboardKey physical,
+    LogicalKeyboardKey key,
+  ) async {
+    await tester.sendKeyDownEvent(modifier);
+    await tester.sendKeyEvent(key, physicalKey: physical);
+    await tester.sendKeyUpEvent(modifier);
+    await tester.pumpAndSettle();
+    return tester.getRect(find.byKey(highlight)).width;
+  }
+
+  testWidgets(
+    'the keyboard zooms the page on screen',
+    (tester) async {
+      final modifier = defaultTargetPlatform == TargetPlatform.macOS
+          ? LogicalKeyboardKey.metaLeft
+          : LogicalKeyboardKey.controlLeft;
+      await tester.pumpWidget(reader(defaultTargetPlatform, (_) {}));
+      final original = tester.getRect(find.byKey(highlight)).width;
+
+      final bigger = await widthAfter(
+        tester,
+        modifier,
+        PhysicalKeyboardKey.equal,
+        LogicalKeyboardKey.equal,
+      );
+      expect(bigger, greaterThan(original));
+      final biggest = await widthAfter(
+        tester,
+        modifier,
+        PhysicalKeyboardKey.numpadAdd,
+        LogicalKeyboardKey.numpadAdd,
+      );
+      expect(biggest, greaterThan(bigger));
+      expect(
+        await widthAfter(
+          tester,
+          modifier,
+          PhysicalKeyboardKey.minus,
+          LogicalKeyboardKey.minus,
+        ),
+        closeTo(bigger, .01),
+      );
+      expect(
+        await widthAfter(
+          tester,
+          modifier,
+          PhysicalKeyboardKey.digit0,
+          LogicalKeyboardKey.digit0,
+        ),
+        original,
+      );
+
+      // Not without the modifier, nor under a dialog.
+      await tester.sendKeyEvent(LogicalKeyboardKey.equal);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(highlight)).width, original);
+      final context = tester.element(find.byKey(highlight));
+      unawaited(
+        showDialog<void>(context: context, builder: (_) => const SizedBox()),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        await widthAfter(
+          tester,
+          modifier,
+          PhysicalKeyboardKey.equal,
+          LogicalKeyboardKey.equal,
+        ),
+        original,
+      );
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    }),
+  );
+
+  testWidgets('the buttons: on a tablet, not on a phone, or turned off', (
+    tester,
+  ) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    Future<void> pump(
+      Size size, {
+      bool controls = true,
+      double scale = 1,
+    }) async {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: MushafPageZoom(
+              resetToken: 0,
+              controls: controls,
+              initialScale: scale,
+              onZoomChanged: (_) {},
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await pump(const Size(820, 1180));
+    expect(find.byTooltip('Zoom in'), findsOneWidget);
+    await pump(const Size(820, 1180), controls: false, scale: 2);
+    expect(find.byType(IconButton), findsNothing);
+    await pump(const Size(393, 852));
+    expect(find.byType(IconButton), findsNothing);
+    // A phone keeps its one button, back to the original size.
+    await pump(const Size(393, 852), scale: 2);
+    expect(find.byType(IconButton), findsOneWidget);
   });
 }
 

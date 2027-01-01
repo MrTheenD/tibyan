@@ -34,7 +34,12 @@ class FlakyAudio extends FakeAudio {
   final String failing;
 
   @override
-  Future<void> load(Uri uri, MediaItem tag, Duration initial) async {
+  Future<void> load(
+    Uri uri,
+    MediaItem tag,
+    Duration initial, {
+    Duration? end,
+  }) async {
     if (uri.host == failing) throw const SocketException('unreachable');
     return super.load(uri, tag, initial);
   }

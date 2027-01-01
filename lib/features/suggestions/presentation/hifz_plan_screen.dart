@@ -113,6 +113,7 @@ class HifzPlanView extends ConsumerWidget {
         'from': '${p.from.surah}:${p.from.ayah}',
         'to': '${p.to.surah}:${p.to.ayah}',
         'entry': 'home',
+        'jump': '1',
       },
     ).toString();
 

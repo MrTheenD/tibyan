@@ -30,18 +30,19 @@ final _canPinProvider = FutureProvider<bool>((ref) async {
 
 /// Rewrites every widget's data: the khatma's days and a month of verses.
 Future<void> refreshHomeWidgets(WidgetRef ref) async {
+  final app = ref.container;
   try {
-    await ref.read(khatmaServiceProvider).refresh();
+    await app.read(khatmaServiceProvider).refresh();
   } catch (e) {
     debugPrint('home widgets: refresh failed: $e');
   }
-  final settings = ref.read(settingsProvider);
-  await ref
+  final settings = app.read(settingsProvider);
+  await app
       .read(homeWidgetSyncProvider)
       .writeVerses(
         await verseOfDayEntries(
-          ayahById: ref.read(mushafRepositoryProvider).ayahById,
-          surahs: await ref.read(surahsProvider.future),
+          ayahById: app.read(mushafRepositoryProvider).ayahById,
+          surahs: await app.read(surahsProvider.future),
           l: lookupAppLocalizations(settings.resolvedLocale),
           from: Day.today(),
         ),

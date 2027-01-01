@@ -236,6 +236,14 @@ class QuranIndex {
   };
 }
 
+/// The last verse (`ayah.id`) of each juz, hizb and hizb quarter, as an
+/// edition divides the Quran.
+typedef QuranDivisions = ({
+  List<int> juzEnds,
+  List<int> hizbEnds,
+  List<int> quarterEnds,
+});
+
 /// One edition's pages, by the global verse number: the page each verse
 /// starts on and the page it ends on (they differ only where a verse runs
 /// over a page, in the Shamarly edition and in some riwaya pages).
@@ -245,6 +253,7 @@ class EditionPageMap {
     required this.pageCount,
     required List<int> startPage,
     List<int>? endPage,
+    this.divisions,
   }) : _start = Int32List.fromList(startPage),
        _end = Int32List.fromList(endPage ?? startPage) {
     if (_start.length != _end.length) {
@@ -276,6 +285,10 @@ class EditionPageMap {
 
   /// Printed pages, numbered from 1 (covers included).
   final int pageCount;
+
+  /// The edition's own juz, hizb and quarter ends, where it divides the
+  /// Quran otherwise than Hafs (a riwaya's); null for a Hafs edition.
+  final QuranDivisions? divisions;
   final Int32List _start;
   final Int32List _end;
   late final Map<int, int> _from;

@@ -52,13 +52,15 @@ app.add_middleware(
 @app.middleware("http")
 async def _en_prefix(request: Request, call_next):
     """altibyan.app: English lives under /en/ (Arabic at the bare path).
-    /en/<path> is served by <path> with the language set to English; an old
-    lang=en cookie on a bare page redirects to its /en twin."""
+    /en/<path> serves English. Canonical URLs keep their language for every visitor."""
     if not pages.is_root_host(request):
         return await call_next(request)
     path = request.url.path
+    query = f"?{request.url.query}" if request.url.query else ""
+    if request.url.hostname == "www.altibyan.app":
+        return RedirectResponse(f"{pages.ROOT_ORIGIN}{path}{query}", status_code=301)
     if path == "/en":
-        return RedirectResponse("/en/", status_code=301)
+        return RedirectResponse("/en/" + query, status_code=301)
     if path.startswith("/en/"):
         inner = path[3:]
         request.scope["path"] = inner
@@ -69,10 +71,6 @@ async def _en_prefix(request: Request, call_next):
             response.set_cookie("lang", "en", httponly=True, samesite="lax", max_age=31536000)
         return response
     if path in pages.LOCALIZED:
-        if request.method == "GET" and request.cookies.get("lang") == "en":
-            query = request.url.query
-            target = pages.localized_path(path, "en") + (f"?{query}" if query else "")
-            return RedirectResponse(target, status_code=302)
         request.scope["tibyan_lang"] = "ar"
     return await call_next(request)
 

@@ -36,11 +36,20 @@ RIWAYAT = {
               'UthmanicDouri_v2-0 data/DouriData_v2-0.json',
               'UthmanicDouri_v2-0 font/uthmanic_douri_v20.ttf', 6,
               'الدوري عن أبي عمرو', 'al-Duri from Abu Amr'),
+    # quran-ws has no al-Susi pages: sousi-kfqc-*.zip are made from the
+    # Complex's own PDF of the print by trace_print_pages.py.
+    'sousi': ('sousi', 'UthmanicSousi_v2-0.zip',
+              'UthmanicSousi_v2-0 data/SousiData_v2-0.json',
+              'UthmanicSousi_v2-0 font/uthmanic_sousi_v20.ttf', 10,
+              'السوسي عن أبي عمرو', 'al-Susi from Abu Amr'),
     'shubah': ('shubah', 'UthmanicShuba_v2-0.zip',
                'UthmanicShuba_v2-0 data/shubaData_v2-0.json',
                'UthmanicShuba_v2-0 font/uthmanic_shuba_v20.ttf', 9,
                'شعبة عن عاصم', "Shu'bah from Asim"),
 }
+
+# The Complex's PDF of the print, for the riwayat traced from it.
+PRINT_PDF = {'sousi': 'sousi-1.pdf'}
 
 
 def sha256(path):

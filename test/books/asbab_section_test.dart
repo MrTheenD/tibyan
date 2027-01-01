@@ -164,6 +164,8 @@ void main() {
       onAsbab: () {},
     );
     await pump(tester, panel(2));
+    await tester.tap(find.text('المزيد'));
+    await tester.pump();
     expect(find.text('أسباب النزول (٢)'), findsOneWidget);
     await pump(tester, panel(0));
     expect(find.textContaining('أسباب النزول'), findsNothing);

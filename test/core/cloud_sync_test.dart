@@ -326,13 +326,13 @@ void main() {
     'synced settings: chosen keys only, first sync adopts the cloud',
     () async {
       a.prefs.values['settings.style'] = 'zakhrafa';
-      a.prefs.values['settings.edition'] = 'shamarly';
+      a.prefs.values['settings.language'] = 'en';
       await a.sync();
       // b has its own (default) style before its first sync.
       b.prefs.values['settings.style'] = 'plain';
       await b.sync();
       expect(b.prefs.values['settings.style'], 'zakhrafa');
-      expect(b.prefs.values.containsKey('settings.edition'), isFalse);
+      expect(b.prefs.values.containsKey('settings.language'), isFalse);
       // A later choice on b goes to a.
       b.later();
       b.prefs.values['settings.style'] = 'night';

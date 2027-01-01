@@ -4,8 +4,10 @@ import 'prayer_calc.dart';
 import 'prayer_settings.dart';
 
 /// How far ahead alerts are scheduled. They are planned again whenever the
-/// app opens, so a week covers someone who does not open it for days.
-const prayerDaysAhead = 7;
+/// app opens, so twelve days cover someone who does not open it for a
+/// while (twelve days of the five prayers are sixty notifications, inside
+/// iOS's sixty-four pending limit; see [appleMaxPrayerAlerts]).
+const prayerDaysAhead = 12;
 
 /// Notification ids of the prayer alerts: [prayerIdBase] up to (not
 /// including) [prayerIdLimit]; clear of the khatma reminders (7100–7799).
@@ -16,10 +18,11 @@ const prayerIdLimit = prayerIdBase + prayerDaysAhead * _slotsPerDay;
 /// «جرّب الأذان»'s notification (outside the range a re-plan cancels).
 const prayerTestId = 9399;
 
-/// iOS keeps at most 64 pending notifications per app, and the khatma
-/// reminders need some: the prayer alerts take the earliest ones up to
-/// this many there.
-const appleMaxPrayerAlerts = 48;
+/// iOS keeps at most 64 pending notifications per app: twelve days of the
+/// five prayers are 60. That leaves 4 for everything else; «هل صليت؟»
+/// takes only what is left (prayed_asks.dart), and the khatma reminders
+/// share the same 64 slots.
+const appleMaxPrayerAlerts = 60;
 
 /// How soon an alert whose minute is still running fires.
 const lateFireDelay = Duration(seconds: 1);
@@ -135,7 +138,7 @@ List<PlannedAlert> planAlerts({
   final today = placeToday(place, now);
   final out = <PlannedAlert>[];
   for (var d = 0; d < prayerDaysAhead; d++) {
-    final date = today.add(Duration(days: d));
+    final date = addDays(today, d);
     final day = computeDay(place, date, settings);
     final ramadan = isRamadan(date, settings.hijriOffset);
     void add(PrayerKind p, AlertKind k, AlertSound sound, {int minutes = 0}) {

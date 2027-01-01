@@ -2,18 +2,26 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleListener;
+import 'package:flutter/material.dart' show SnackBarAction;
+import 'package:flutter/widgets.dart' show AppLifecycleListener, Text;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:drift/drift.dart' show TableUpdateQuery;
 
 import '../prayer/prayer_providers.dart' show iqamaProvider;
 import '../../core/db/habit_tables.dart' show newUuid;
+import '../../core/downloads/download_notices_host.dart' show appMessengerKey;
+import '../../core/downloads/download_registry.dart';
+import '../../core/router/app_router.dart' show appRouterProvider;
 import '../../core/settings/settings_controller.dart';
+import '../../core/ui/app_toast.dart';
+import '../../l10n/app_localizations.dart';
 import '../../core/sync/cloud/cloud_store.dart';
 import '../../core/sync/cloud/cloud_sync_engine.dart';
 import '../../core/sync/cloud/desktop_google_auth.dart';
 import '../../core/sync/cloud/google_drive_store.dart';
 import '../../core/sync/cloud/icloud_store.dart';
+import '../../core/sync/cloud/sync_providers.dart';
 import '../../core/sync/cloud/sync_records.dart';
 import '../khatma/khatma_providers.dart';
 import '../prayer/data/qibla_photo_sync.dart';
@@ -22,17 +30,83 @@ import '../mushaf/mushaf_providers.dart';
 import '../suggestions/suggestion_providers.dart'
     show suggestionsRefreshProvider;
 
-/// The reader's own cloud on this platform: iCloud on Apple devices,
-/// Google Drive on Android and on Windows/Linux (through the browser
-/// sign-in); none on the web.
+/// The platform of this build, in the names [SyncProviders] knows.
+String syncPlatformOs() => SyncProviders.osOf(
+  isWeb: kIsWeb,
+  isIOS: !kIsWeb && Platform.isIOS,
+  isMacOS: !kIsWeb && Platform.isMacOS,
+  isAndroid: !kIsWeb && Platform.isAndroid,
+  isWindows: !kIsWeb && Platform.isWindows,
+  isLinux: !kIsWeb && Platform.isLinux,
+);
+
+/// The platform, as a provider so tests can be an Apple device or a phone
+/// without one.
+final syncPlatformProvider = Provider<String>((ref) => syncPlatformOs());
+
+/// The reader's chosen cloud on this device ([SyncProvider.icloud] or
+/// [SyncProvider.gdrive]); null where the platform offers none.
+final syncProviderProvider =
+    NotifierProvider<SyncProviderController, SyncProvider?>(
+      SyncProviderController.new,
+    );
+
+class SyncProviderController extends Notifier<SyncProvider?> {
+  static const key = 'sync.cloud.provider';
+
+  @override
+  SyncProvider? build() {
+    final prefs = ref.read(sharedPreferencesProvider);
+    return SyncProviders.resolve(
+      os: ref.watch(syncPlatformProvider),
+      saved: prefs.getString(key),
+    );
+  }
+
+  /// Saves the reader's choice. Nothing is deleted from either cloud: the
+  /// other one keeps its copy. The next sync starts afresh for this
+  /// provider (its own file goes up, the records on it come down).
+  Future<void> select(SyncProvider p) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    await prefs.setString(key, p.id);
+    await prefs.remove(CloudSyncController.lastSyncKey);
+    await prefs.remove(CloudSyncEngine.uploadedHashKey);
+    state = p;
+    debugPrint(
+      'sync: provider -> ${p.id}; saved=${prefs.getString(key)} '
+      'hash=${prefs.getString(CloudSyncEngine.uploadedHashKey)}',
+    );
+  }
+}
+
+/// The iCloud store of this build (Apple).
+final icloudStoreProvider = Provider<CloudStore>((ref) => ICloudStore());
+
+/// The Google Drive store of this build, signed in by whichever client the
+/// platform has: google_sign_in on Android and on Apple, the browser flow
+/// on Windows and Linux.
+final googleDriveStoreProvider = Provider<CloudStore>((ref) {
+  if (!kIsWeb && (Platform.isIOS || Platform.isMacOS)) {
+    return GoogleDriveStore.withAppleSignIn();
+  }
+  if (!kIsWeb && Platform.isAndroid) {
+    return GoogleDriveStore.withGoogleSignIn();
+  }
+  return desktopGoogleDriveStore(prefs: ref.read(sharedPreferencesProvider));
+});
+
+/// The reader's own cloud on this platform: iCloud on Apple devices, or
+/// Google Drive — the primary there on Android and Windows/Linux, and the
+/// second choice on Apple. None on the web.
 final cloudStoreProvider = Provider<CloudStore?>((ref) {
   if (kIsWeb) return null;
-  if (Platform.isIOS || Platform.isMacOS) return ICloudStore();
-  if (Platform.isAndroid) return GoogleDriveStore.withGoogleSignIn();
-  if (Platform.isWindows || Platform.isLinux) {
-    return desktopGoogleDriveStore(prefs: ref.read(sharedPreferencesProvider));
-  }
-  return null;
+  final os = ref.watch(syncPlatformProvider);
+  final p = ref.watch(syncProviderProvider) ?? SyncProviders.resolve(os: os);
+  return switch (p) {
+    SyncProvider.icloud => ref.watch(icloudStoreProvider),
+    SyncProvider.gdrive => ref.watch(googleDriveStoreProvider),
+    null => null,
+  };
 });
 
 enum SyncPhase { idle, syncing, failed }
@@ -75,6 +149,22 @@ final cloudSyncProvider = NotifierProvider<CloudSyncController, CloudSyncState>(
   CloudSyncController.new,
 );
 
+/// What the screen shows before a provider switch: the two clouds and how
+/// many device files each one has. Nothing is deleted on either side.
+class SyncSwitchPreview {
+  const SyncSwitchPreview({
+    required this.from,
+    required this.to,
+    required this.fromDevices,
+    required this.toDevices,
+  });
+
+  final SyncProvider from;
+  final SyncProvider to;
+  final int fromDevices;
+  final int toDevices;
+}
+
 /// «المزامنة»: off until the reader switches it on. Then it syncs at start,
 /// when the app comes back, a little after a change, and on «زامن الآن».
 /// It never blocks the screen: a failed sync is tried again next time.
@@ -82,6 +172,9 @@ class CloudSyncController extends Notifier<CloudSyncState> {
   static const enabledKey = 'sync.cloud.enabled';
   static const lastSyncKey = 'sync.cloud.lastSync';
   static const deviceIdKey = 'sync.deviceId';
+
+  /// The one-time «there are downloads on your other devices» notice.
+  static const otherDownloadsNoticeKey = 'downloads.fromDevices.seen';
 
   /// How long after a change the sync waits for more changes.
   static const debounce = Duration(seconds: 20);
@@ -208,6 +301,100 @@ class CloudSyncController extends Notifier<CloudSyncState> {
     await store.disconnect();
   }
 
+  /// What would move when the reader switches to [to]: how many device
+  /// files each side has. Never changes anything, on either side.
+  Future<SyncSwitchPreview> previewSwitch(SyncProvider to) async {
+    final from = ref.read(syncProviderProvider) ?? to;
+    final current = storeFor(from);
+    final target = storeFor(to);
+    Future<int> files(CloudStore? s) async {
+      if (s == null) return 0;
+      try {
+        return (await s.readAll()).length;
+      } on Object catch (e) {
+        debugPrint('sync preview: $e');
+        return 0;
+      }
+    }
+
+    return SyncSwitchPreview(
+      from: from,
+      to: to,
+      fromDevices: await files(current),
+      toDevices: await files(target),
+    );
+  }
+
+  /// Signs in to [to] (Google asks once) without switching to it yet.
+  /// Returns whether the provider can be used now.
+  Future<bool> connectProvider(SyncProvider to) async {
+    final store = storeFor(to);
+    if (store == null) return false;
+    try {
+      return await store.connect();
+    } on CloudConnectException {
+      rethrow;
+    } on Object catch (e) {
+      debugPrint('sync connect: $e');
+      return false;
+    }
+  }
+
+  CloudStore? storeFor(SyncProvider p) => switch (p) {
+    SyncProvider.icloud => ref.read(icloudStoreProvider),
+    SyncProvider.gdrive => ref.read(googleDriveStoreProvider),
+  };
+
+  /// Why the provider this device is not using cannot be used here, if it
+  /// cannot (a build without its client, or a phone without Google Play
+  /// services). Null when the reader could switch to it.
+  Future<CloudUnavailable?> otherAvailability() async {
+    final os = ref.read(syncPlatformProvider);
+    if (!SyncProviders.hasChoice(os)) return CloudUnavailable.unsupported;
+    final current = ref.read(syncProviderProvider);
+    for (final p in SyncProviders.forPlatform(os)) {
+      if (p == current) continue;
+      final store = storeFor(p);
+      if (store == null) return CloudUnavailable.unsupported;
+      try {
+        return await store.unavailable();
+      } on Object catch (e) {
+        debugPrint('sync other: $e');
+        return CloudUnavailable.notInThisBuild;
+      }
+    }
+    return CloudUnavailable.unsupported;
+  }
+
+  /// Switches this device to another provider, after the reader has seen
+  /// the preview. Nothing is deleted from the one left behind, and if sync
+  /// is on it signs in again when the new cloud needs it and syncs at once,
+  /// so the reader never has to switch sync off and on by hand.
+  Future<void> selectProvider(SyncProvider to) async {
+    final wasEnabled = state.enabled;
+    await _running;
+    await ref.read(syncProviderProvider.notifier).select(to);
+    if (!wasEnabled) return;
+    final store = _store;
+    if (store == null) return;
+    var why = await store.unavailable();
+    debugPrint('sync: switched to ${to.id}; unavailable=$why');
+    if (why == CloudUnavailable.noAccount) {
+      try {
+        await store.connect();
+      } on CloudConnectException catch (e) {
+        debugPrint('sync: sign-in after switch failed: $e');
+        return;
+      }
+      why = await store.unavailable();
+      debugPrint('sync: after sign-in to ${to.id}: unavailable=$why');
+      if (why != null) return;
+    }
+    if (why != null) return;
+    await syncNow();
+    debugPrint('sync: switched to ${to.id} and synced');
+  }
+
   /// Syncs now unless a sync is running (then waits for it).
   Future<void> syncNow() {
     final running = _running;
@@ -218,10 +405,14 @@ class CloudSyncController extends Notifier<CloudSyncState> {
 
   Future<void> _syncOnce() async {
     final store = _store;
-    if (store == null || !state.enabled) return;
+    if (store == null || !state.enabled) {
+      debugPrint('sync: skipped; store=$store enabled=${state.enabled}');
+      return;
+    }
     _timer?.cancel();
     final why = await store.unavailable();
     if (why != null) {
+      debugPrint('sync: ${store.kind} unavailable: $why');
       state = state.copyWith(unavailable: () => why, phase: SyncPhase.failed);
       return;
     }
@@ -229,7 +420,16 @@ class CloudSyncController extends Notifier<CloudSyncState> {
     try {
       _applying = true;
       final report = await _engine(store).sync();
+      debugPrint(
+        'sync: done ${store.kind} uploaded=${report.uploaded} '
+        'applied=${report.applied}',
+      );
       await _afterApply(report.changedEntities);
+      try {
+        await _noticeOtherDownloads();
+      } on Object catch (e) {
+        debugPrint('downloads notice: $e');
+      }
       // «أماكني»: the rooms' photos, after their records. A failure here
       // leaves the records synced; the photos go next time.
       try {
@@ -252,6 +452,40 @@ class CloudSyncController extends Notifier<CloudSyncState> {
       // Writes made by the sync itself are not changes to sync again.
       Future.delayed(const Duration(milliseconds: 50), () => _applying = false);
     }
+  }
+
+  /// Tells the reader when a device syncs in downloads this one lacks:
+  /// once per item (a later item brings the notice again). The Downloads
+  /// Center always lists them all.
+  Future<void> _noticeOtherDownloads() async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    final seen = prefs.getStringList(otherDownloadsNoticeKey) ?? const [];
+    final items = await ref.read(downloadRegistryProvider).remote();
+    String idOf(RemoteDownload d) => '${d.kind.name}:${d.itemId}';
+    final fresh = [
+      for (final i in items)
+        if (!seen.contains(idOf(i))) i,
+    ];
+    if (fresh.isEmpty) return;
+    final messenger = appMessengerKey.currentState;
+    final ctx = appMessengerKey.currentContext;
+    if (messenger == null || ctx == null || !ctx.mounted) return;
+    final l = AppLocalizations.of(ctx);
+    messenger.showSnackBar(
+      appToast(
+        content: Text(l.downloadsFromDevicesNotice),
+        action: SnackBarAction(
+          label: l.downloadsOpen,
+          // The messenger's own context sits above the router, so
+          // `GoRouter.maybeOf` finds nothing; go through the app's router.
+          onPressed: () =>
+              unawaited(ref.read(appRouterProvider).push<void>('/downloads')),
+        ),
+      ),
+    );
+    await prefs.setStringList(otherDownloadsNoticeKey, [
+      for (final i in items) idOf(i),
+    ]);
   }
 
   /// What shows the synced records is worked out again, without a restart.

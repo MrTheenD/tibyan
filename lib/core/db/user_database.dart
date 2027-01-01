@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'download_tables.dart';
 import 'habit_tables.dart';
 import 'hifz_tables.dart';
 import 'prayer_log_tables.dart';
@@ -158,6 +159,7 @@ class ReadingPositions extends Table {
     TilawaHifzGoals,
     UserBadges,
     SearchHistoryEntries,
+    DownloadItems,
   ],
 )
 class UserDatabase extends _$UserDatabase {
@@ -166,13 +168,23 @@ class UserDatabase extends _$UserDatabase {
   UserDatabase.open() : super(driftDatabase(name: 'user'));
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       if (from < 2) {
-        await m.addColumn(bookmarkSets, bookmarkSets.kind);
+        // Guarded like the later steps: an upgrade cut short before its
+        // version was written runs again from here.
+        final have = {
+          for (final r in await customSelect(
+            'PRAGMA table_info("bookmark_sets")',
+          ).get())
+            r.read<String>('name'),
+        };
+        if (!have.contains('kind')) {
+          await m.addColumn(bookmarkSets, bookmarkSets.kind);
+        }
       }
       if (from < 3) {
         // Khatma, reading reports, tadabbur journal and the sync outbox.
@@ -291,9 +303,11 @@ class UserDatabase extends _$UserDatabase {
           await m.createTable(featureUsages);
         }
       }
-      if (from < 15) {
+      if (from < 16) {
         // Offline Tilawa v5 sessions, timestamped mistakes, Hifz goals,
-        // local milestone badges, and voice/text search history.
+        // local milestone badges, voice/text search history, and «التحميلات»
+        // download registry. Guarded so upgrades from either upstream v15 or
+        // fork v15 create any missing table cleanly.
         final have = {
           for (final r in await customSelect(
             "SELECT name FROM sqlite_master WHERE type = 'table'",
@@ -314,6 +328,9 @@ class UserDatabase extends _$UserDatabase {
         }
         if (!have.contains('search_history_entries')) {
           await m.createTable(searchHistoryEntries);
+        }
+        if (!have.contains('download_item')) {
+          await m.createTable(downloadItems);
         }
       }
     },

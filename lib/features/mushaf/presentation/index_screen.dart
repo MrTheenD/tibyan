@@ -155,27 +155,23 @@ class _IndexScreenState extends ConsumerState<IndexScreen> {
                                 current: widget.juz,
                                 title: (n) => l.juzLabel(n),
                               ),
-                              // The riwayat's hizb divisions are not in their
-                              // sources.
-                              if (riwaya != null)
-                                Center(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(32),
-                                    child: Text(
-                                      riwaya.hasWordBoxes
-                                          ? l.riwayaGaps
-                                          : '${l.riwayaGaps}\n\n${l.riwayaNoWordBoxes}',
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                )
-                              else
-                                _StartsTab(
-                                  surahs: surahs,
-                                  starts: ref.watch(hizbStartsProvider).value,
-                                  current: widget.hizb,
-                                  title: (n) => l.hizbLabel(n),
-                                ),
+                              _StartsTab(
+                                surahs: surahs,
+                                // A riwaya edition: its own hizb starts.
+                                starts: riwaya != null
+                                    ? [
+                                        for (final v in riwaya.hizbStarts())
+                                          riwaya.row(v),
+                                      ]
+                                    : ref.watch(hizbStartsProvider).value,
+                                current: widget.hizb,
+                                title: (n) => l.hizbLabel(n),
+                                note: riwaya == null
+                                    ? null
+                                    : riwaya.hasWordBoxes
+                                    ? l.riwayaGaps
+                                    : '${l.riwayaGaps}\n\n${l.riwayaNoWordBoxes}',
+                              ),
                               PagesMap(current: widget.page),
                               FawasilIndexTab(
                                 onOpen: (f) => openVerse(
@@ -184,6 +180,7 @@ class _IndexScreenState extends ConsumerState<IndexScreen> {
                                   surah: f.surah,
                                   ayah: f.ayah,
                                   entry: EntryPoint.bookmark,
+                                  glow: true,
                                 ),
                               ),
                             ],
@@ -906,12 +903,16 @@ class _StartsTab extends ConsumerWidget {
     required this.starts,
     required this.current,
     required this.title,
+    this.note,
   });
 
   final List<SurahRow> surahs;
   final List<AyahRow>? starts;
   final int? current;
   final String Function(String n) title;
+
+  /// Said under the list.
+  final String? note;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -923,28 +924,43 @@ class _StartsTab extends ConsumerWidget {
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: ContentWidth.text),
-        child: _CurrentList(
-          count: list.length,
-          currentIndex: current == null ? null : current! - 1,
-          itemBuilder: (context, i, isCurrent) {
-            final a = list[i];
-            // Rows of a riwaya edition carry its own numbers and page.
-            final page = a.pageIn(ref.watch(editionProvider));
-            return IndexWarmRow(
-              page: page,
-              child: _Row(
-                current: isCurrent,
-                badge: digits(i + 1),
-                title: title(digits(i + 1)),
-                subtitle: l.juzStartsAt(
-                  surahName(context, surahs[a.surah - 1]),
-                  digits(a.number),
-                ),
-                trailing: l.pageShort(digits(page)),
-                onTap: () => openPage(context, ref, page),
+        child: Column(
+          children: [
+            Expanded(
+              child: _CurrentList(
+                count: list.length,
+                currentIndex: current == null ? null : current! - 1,
+                itemBuilder: (context, i, isCurrent) {
+                  final a = list[i];
+                  // Rows of a riwaya edition carry its own numbers and page.
+                  final page = a.pageIn(ref.watch(editionProvider));
+                  return IndexWarmRow(
+                    page: page,
+                    child: _Row(
+                      current: isCurrent,
+                      badge: digits(i + 1),
+                      title: title(digits(i + 1)),
+                      subtitle: l.juzStartsAt(
+                        surahName(context, surahs[a.surah - 1]),
+                        digits(a.number),
+                      ),
+                      trailing: l.pageShort(digits(page)),
+                      onTap: () => openPage(context, ref, page),
+                    ),
+                  );
+                },
               ),
-            );
-          },
+            ),
+            if (note case final note?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: Text(
+                  note,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+          ],
         ),
       ),
     );

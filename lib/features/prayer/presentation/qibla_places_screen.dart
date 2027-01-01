@@ -18,6 +18,7 @@ import '../data/qibla_places_repository.dart';
 import '../domain/qibla.dart';
 import '../domain/qibla_places.dart';
 import 'qibla_places_widgets.dart';
+import '../../../core/ui/meta_separator.dart';
 
 /// Whether this device takes a room's qibla photo: a phone (camera and
 /// compass). The Mac shows and shares photos taken on the phone.
@@ -415,7 +416,7 @@ class QiblaRoomScreen extends ConsumerWidget {
                       ),
                       onPressed: () => ref.read(qiblaShareProvider)(
                         file,
-                        l.qiblaShareCaption(s.name, owner.row.name),
+                        plainMeta(l.qiblaShareCaption(s.name, owner.row.name)),
                       ),
                       icon: const Icon(Icons.share_outlined),
                       label: Text(l.qiblaShare),

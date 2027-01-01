@@ -14,8 +14,9 @@ enum ModeSetting { system, light, white, night, black }
 enum LanguageSetting { system, ar, en }
 
 /// Mushaf edition shown in the page view: the two Madina prints and the
-/// Shamarly (Egyptian) print in the riwaya of Hafs, and the KFGQPC Madina
-/// mushafs of four other riwayat.
+/// Shamarly (Egyptian) print in the riwaya of Hafs, the KFGQPC Madina
+/// mushafs of five other riwayat, and the riwayat that come from the server
+/// after a release ([MushafEditionPages.fromServer]).
 enum MushafEdition {
   madina1441,
   madina1405,
@@ -23,13 +24,29 @@ enum MushafEdition {
   warsh,
   qalun,
   douri,
+  sousi,
   shubah,
+  bazzi,
+  qunbul,
+  khalaf,
+  hisham,
 }
 
 /// The riwaya an edition is printed in. Verse numbers follow the riwaya's
 /// own count; tafsir, translation and bookmarks use Hafs numbers, reached
 /// through each riwaya's verse map.
-enum Riwaya { hafs, warsh, qalun, douri, shubah }
+enum Riwaya {
+  hafs,
+  warsh,
+  qalun,
+  douri,
+  sousi,
+  shubah,
+  bazzi,
+  qunbul,
+  khalaf,
+  hisham,
+}
 
 extension MushafEditionPages on MushafEdition {
   /// Pages of the printed mushaf, numbered from 1. Shamarly: page 1 is the
@@ -40,12 +57,28 @@ extension MushafEditionPages on MushafEdition {
     MushafEdition.warsh => Riwaya.warsh,
     MushafEdition.qalun => Riwaya.qalun,
     MushafEdition.douri => Riwaya.douri,
+    MushafEdition.sousi => Riwaya.sousi,
     MushafEdition.shubah => Riwaya.shubah,
+    MushafEdition.bazzi => Riwaya.bazzi,
+    MushafEdition.qunbul => Riwaya.qunbul,
+    MushafEdition.khalaf => Riwaya.khalaf,
+    MushafEdition.hisham => Riwaya.hisham,
     _ => Riwaya.hafs,
   };
 
   /// A riwaya other than Hafs, numbered by its own count.
   bool get isRiwaya => riwaya != Riwaya.hafs;
+
+  /// Not in this version of the app: shown only when the signed list on our
+  /// server offers it or its pack is on the device (`availableEditionsProvider`).
+  /// Never list [MushafEdition.values] to the reader.
+  bool get fromServer => switch (this) {
+    MushafEdition.bazzi ||
+    MushafEdition.qunbul ||
+    MushafEdition.khalaf ||
+    MushafEdition.hisham => true,
+    _ => false,
+  };
 
   /// Drawn from KFGQPC's SVG page artwork (the new Madina edition and the
   /// riwaya editions).
@@ -216,10 +249,12 @@ class AppSettings {
     this.repeat = 1,
     this.repeatSilence = 0,
     this.verseRepeat = 1,
+    this.repeatCumulative = false,
     this.playbackSpeed = 1.0,
     this.underVerse = const [],
     this.splitTranslation = false,
     this.twoPageSpread = true,
+    this.zoomControls = true,
     this.landscapeFit = LandscapeFit.width,
     this.oneVerseAutoSeconds = 0,
     this.elderlyMode = false,
@@ -359,6 +394,9 @@ class AppSettings {
   /// (for hifz); 0 repeats it until stopped.
   final int verseRepeat;
 
+  /// «تراكمي»: the repeat sheet's pattern, adding one verse at a time.
+  final bool repeatCumulative;
+
   /// Recitation speed (1.0 as recorded).
   final double playbackSpeed;
 
@@ -372,6 +410,9 @@ class AppSettings {
 
   /// Wide screens held sideways: two pages side by side.
   final bool twoPageSpread;
+
+  /// The zoom buttons over the page, on a computer or a tablet.
+  final bool zoomControls;
 
   /// A phone held sideways: the page fitted to the width or to the height.
   final LandscapeFit landscapeFit;
@@ -544,10 +585,12 @@ class AppSettings {
     int? repeat,
     int? repeatSilence,
     int? verseRepeat,
+    bool? repeatCumulative,
     double? playbackSpeed,
     List<int>? underVerse,
     bool? splitTranslation,
     bool? twoPageSpread,
+    bool? zoomControls,
     LandscapeFit? landscapeFit,
     int? oneVerseAutoSeconds,
     bool? elderlyMode,
@@ -619,10 +662,12 @@ class AppSettings {
     repeat: repeat ?? this.repeat,
     repeatSilence: repeatSilence ?? this.repeatSilence,
     verseRepeat: verseRepeat ?? this.verseRepeat,
+    repeatCumulative: repeatCumulative ?? this.repeatCumulative,
     playbackSpeed: playbackSpeed ?? this.playbackSpeed,
     underVerse: underVerse ?? this.underVerse,
     splitTranslation: splitTranslation ?? this.splitTranslation,
     twoPageSpread: twoPageSpread ?? this.twoPageSpread,
+    zoomControls: zoomControls ?? this.zoomControls,
     landscapeFit: landscapeFit ?? this.landscapeFit,
     oneVerseAutoSeconds: oneVerseAutoSeconds ?? this.oneVerseAutoSeconds,
     elderlyMode: elderlyMode ?? this.elderlyMode,

@@ -87,7 +87,6 @@ class TasmeePage extends ConsumerWidget {
     final s = state;
 
     final hidden = <VerseKey>{};
-    final hiddenWords = <VerseKey, List<Rect>>{};
     final revealedWords = <VerseKey, List<Rect>>{};
     final tints = <Color, List<Rect>>{};
     final marks = <(_Mark, Rect)>[];
@@ -114,7 +113,7 @@ class TasmeePage extends ConsumerWidget {
     } else {
       for (final MapEntry(key: v, value: ws) in byVerse.entries) {
         inRange.add(v);
-        final covered = <Rect>[];
+        var covered = false;
         final shown = <Rect>[];
         var anyHidden = false;
         var hasWordBoxes = false;
@@ -125,7 +124,7 @@ class TasmeePage extends ConsumerWidget {
           final hint = s.hinted.contains(w.index);
           if (status == WordStatus.hidden && !hint && !s.revealAll) {
             anyHidden = true;
-            covered.addAll(rects);
+            covered = true;
             if (w.index == s.cursor && rects.isNotEmpty) {
               marks.add((_Mark.caret, _union(rects)));
             }
@@ -163,9 +162,8 @@ class TasmeePage extends ConsumerWidget {
               tint(t.muted.withValues(alpha: 0.55), rects);
           }
         }
-        if (covered.isNotEmpty) {
+        if (covered) {
           hidden.add(v);
-          hiddenWords[v] = covered;
           if (shown.isNotEmpty) revealedWords[v] = shown;
         } else if (!hasWordBoxes && anyHidden) {
           // Editions without per-word boxes for this verse (e.g. a classic
@@ -205,7 +203,6 @@ class TasmeePage extends ConsumerWidget {
               }
             },
       hidden: hidden,
-      hiddenWords: hiddenWords,
       revealedWords: revealedWords,
       wordTints: tints,
       wordOverlay: marks.isEmpty

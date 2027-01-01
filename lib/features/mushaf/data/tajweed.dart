@@ -103,7 +103,7 @@ const defaultTajweedHues = <TajweedRule, TajweedHue?>{
 };
 
 /// Whether [edition] has tajweed data. The riwaya editions have none: no
-/// reviewed source annotates Warsh, Qalun, al-Duri or Shu'bah, and no rule
+/// reviewed source annotates Warsh, Qalun, al-Duri, al-Susi or Shu'bah, and no rule
 /// is made up for a riwaya (docs/MISSING_DATA.md, gap 10).
 bool editionHasTajweed(MushafEdition edition) => !edition.isRiwaya;
 

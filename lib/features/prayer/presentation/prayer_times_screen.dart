@@ -20,6 +20,7 @@ import 'prayer_widgets.dart';
 import 'qibla_screen.dart' show qiblaLocation;
 import 'prayer_tracker_screen.dart';
 import '../data/prayer_log_repository.dart';
+import '../../../core/ui/meta_separator.dart';
 
 const prayerTimesLocation = '/prayer';
 
@@ -119,7 +120,7 @@ class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
                     ),
                     onPressed: _changePlace,
                     icon: const Icon(Icons.place_outlined, size: 18),
-                    label: Text(
+                    label: MetaText(
                       place == null
                           ? l.prayerChooseCity
                           : '${place.label(arabic)} · ${l.prayerChangePlace}',
@@ -137,7 +138,7 @@ class _PrayerTimesScreenState extends ConsumerState<PrayerTimesScreen> {
                     const SizedBox(height: 14),
                     _TimesList(settings: s, place: place, now: _now),
                     const SizedBox(height: 12),
-                    Text(
+                    MetaText(
                       l.prayerMethodLine(
                         methodName(l, s.effectiveMethod),
                         asrName(l, s.asr),
@@ -298,7 +299,7 @@ class _NextCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Flexible(
-                        child: Text(
+                        child: MetaText(
                           dateLine(l, today, settings.hijriOffset),
                           style: TextStyle(
                             color: t.muted,
@@ -385,9 +386,11 @@ class _TimesList extends ConsumerWidget {
       final name = dayPrayerName(l, p, day[p], place);
       final time = formatPrayerTime(l, day[p], place);
       // The same summary as «أذان كل صلاة» in the settings.
-      final summary = obligatory
-          ? prayerAdhanSummary(l, settings.customOf(p))
-          : null;
+      final custom = obligatory ? settings.customOf(p) : null;
+      final summary = obligatory ? prayerAdhanSummary(l, custom) : null;
+      final wrapSummary =
+          custom?.sound == AlertSound.adhan &&
+          custom?.length == AdhanLength.short;
       final style = TextStyle(
         fontSize: 16,
         fontWeight: current ? FontWeight.w700 : FontWeight.w400,
@@ -405,7 +408,7 @@ class _TimesList extends ConsumerWidget {
                 child: Semantics(
                   label: summary == null
                       ? '$name $time'
-                      : '$name $time · $summary',
+                      : spokenMeta('$name $time · $summary'),
                   excludeSemantics: true,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
@@ -418,11 +421,13 @@ class _TimesList extends ConsumerWidget {
                             children: [
                               Text(name, style: style),
                               if (summary != null)
-                                Text(
+                                MetaText(
                                   summary,
                                   key: ValueKey('prayer-summary-${p.name}'),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: wrapSummary ? null : 1,
+                                  overflow: wrapSummary
+                                      ? TextOverflow.clip
+                                      : TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: t.muted,
@@ -456,7 +461,7 @@ class _TimesList extends ConsumerWidget {
                   onPressed: () =>
                       showPrayedSheet(context, ref, p, today, current: null),
                   child: Semantics(
-                    label: '${l.prayedAction} · $name',
+                    label: spokenMeta('${l.prayedAction} · $name'),
                     excludeSemantics: true,
                     // Stays a short tag beside the time at any text size.
                     child: MediaQuery.withClampedTextScaling(
@@ -468,7 +473,7 @@ class _TimesList extends ConsumerWidget {
               else if (obligatory && !day[p].isAfter(now))
                 IconButton(
                   key: ValueKey('prayer-prayed-${p.name}'),
-                  tooltip: '${prayedName(l, marks[p]!)} · $name',
+                  tooltip: '${prayedName(l, marks[p]!)} – $name',
                   onPressed: () => showPrayedSheet(
                     context,
                     ref,
@@ -482,7 +487,7 @@ class _TimesList extends ConsumerWidget {
                 key: ValueKey('prayer-sound-${p.name}'),
                 tooltip: sound == null
                     ? l.reminderNone
-                    : '${summary ?? soundName(l, sound)} · $name',
+                    : plainMeta('${summary ?? soundName(l, sound)} – $name'),
                 onPressed: obligatory
                     ? () => showPrayerAlertSheet(context, p)
                     : () => context.push('$prayerTimesLocation/settings'),

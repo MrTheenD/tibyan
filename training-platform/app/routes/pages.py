@@ -109,7 +109,9 @@ def home_context(request: Request, db: Session) -> dict:
 @router.get("/next")
 def home_next(request: Request):
     """The redesign was previewed here; it is the home page now."""
-    return RedirectResponse(f"{ROOT_ORIGIN}{lang_prefix(request)}/", status_code=301)
+    query = f"?{request.url.query}" if request.url.query else ""
+    prefix = "/en" if request.scope.get("tibyan_lang") == "en" else ""
+    return RedirectResponse(f"{ROOT_ORIGIN}{prefix}/{query}", status_code=301)
 
 
 @router.get("/download")
@@ -129,7 +131,7 @@ def download_page(request: Request):
 
 
 # Informational pages of altibyan.app (Arabic here, English under /en).
-SITE_PAGES = ("/features", "/about", "/sources", "/changelog", "/technology", "/help", "/press")
+SITE_PAGES = ("/features", "/memorization", "/about", "/sources", "/changelog", "/technology", "/help", "/press")
 
 
 def _site_page(request: Request, path: str, template: str, **context):
@@ -141,6 +143,11 @@ def _site_page(request: Request, path: str, template: str, **context):
 @router.get("/features")
 def features_page(request: Request):
     return _site_page(request, "/features", "features.html")
+
+
+@router.get("/memorization")
+def memorization_page(request: Request):
+    return _site_page(request, "/memorization", "memorization.html")
 
 
 @router.get("/about")

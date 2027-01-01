@@ -114,6 +114,7 @@ final class RecitationPositionEvent extends RecitationEngineEvent {
     this.state = 'locked',
     this.expected,
     this.withdrawn = const [],
+    this.observed = const [],
   });
 
   final RecitationWordRef word;
@@ -121,6 +122,7 @@ final class RecitationPositionEvent extends RecitationEngineEvent {
   final String state;
   final RecitationWordRef? expected;
   final List<RecitationWordRef> withdrawn;
+  final List<RecitationWordRef> observed;
 }
 
 /// Mistake created, escalated (`due: true` / `confirmed`), or resolved.

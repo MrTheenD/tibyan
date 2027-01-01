@@ -344,7 +344,7 @@ class _StyleEditor extends ConsumerWidget {
           children: [
             ChoiceChip(
               key: ValueKey('$keyPrefix-default'),
-              label: Text(
+              label: MetaText(
                 '${l.fasilDefaultOption} · ${name(effectiveDefault)}',
               ),
               selected: selected == null,
@@ -810,7 +810,7 @@ class _FasilTile extends ConsumerWidget {
             children: [
               PopupMenuButton<_Action>(
                 key: ValueKey('fawasil-menu-${fasil.id}'),
-                tooltip: '${l.fasilMoveTo} · ${fasil.name}',
+                tooltip: '${l.fasilMoveTo} – ${fasil.name}',
                 onSelected: act,
                 itemBuilder: (_) => [
                   PopupMenuItem(

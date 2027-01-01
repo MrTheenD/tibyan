@@ -104,6 +104,9 @@ class PrayerNative(
                         call.argument<String>("stopLabel"),
                         // From the app: the reader's own action.
                         manual = true,
+                        // A quiet start (the salawat reminder) is not the
+                        // adhan: no full-screen scene, a low notice.
+                        quiet = call.argument<Boolean>("quiet") ?: false,
                     )
                     result.success(null)
                 }
@@ -129,6 +132,12 @@ class PrayerNative(
                     (activity as? MainActivity)?.leaveLockScreen(call.argument<Boolean>("open") ?: false)
                     result.success(null)
                 }
+                // The app's mute button: the same toggle as a volume key.
+                "toggleMute" -> result.success(AdhanService.toggleMuteFromApp())
+                // Where the file sounding is (the reminder screen's bar).
+                "progress" -> result.success(
+                    AdhanService.progressMs()?.let { mapOf("pos" to it[0], "dur" to it[1]) },
+                )
                 "canExact" -> result.success(AdhanAlarms.canExact(ctx))
                 "requestExact" -> {
                     SettingsLinks.open(activity, SettingsLinks.Link.EXACT)
@@ -149,6 +158,12 @@ class PrayerNative(
                 "drainPrayed" -> result.success(PrayedAsk.drain(ctx))
                 "health" -> result.success(AdhanHealth.read(ctx).toMap())
                 "healthNotice" -> result.success(AdhanHealth.notifyIfDue(ctx))
+                "adhkarHealth" -> result.success(AdhkarHealth.read(ctx).toMap())
+                "adhkarHealthNotice" -> result.success(AdhkarHealth.notifyIfDue(ctx))
+                "openAdhkarChannelSettings" -> {
+                    AdhkarHealth.openChannelSettings(activity)
+                    result.success(null)
+                }
                 "openNotificationSettings" -> {
                     SettingsLinks.open(activity, SettingsLinks.Link.NOTIFICATIONS)
                     result.success(null)
@@ -174,6 +189,14 @@ class PrayerNative(
         }
         AdhanService.onPart = { src ->
             activity.runOnUiThread { channel.invokeMethod("part", src) }
+        }
+        // Mute toggled by a volume key or the app: the reminder screen follows.
+        AdhanService.onMuted = { muted ->
+            activity.runOnUiThread { channel.invokeMethod("muted", muted) }
+        }
+        // «نعم، صليت» while the app is running: the Dart side takes it in now.
+        PrayedAsk.onMarked = {
+            activity.runOnUiThread { channel.invokeMethod("prayedMarked", null) }
         }
     }
 
@@ -458,6 +481,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
                 AdhanAlarms.arm(context)
                 if (intent.action != AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) {
                     AdhanHealth.checkAfterUpdate(context)
+                    AdhkarHealth.checkAfterUpdate(context)
                 }
                 return
             }

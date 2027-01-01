@@ -63,7 +63,7 @@ void main() {
     // Downloading it again queues a fresh task from the mirror.
     await packs.enqueue(warsh, 'ورش');
     expect(fake.enqueued.single.taskId, warsh.id);
-    expect(fake.enqueued.single.url, warsh.url);
+    expect(fake.enqueued.single.url, warsh.sources.first);
 
     // The bundled Madina 1441 is never deletable and stays installed.
     final bundled = PagePackInstaller(

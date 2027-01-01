@@ -36,7 +36,7 @@ class NativeAdhan {
   /// The prayer's own time: the alert's identity (it fires once).
   final DateTime prayerAt;
 
-  /// The short cut («حي على الصلاة»), for the phone in use.
+  /// The short adhan (under 30 seconds), for the phone in use.
   final List<String> shortFiles;
 
   /// Pairs a before-adhan recording with the adhan it belongs to.
@@ -157,6 +157,12 @@ class PrayerNative {
         if (call.arguments != true) playingPart.value = null;
       } else if (call.method == 'part') {
         playingPart.value = call.arguments as String?;
+      } else if (call.method == 'prayedMarked') {
+        // Android: «نعم، صليت» pressed while the app is running.
+        prayedMarked.value++;
+      } else if (call.method == 'muted') {
+        // Android: mute toggled by a volume key or the app's button.
+        muted.value = call.arguments == true;
       }
     });
   }
@@ -169,9 +175,18 @@ class PrayerNative {
   /// Whether the adhan is playing (any player).
   final playing = ValueNotifier<bool>(false);
 
+  /// Android: bumped when «نعم، صليت» is pressed on a notification while
+  /// the app is running, so the mark is taken into «صلواتي» at once.
+  final prayedMarked = ValueNotifier<int>(0);
+
   /// The last alert played only the short tone (its muezzin's recording
   /// was missing): the adhan scene then stays until the reader closes it.
   final toneEnded = ValueNotifier<bool>(false);
+
+  /// Android: the playing queue is muted (the volume keys or the reminder
+  /// screen's button). Not kept across a new play: the service starts
+  /// unmuted.
+  final muted = ValueNotifier<bool>(false);
 
   /// What the app last started (null after a stop).
   final session = ValueNotifier<AdhanSession?>(null);
@@ -184,7 +199,7 @@ class PrayerNative {
   /// Android: reads which file the service plays now (the scene may have
   /// opened after the service had already started).
   Future<void> syncPlayingPart() async {
-    if (!_android) return;
+    if (!isAndroid) return;
     final src = await _call<String>('playingPart');
     if (playingPart.value != src) playingPart.value = src;
   }
@@ -261,6 +276,7 @@ class PrayerNative {
         'preview': preview,
         'volume': volume,
         'stopLabel': stopLabel,
+        'quiet': quiet,
       });
       return;
     }
@@ -314,8 +330,29 @@ class PrayerNative {
   /// An adhan (not the salawat) is sounding.
   bool get adhanPlaying => playing.value && !playingQuiet;
 
+  /// Android: where the file sounding is, in ms ([pos] of [dur], dur -1
+  /// when unknown), or null while nothing plays.
+  Future<({int pos, int dur})?> playbackProgress() async {
+    if (!Platform.isAndroid) return null;
+    final m = await _call<Map<dynamic, dynamic>>('progress');
+    if (m == null) return null;
+    return (pos: (m['pos'] as num).toInt(), dur: (m['dur'] as num).toInt());
+  }
+
+  /// Android: toggles mute of what is playing, the same toggle as a volume
+  /// key. Returns the new state, or null when nothing plays.
+  Future<bool?> toggleMute() async {
+    if (Platform.isAndroid) {
+      final v = await _call<bool>('toggleMute');
+      if (v != null) muted.value = v;
+      return v;
+    }
+    return null;
+  }
+
   Future<void> stop() async {
     stoppedAt = DateTime.now();
+    muted.value = false;
     stoppedQuiet = playingQuiet;
     playing.value = false;
     playingPart.value = null;
@@ -333,7 +370,7 @@ class PrayerNative {
     List<NativeAdhan> alerts, {
     bool adhanOn = false,
   }) async {
-    if (!Platform.isAndroid) return;
+    if (!isAndroid) return;
     await _call<void>('schedule', {
       'alerts': [for (final a in alerts) a.toMap()],
       'adhanOn': adhanOn,
@@ -352,19 +389,19 @@ class PrayerNative {
 
   /// Android: «جرّب الأذان» through the adhan alarm and service.
   Future<void> testAdhan(NativeAdhan a) async {
-    if (Platform.isAndroid) await _call<void>('test', a.toMap());
+    if (isAndroid) await _call<void>('test', a.toMap());
   }
 
   /// Android 12+: whether exact alarms are allowed (the adhan service
   /// may start from an exact alarm only).
   Future<bool> canScheduleExact() async {
-    if (!Platform.isAndroid) return false;
+    if (!isAndroid) return false;
     return await _call<bool>('canExact') ?? false;
   }
 
   /// Android 12+: opens the system page that allows exact alarms.
   Future<void> requestExact() async {
-    if (_android) await _call<void>('requestExact');
+    if (isAndroid) await _call<void>('requestExact');
   }
 
   /// Android: whether the adhan may show full screen over the lock screen
@@ -378,14 +415,14 @@ class PrayerNative {
   /// Android 14+: opens the system page that allows full-screen
   /// notifications for Tibyan.
   Future<void> requestFullScreen() async {
-    if (_android) await _call<void>('requestFullScreen');
+    if (isAndroid) await _call<void>('requestFullScreen');
   }
 
   /// Android: what can stop the adhan («صحة الأذان»): notifications,
   /// the adhan channel, exact alarms, full screen, battery. Null where
   /// there is nothing to check.
   Future<Map<String, bool>?> adhanHealth() async {
-    if (!_android) return null;
+    if (!isAndroid) return null;
     final m = await _call<Map<Object?, Object?>>('health');
     if (m == null) return null;
     return {for (final e in m.entries) '${e.key}': e.value == true};
@@ -393,13 +430,34 @@ class PrayerNative {
 
   /// Android: «هل صليت؟», replacing the ones set before.
   Future<void> schedulePrayedAsks(List<Map<String, Object?>> asks) async {
-    if (_android) await _call<void>('schedulePrayedAsks', {'asks': asks});
+    if (isAndroid) await _call<void>('schedulePrayedAsks', {'asks': asks});
+  }
+
+  /// Android: what can stop the adhkar reminders («صحة تذكيرات الأذكار»):
+  /// notifications, the adhkar channel, exact alarms, battery. Null where
+  /// there is nothing to check.
+  Future<Map<String, bool>?> adhkarHealth() async {
+    if (!isAndroid) return null;
+    final m = await _call<Map<Object?, Object?>>('adhkarHealth');
+    if (m == null) return null;
+    return {for (final e in m.entries) '${e.key}': e.value == true};
+  }
+
+  /// Android: the «تذكير الأذكار» channel's settings.
+  Future<void> openAdhkarChannelSettings() async {
+    if (isAndroid) await _call<void>('openAdhkarChannelSettings');
+  }
+
+  /// Android: posts «تذكيرات الأذكار تحتاج إذنًا» if something stops the
+  /// reminders and none was posted today (the native side keeps the day).
+  Future<void> adhkarHealthNotice() async {
+    if (isAndroid) await _call<bool>('adhkarHealthNotice');
   }
 
   /// Android: the prayers marked with «نعم، صليت» while the app was away
   /// (`[{day, prayer}]`), cleared once read.
   Future<List<({String day, String prayer})>> drainPrayed() async {
-    if (!_android) return const [];
+    if (!isAndroid) return const [];
     final s = await _call<String>('drainPrayed');
     return decodePrayedQueue(s);
   }
@@ -407,25 +465,26 @@ class PrayerNative {
   /// Android: posts «الأذان يحتاج إذنًا» if something stops the adhan and
   /// none was posted today (the native side keeps the day).
   Future<void> adhanHealthNotice() async {
-    if (_android) await _call<bool>('healthNotice');
+    if (isAndroid) await _call<bool>('healthNotice');
   }
 
   /// Android: the app's notification settings.
   Future<void> openNotificationSettings() async {
-    if (_android) await _call<void>('openNotificationSettings');
+    if (isAndroid) await _call<void>('openNotificationSettings');
   }
 
   /// Android 8+: the adhan channel's settings.
   Future<void> openChannelSettings() async {
-    if (_android) await _call<void>('openChannelSettings');
+    if (isAndroid) await _call<void>('openChannelSettings');
   }
 
   /// Android 6+: the battery optimization list.
   Future<void> openBatterySettings() async {
-    if (_android) await _call<void>('openBatterySettings');
+    if (isAndroid) await _call<void>('openBatterySettings');
   }
 
-  bool get _android => androidForTest ?? (!kIsWeb && Platform.isAndroid);
+  /// Whether this runs on Android.
+  bool get isAndroid => androidForTest ?? (!kIsWeb && Platform.isAndroid);
 
   /// Tests: act as Android.
   @visibleForTesting

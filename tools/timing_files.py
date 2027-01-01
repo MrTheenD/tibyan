@@ -105,10 +105,16 @@ def verse_words():
     return {i: counts for i, counts in enumerate(surahs, start=1)}
 
 
+def riwaya_words():
+    """{riwaya: [[word count of verse 1, ...], ... 114 surahs]}, each riwaya's
+    own words as its mushaf numbers them. Empty for a riwaya not yet counted."""
+    return load_json(DATA / 'verse_words.json').get('riwaya_words', {})
+
+
 def counts_for(slug, surah):
-    """What the checks compare a file with: each verse's word count (Hafs),
-    or None per verse for a riwaya recitation, which is timed by verse
-    only and numbered by its riwaya. None when the surah is unknown."""
+    """What the checks compare a file with: each verse's word count (Hafs, or
+    the riwaya's own count for a riwaya recitation), or None per verse when
+    that riwaya's words are not counted yet. None when the surah is unknown."""
     r = {x['slug']: x for x in reciters()}.get(slug)
     if r is None or not 1 <= surah <= 114:
         return None
@@ -116,6 +122,10 @@ def counts_for(slug, surah):
     if riwaya == 'hafs':
         return verse_words().get(surah)
     n = load_json(DATA / 'verse_words.json')['riwayat'][riwaya][surah - 1]
+    counted = riwaya_words().get(riwaya)
+    if counted is not None:
+        assert len(counted[surah - 1]) == n, (riwaya, surah, len(counted[surah - 1]), n)
+        return counted[surah - 1]
     return [None] * n
 
 
@@ -200,7 +210,7 @@ def validate(doc, slug, surah, counts, duration_ms=None):
         prev_verse_end = max(end, prev_verse_end or 0)
         if a == 0 or counts[a - 1] is None:
             if words:
-                out.append(_issue('error', 'schema', a, detail='this verse has no word numbering (the opening, or a riwaya recitation)'))
+                out.append(_issue('error', 'schema', a, detail='this verse has no word numbering (the opening, or a riwaya whose words are not counted)'))
             continue
         if not words:
             out.append(_issue('warning', 'words_missing', a, detail=f'{counts[a - 1]} words have no timing'))
@@ -317,9 +327,76 @@ def export(slug, db_path=DB):
     print(f'{slug}: {len(verses)} surahs written to {out.relative_to(REPO)}')
 
 
+PAGE_PACK_DART = REPO / 'lib' / 'features' / 'mushaf' / 'data' / 'page_pack.dart'
+PACKS = 'https://tibyan.ahmedhelal.dev/mirror/packs'
+_NUMBER_GLYPHS = re.compile('[\ufb00-\ufdff]+$')
+_ARABIC_DIGITS = re.compile('^[٠-٩]+$')
+
+
+def pack_spec(riwaya):
+    """(file name, sha256) of the app's page pack of a riwaya, read from
+    page_pack.dart (PagePackSpec._riwaya): pages-<riwaya>-v<version>.zip."""
+    text = PAGE_PACK_DART.read_text(encoding='utf-8')
+    m = re.search(r"_riwaya\(\s*'" + re.escape(riwaya) + r"',\s*'([0-9a-f]{64})',\s*\d+(?:,\s*version:\s*(\d+))?", text)
+    if not m:
+        raise SystemExit(f'{riwaya}: no pack hash in {PAGE_PACK_DART}')
+    version = int(m.group(2) or 4)
+    return f'pages-{riwaya}-v{version}.zip', m.group(1)
+
+
+def riwaya_words_in(text):
+    """A riwaya verse's words, split as the app splits them (RiwayaData.
+    riwayaWords): at its spaces and no-break spaces, without the verse-number
+    glyph at the end and without ۞."""
+    tokens = [t for t in re.split('[ \u00a0]', text) if t]
+    if not tokens:
+        return []
+    last = _NUMBER_GLYPHS.sub('', tokens.pop())
+    if last and not _ARABIC_DIGITS.match(last):
+        tokens.append(last)
+    return [t for t in tokens if t != HIZB]
+
+
+def pack_word_counts(riwaya):
+    """[[word count of verse 1, ...], ... 114 surahs] of a riwaya, from the
+    app's own pack (pages-<riwaya>-vN.zip, checked against page_pack.dart):
+    the words of its verses as the app splits them, checked against the
+    pack's word boxes (words.json), which the app numbers the same way."""
+    import lzma
+    import urllib.request
+    import zipfile
+    name, want = pack_spec(riwaya)
+    path = ROOT / '.cache' / 'riwayat' / 'packs' / name
+    if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != want:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        req = urllib.request.Request(f'{PACKS}/{name}', headers={'User-Agent': 'Tibyan timing files'})
+        tmp = path.with_suffix('.part')
+        with urllib.request.urlopen(req, timeout=300) as r, open(tmp, 'wb') as f:
+            while True:
+                chunk = r.read(1 << 20)
+                if not chunk:
+                    break
+                f.write(chunk)
+        tmp.rename(path)
+    got = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert got == want, f'{name}: {got}, the app expects {want}'
+    with zipfile.ZipFile(path) as z:
+        data = json.loads(lzma.decompress(z.read('riwaya.json.xz')))
+        words = json.loads(lzma.decompress(z.read('words.json.xz')))
+    boxes = {(v[0], v[1]): v[3] for v in words['verses']}
+    out = {}
+    for s, a, _page, _juz, _hf, _ht, text in data['verses']:
+        n = len(riwaya_words_in(text))
+        if (s, a) in boxes:
+            assert boxes[(s, a)] == n, (riwaya, s, a, boxes[(s, a)], n)
+        out.setdefault(s, {})[a] = n
+    return [[out[s][a] for a in sorted(out[s])] for s in range(1, 115)]
+
+
 def write_verse_words(db_path=DB):
     """Hafs word counts from content.db; riwaya verse counts from the
-    riwaya sources (tools/.cache, via riwaya_reciters.py)."""
+    riwaya sources (tools/.cache, via riwaya_reciters.py), and each riwaya's
+    words per verse from its app pack (pack_word_counts)."""
     db = sqlite3.connect(f'file:{db_path}?mode=ro', uri=True)
     counts = {}
     for s, a, n in db.execute('SELECT surah, ayah, COUNT(*) FROM word_box GROUP BY surah, ayah'):
@@ -338,6 +415,11 @@ def write_verse_words(db_path=DB):
     names = sorted(riwayat)
     for j, name in enumerate(names):
         row = [riwayat[name][s] for s in range(1, 115)]
+        lines.append(f'    {json.dumps(name)}: ' + json.dumps(row, separators=(', ', ': ')) + (',' if j < len(names) - 1 else ''))
+    lines += ['  },', '  "riwaya_words": {']
+    for j, name in enumerate(names):
+        row = pack_word_counts(name)
+        assert [len(r) for r in row] == riwayat[name], name
         lines.append(f'    {json.dumps(name)}: ' + json.dumps(row, separators=(', ', ': ')) + (',' if j < len(names) - 1 else ''))
     lines += ['  }', '}']
     (DATA / 'verse_words.json').write_text('\n'.join(lines) + '\n', encoding='utf-8')

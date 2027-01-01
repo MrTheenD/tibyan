@@ -108,7 +108,7 @@ class ModelDownloader {
     if (uri.scheme != 'https') {
       throw ModelDownloadException('Not an https URL: $url');
     }
-    final response = await _client.get(uri);
+    final response = await _client.get(mirrorName(uri));
     if (response.statusCode != 200 || response.bodyBytes.length > 64 * 1024) {
       throw ModelDownloadException('HTTP ${response.statusCode} for $url');
     }
@@ -224,7 +224,7 @@ class ModelDownloader {
     var start = offset;
     // At most one retry from zero, when the server refuses the resume.
     for (var attempt = 0; attempt < 2; attempt++) {
-      final request = http.Request('GET', spec.url);
+      final request = http.Request('GET', mirrorName(spec.url));
       if (start > 0) request.headers['Range'] = 'bytes=$start-';
       final response = await _client.send(request);
 

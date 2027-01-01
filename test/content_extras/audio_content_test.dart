@@ -407,12 +407,16 @@ void main() {
     testWidgets('the verse panel offers it with a recording', (tester) async {
       var tapped = false;
       await pump(tester, panel(() => tapped = true));
+      await tester.tap(find.text('المزيد'));
+      await tester.pump();
       await tester.tap(find.text('استمع للتفسير'));
       expect(tapped, isTrue);
     });
 
     testWidgets('and not without one', (tester) async {
       await pump(tester, panel(null));
+      await tester.tap(find.text('المزيد'));
+      await tester.pump();
       expect(find.text('استمع للتفسير'), findsNothing);
     });
   });

@@ -5,6 +5,7 @@ import '../../../core/settings/app_settings.dart';
 import '../../audio/timing_updates.dart';
 import '../../audio/word_timing_packs.dart';
 import 'riwaya_data.dart';
+import 'tajweed.dart';
 import 'tajweed_index.dart';
 
 /// First verse of a juz, for the juz index.
@@ -303,6 +304,34 @@ class MushafRepository {
           page1405: r.read<int>('p1405'),
           pageShamarly: r.read<int>('psh'),
         ),
+    ];
+  }
+
+  /// Every Hafs tajweed rule that falls in one verse, in the data's order,
+  /// with its letters there.
+  Future<List<VerseTajweedRule>> verseTajweed(int surah, int ayah) async {
+    final letters = await tajweedLetters(surah, ayah, ayah);
+    if (letters.isEmpty) return const [];
+    final row = await this.ayah(surah, ayah);
+    return [
+      for (final rule in TajweedRule.values)
+        if (letters.where((e) => e.$5 == rule.key).toList() case final own
+            when own.isNotEmpty)
+          (
+            rule: rule,
+            place: TajweedPlace(
+              surah: surah,
+              ayah: ayah,
+              text: row.displayText,
+              letters: [
+                for (final (_, word, letter, marksOnly, _) in own)
+                  (word: word, letter: letter, marksOnly: marksOnly),
+              ],
+              page1441: row.page,
+              page1405: row.page1405,
+              pageShamarly: row.pageShamarly,
+            ),
+          ),
     ];
   }
 

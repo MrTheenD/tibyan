@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import '../../../core/crash/crash_reporting.dart';
 import '../domain/recitation_recognizer.dart';
 import '../domain/speech_segment_buffer.dart';
 import 'model_manifest.dart';
@@ -148,6 +149,7 @@ class SherpaOfflineRecognizer implements RecitationRecognizer {
         load: _loader,
       ),
     );
+    CrashReporting.watchIsolate(_isolate!);
     try {
       _toWorker = await ready.future;
     } catch (_) {

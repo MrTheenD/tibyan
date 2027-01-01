@@ -174,6 +174,29 @@ void main() {
       expect(n.first.id, salawatNativeIdBase);
     });
 
+    test('the salawat alert names the reciter the user chose', () {
+      final l = lookupAppLocalizations(const Locale('ar'));
+      const s = AdhkarSettings(salawatOn: true);
+      final chosen = salawatNatives(
+        s,
+        const PrayerSettings(salawatReciter: 'dhikr_fashni'),
+        l,
+        '/x/short.m4a',
+        now: DateTime(2026, 11, 22, 9),
+      );
+      expect(chosen, isNotEmpty);
+      expect(chosen.first.body, contains('طه الفشني'));
+      expect(chosen.first.body, isNot(contains('المنشاوي')));
+      final defaultOne = salawatNatives(
+        s,
+        const PrayerSettings(),
+        l,
+        '/x/salawat_minshawi.m4a',
+        now: DateTime(2026, 11, 22, 9),
+      );
+      expect(defaultOne.first.body, contains('محمد صديق المنشاوي'));
+    });
+
     test('the salawat recording shares the extras folder', () {
       expect(adhanFolderOf(salawatSlug), 'extras');
       expect(salawatFilesFor(apple: true), [

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/db/content_database.dart';
 import '../../../core/downloads/background_downloads.dart';
+import '../../../core/downloads/download_registry.dart';
 import '../../../core/settings/app_settings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/interface_style.dart';
@@ -15,6 +16,7 @@ import '../../../core/ui/app_toast.dart';
 import '../../../core/ui/confirm_delete_download.dart';
 import '../../../core/ui/look_kit.dart';
 import '../../../core/ui/meta_separator.dart';
+import '../../../core/ui/progress_percent.dart';
 import '../../../core/ui/responsive.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../audio/background_recitations.dart';
@@ -33,11 +35,14 @@ import '../../tasmee/data/tasmee_backend.dart';
 import '../../tasmee/data/tilawa_model_manager.dart';
 import '../../tasmee/presentation/tasmee_settings_screen.dart'
     show tasmeeModelInfoProvider;
+import '../data/background_packs.dart';
 import '../data/page_pack.dart';
 import '../mushaf_providers.dart';
 import '../../../core/settings/settings_controller.dart';
 import 'background_downloads_list.dart';
+import 'mushaf_screen.dart' show surahName;
 import 'widgets/illuminated_frame.dart';
+import 'widgets/new_badge.dart';
 
 /// The Downloads Center's sections; their names are the `?section=`
 /// values of `/downloads` that open one directly.
@@ -78,7 +83,11 @@ class _Item {
     this.busy = false,
     this.fraction,
     this.row,
+    this.isNew = false,
   });
+
+  /// Marked «جديد» until it is seen.
+  final bool isNew;
 
   final DownloadsSection section;
   final String id;
@@ -144,7 +153,7 @@ class _LeaveNotice extends ConsumerWidget {
     if (ref.read(backgroundDownloadsProvider).tasks.value.isNotEmpty) {
       return true;
     }
-    for (final e in MushafEdition.values) {
+    for (final e in ref.read(availableEditionsProvider)) {
       final p = ref.read(editionDownloadProvider(e)).phase;
       if (p == PackPhase.downloading ||
           p == PackPhase.verifying ||
@@ -257,6 +266,7 @@ class _HubState extends State<_Hub> {
                   children: [
                     _StorageCard(catalog: catalog),
                     const SizedBox(height: 12),
+                    const _OtherDevicesCard(),
                     _ActiveBanner(catalog: catalog),
                     if (q.isEmpty)
                       _Tiles(catalog: catalog)
@@ -288,6 +298,204 @@ class _HubState extends State<_Hub> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// What the reader's other devices downloaded, not on this one yet: one
+/// row an item with a download button. Nothing shows when there is none.
+class _OtherDevicesCard extends ConsumerStatefulWidget {
+  const _OtherDevicesCard();
+
+  @override
+  ConsumerState<_OtherDevicesCard> createState() => _OtherDevicesCardState();
+}
+
+class _OtherDevicesCardState extends ConsumerState<_OtherDevicesCard> {
+  List<RemoteDownload> _items = const [];
+
+  late final DownloadRegistry _registry;
+
+  @override
+  void initState() {
+    super.initState();
+    _registry = ref.read(downloadRegistryProvider);
+    _registry.changes.addListener(_reload);
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _registry.changes.removeListener(_reload);
+    super.dispose();
+  }
+
+  void _reload() => unawaited(_load());
+
+  Future<void> _load() async {
+    final items = await ref.read(downloadRegistryProvider).remote();
+    if (mounted) setState(() => _items = items);
+  }
+
+  /// Downloads every offered item, one after the other.
+  Future<void> _startAll() async {
+    for (final item in [..._items]) {
+      try {
+        await _start(item, reload: false);
+      } catch (e) {
+        debugPrint(
+          'downloads from devices: ${item.kind.name}:${item.itemId}: $e',
+        );
+      }
+    }
+    await _load();
+  }
+
+  Future<void> _start(RemoteDownload item, {bool reload = true}) async {
+    switch (item.kind) {
+      case DownloadKind.pack || DownloadKind.book || DownloadKind.tafsir:
+        final spec = downloadablePackSpec(item.itemId);
+        if (spec == null) return;
+        await ref
+            .read(backgroundPacksProvider)
+            .enqueue(spec, item.title.isEmpty ? spec.id : item.title);
+      case DownloadKind.recitation:
+        final parts = item.itemId.split('-');
+        final reciterId = parts.length >= 3 ? int.tryParse(parts[1]) : null;
+        final surah = parts.length >= 3 ? int.tryParse(parts[2]) : null;
+        final all = await ref.read(allRecitersProvider.future);
+        if (!mounted) return;
+        final r = all.where((r) => r.id == reciterId).firstOrNull;
+        if (r == null || surah == null) return;
+        await ref
+            .read(backgroundRecitationsProvider)
+            .enqueue(
+              r,
+              surah,
+              urls: ref.read(audioHostsProvider.notifier).urls(r, surah),
+              displayName: item.title.isEmpty
+                  ? '${r.id}:$surah'
+                  : _recitationLabel(context, r, surah),
+            );
+      case DownloadKind.adhan:
+        if (!mounted) return;
+        await ref
+            .read(adhanDownloadsProvider)
+            .download(
+              item.itemId,
+              label: _label(context, AppLocalizations.of(context), item),
+            );
+      case DownloadKind.model:
+        if (mounted) unawaited(context.push('/settings/tasmee'));
+    }
+    if (reload) await _load();
+  }
+
+  /// «سورة الروم – محمد صديق المنشاوي - مرتل».
+  String _recitationLabel(BuildContext context, ReciterRow r, int surah) {
+    final l = AppLocalizations.of(context);
+    final surahs = ref.read(surahsProvider).value;
+    final head = surahs == null || surah < 1 || surah > surahs.length
+        ? ''
+        : '${l.surahWord(surahName(context, surahs[surah - 1]))} – ';
+    return '$head${plainMeta(reciterLabel(context, r))}';
+  }
+
+  String _label(BuildContext context, AppLocalizations l, RemoteDownload item) {
+    switch (item.kind) {
+      case DownloadKind.pack || DownloadKind.book || DownloadKind.tafsir:
+        final spec = downloadablePackSpec(item.itemId);
+        return item.title.isNotEmpty ? item.title : (spec?.id ?? item.itemId);
+      case DownloadKind.recitation:
+        final parts = item.itemId.split('-');
+        final reciterId = parts.length >= 3 ? int.tryParse(parts[1]) : null;
+        final surah = parts.length >= 3 ? int.tryParse(parts[2]) : null;
+        final all = ref.read(allRecitersProvider).value ?? const <ReciterRow>[];
+        final r = all.where((r) => r.id == reciterId).firstOrNull;
+        if (r != null && surah != null) {
+          return _recitationLabel(context, r, surah);
+        }
+        return item.title.isNotEmpty ? item.title : item.itemId;
+      case DownloadKind.adhan:
+        final arabic = l.localeName == 'ar';
+        for (final m in muezzins) {
+          if (m.slug == item.itemId) return m.name(arabic);
+        }
+        return item.itemId;
+      case DownloadKind.model:
+        return item.title.isNotEmpty ? item.title : item.itemId;
+    }
+  }
+
+  static IconData _icon(DownloadKind kind) => switch (kind) {
+    DownloadKind.pack => Icons.menu_book_outlined,
+    DownloadKind.book => Icons.book_outlined,
+    DownloadKind.tafsir => Icons.auto_stories_outlined,
+    DownloadKind.recitation => Icons.headphones_outlined,
+    DownloadKind.adhan => Icons.mosque_outlined,
+    DownloadKind.model => Icons.mic_none_outlined,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    if (_items.isEmpty) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    final look = context.look;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        key: const ValueKey('downloads-other-devices'),
+        padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+        decoration: BoxDecoration(
+          color: look.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: look.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.downloadsFromDevicesTitle,
+                    style: TextStyle(
+                      color: look.ink,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (_items.length > 1)
+                  TextButton(
+                    key: const ValueKey('downloads-other-devices-all'),
+                    onPressed: () => unawaited(_startAll()),
+                    child: Text(l.downloadAll),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: Text(
+                l.downloadsFromDevicesHint,
+                style: TextStyle(color: look.sub, fontSize: 13),
+              ),
+            ),
+            const SizedBox(height: 4),
+            for (final item in _items)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(_icon(item.kind)),
+                title: Text(_label(context, l, item)),
+                trailing: TextButton(
+                  onPressed: () => unawaited(_start(item)),
+                  child: Text(l.downloadsFromDevicesDownload),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -391,7 +599,7 @@ class _StorageCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Flexible(
-                      child: Text(
+                      child: MetaText(
                         '${p.$1} · ${_size(context, p.$2)}',
                         style: TextStyle(color: look.sub, fontSize: 13),
                       ),
@@ -446,7 +654,7 @@ class _ActiveBanner extends StatelessWidget {
             Icon(Icons.downloading, color: look.accent),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
+              child: MetaText(
                 l.downloadsActiveBanner(
                   digits(busy.length),
                   '${digits(pct)}${arabic ? '٪' : '%'}',
@@ -532,9 +740,10 @@ class _Tile extends StatelessWidget {
     final look = context.look;
     final title = section.title(l);
     final status = _sectionStatus(context, items);
+    final isNew = items.any((i) => i.isNew);
     return Semantics(
       button: true,
-      label: '$title. $status',
+      label: [title, if (isNew) l.newBadge, status].join('. '),
       excludeSemantics: true,
       child: Material(
         color: look.surface,
@@ -564,7 +773,11 @@ class _Tile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(status, style: TextStyle(color: look.sub, fontSize: 12)),
+                  MetaText(
+                    status,
+                    style: TextStyle(color: look.sub, fontSize: 12),
+                  ),
+                  if (isNew) ...[const SizedBox(height: 4), const NewBadge()],
                 ],
               ),
             ),
@@ -747,9 +960,9 @@ class _DownloadsSectionScreenState
       return;
     }
     final backend = ref.read(tasmeeBackendProvider);
+    final download = ref.read(tasmeeModelDownloadProvider.notifier);
     try {
-      final m = await backend.fetchManifest();
-      ref.read(tasmeeModelDownloadProvider.notifier).start(m);
+      download.start(await backend.fetchManifest());
     } catch (_) {
       // Offline: the button stays for another try.
     }
@@ -855,7 +1068,7 @@ class _DownloadsSectionScreenState
           ];
         }
 
-        return _Page(
+        final page = _Page(
           title: section.title(l),
           actions: [
             Padding(
@@ -947,6 +1160,21 @@ class _DownloadsSectionScreenState
                       here,
                       installed: true,
                     ),
+                    if (section == DownloadsSection.recitations) ...[
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                        sliver: SliverToBoxAdapter(
+                          child: Text(
+                            l.downloadsReciterHint,
+                            key: const ValueKey('downloads-reciter-hint'),
+                            style: TextStyle(
+                              color: context.look.sub,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                     if (!_onDeviceOnly)
                       ...group(
                         l.downloadsHeaderAvailable,
@@ -971,6 +1199,9 @@ class _DownloadsSectionScreenState
             ],
           ),
         );
+        return section == DownloadsSection.mushaf
+            ? SeesNewRiwayat(child: page)
+            : page;
       },
     );
   }
@@ -1061,9 +1292,10 @@ class _CatalogBuilder extends ConsumerWidget {
     final semantic = ref.watch(semanticDownloadProvider);
     final tafsir = ref.watch(tafsirDownloadItemsProvider);
     final editions = {
-      for (final e in MushafEdition.values)
+      for (final e in ref.watch(availableEditionsProvider))
         e: ref.watch(editionDownloadProvider(e)),
     };
+    final fresh = ref.watch(newRiwayatProvider);
     return ListenableBuilder(
       listenable: Listenable.merge([
         downloads.tasks,
@@ -1092,10 +1324,12 @@ class _CatalogBuilder extends ConsumerWidget {
                   : 0,
               busy: packBusy(p.phase),
               fraction: p.total > 0 ? p.received / p.total : null,
+              isNew: fresh.contains(e),
               row: (context) => _PackRow(
                 key: ValueKey('downloads-edition-${e.name}'),
                 leading: const _IconTile(Icons.menu_book_outlined),
                 title: editionName(l, e),
+                isNew: fresh.contains(e),
                 progress: p,
                 bytes: PagePackSpec.of(e).bytes,
                 onStart: ref.read(editionDownloadProvider(e).notifier).start,
@@ -1122,10 +1356,19 @@ class _CatalogBuilder extends ConsumerWidget {
           final d = BackgroundRecitations.decode(r.task);
           if (d != null) (byReciter[d.reciter] ??= []).add(r);
         }
+        // Read now: queuing goes on after the reader leaves the screen.
+        final hosts = ref.read(audioHostsProvider.notifier);
+        final surahNames = ref.read(surahsProvider).value;
+        String surahHead(int s) =>
+            surahNames == null || s < 1 || s > surahNames.length
+            ? ''
+            : '${l.surahWord(surahName(context, surahNames[s - 1]))} – ';
         Future<void> download(ReciterRow r) => bg.enqueueAll(
           r,
-          urls: (s) => ref.read(audioHostsProvider.notifier).urls(r, s),
+          urls: (s) => hosts.urls(r, s),
           displayName: plainMeta(reciterLabel(context, r)),
+          displayNameFor: (s) =>
+              '${surahHead(s)}${plainMeta(reciterLabel(context, r))}',
         );
         final recitations = <_Item>[];
         for (final r in reciters) {
@@ -1159,6 +1402,8 @@ class _CatalogBuilder extends ConsumerWidget {
                         name: arabic ? r.nameAr : r.nameEn,
                       ),
                       title: label,
+                      onTap: () =>
+                          context.push('/mushaf/audio?reciter=${r.id}&only=1'),
                       fraction: have.length / 114,
                       done: true,
                       status: have.isEmpty
@@ -1309,17 +1554,22 @@ class _CatalogBuilder extends ConsumerWidget {
                                   name: modelTitle,
                                   bytes: modelBytes,
                                   onDelete: () async {
+                                    // The screen may be left meanwhile.
+                                    final app = ProviderScope.containerOf(
+                                      context,
+                                      listen: false,
+                                    );
                                     if (useTilawa) {
-                                      await ref
+                                      await app
                                           .read(
                                             tilawaModelManagerProvider.notifier,
                                           )
                                           .clearCachedModels();
                                     } else {
-                                      await ref
+                                      await app
                                           .read(tasmeeBackendProvider)
                                           .deleteModel();
-                                      ref.invalidate(tasmeeModelInfoProvider);
+                                      app.invalidate(tasmeeModelInfoProvider);
                                     }
                                   },
                                 )
@@ -1340,14 +1590,13 @@ class _CatalogBuilder extends ConsumerWidget {
                                     final backend = ref.read(
                                       tasmeeBackendProvider,
                                     );
+                                    final download = ref.read(
+                                      tasmeeModelDownloadProvider.notifier,
+                                    );
                                     try {
-                                      final m = await backend.fetchManifest();
-                                      ref
-                                          .read(
-                                            tasmeeModelDownloadProvider
-                                                .notifier,
-                                          )
-                                          .start(m);
+                                      download.start(
+                                        await backend.fetchManifest(),
+                                      );
                                     } catch (_) {
                                       // Offline: the button stays.
                                     }
@@ -1414,7 +1663,9 @@ _Item _adhanItem(
   final st = adhan.stateOf(slug);
   final name =
       muezzin?.name(arabic) ??
-      (slug == duaSlug ? l.duaAudioName : l.salawatAudioName);
+      (slug == duaSlug
+          ? l.duaAudioName
+          : l.salawatAudioName(salawatReciterOf(salawatSlug).name(arabic)));
   return _Item(
     section: DownloadsSection.adhan,
     id: slug,
@@ -1562,7 +1813,10 @@ class _PackRow extends StatelessWidget {
     this.onDelete,
     this.blocked,
     this.leading,
+    this.isNew = false,
   });
+
+  final bool isNew;
 
   final String title;
   final PackProgress progress;
@@ -1618,10 +1872,7 @@ class _PackRow extends StatelessWidget {
       PackPhase.verifying || PackPhase.installing => null,
       PackPhase.downloading =>
         onPause == null
-            ? const SizedBox.square(
-                dimension: 22,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
+            ? ProgressPercent(value: fraction, size: 34, strokeWidth: 2.5)
             : IconButton(
                 tooltip: l.downloadPause,
                 onPressed: onPause,
@@ -1641,6 +1892,7 @@ class _PackRow extends StatelessWidget {
     return DownloadRow(
       leading: leading,
       title: title,
+      isNew: isNew,
       status: status,
       fraction: fraction,
       done:

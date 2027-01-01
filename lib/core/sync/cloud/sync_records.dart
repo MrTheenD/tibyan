@@ -118,16 +118,21 @@ const syncedEntities = <String, List<String>>{
   // «الاقتراحات»: what the app learned and the features used.
   'suggestion_state': ['suggestion_key'],
   'feature_usage': ['feature'],
+  // «التحميلات»: what each device downloaded, one row a device so
+  // another device can offer to download it.
+  'download_item': ['kind', 'item_id', 'device'],
 };
 
 /// The entity of synced settings.
 const prefEntity = 'pref';
 
-/// The settings that sync: how the mushaf looks and turns, and the
-/// reciter. What belongs to one device stays there: the edition (its pack
-/// may not be downloaded elsewhere), the language, downloads, the window,
-/// the screen, reminders and notifications.
+/// The settings that sync: the reader's choices everywhere except what
+/// belongs to one device's own screen or session: the language, the
+/// onboarding and «ما الجديد», the window and the desktop's close
+/// behaviour, the player's floating position, cellular downloads, the
+/// review prompt and reminders already fired.
 const syncedPrefs = {
+  // The mushaf's look and turning, and the reciter.
   'settings.style',
   'settings.interfaceStyle',
   'settings.mode',
@@ -137,13 +142,171 @@ const syncedPrefs = {
   'settings.markerStyle',
   'settings.markerTint',
   'settings.reciterId',
+  'settings.edition',
+  'settings.highlightDivineNames',
   'settings.fasilStyle',
   'settings.fasilPlace',
   'settings.fasilMaterial',
   'settings.fasilTassel',
-  // The minutes from each adhan to its iqama.
+  'settings.twoPageSpread',
+  'settings.zoomControls',
+  'settings.landscapeFit',
+  'settings.keepScreenOn',
+  'settings.elderlyMode',
+  'settings.forceReduceMotion',
+  'settings.tajweedColors',
+  'settings.tajweedHues',
+  // Reading and recitation.
+  'settings.followRecitation',
+  'settings.touchReading',
+  'settings.versePause',
+  'settings.tapJumpFromWord',
+  'settings.repeat',
+  'settings.repeatSilence',
+  'settings.verseRepeat',
+  'settings.repeatCumulative',
+  'settings.playbackSpeed',
+  'settings.underVerse',
+  'settings.splitTranslation',
+  'settings.oneVerseAutoSeconds',
+  'settings.announceVerseNumber',
+  'settings.focusMode',
+  'settings.focusTools',
+  'settings.focusToolsShown',
+  'settings.focusSystemBars',
+  'settings.autoScrollSpeed',
+  'settings.playerStyle',
+  'settings.playerIdleOpacity',
+  'settings.sajdahTimer',
+  'settings.sajdahSeconds',
+  // Tafsir.
+  'settings.tafsirFont',
+  'settings.tafsirFontScale',
+  'settings.hiddenCommentaries',
+  'settings.shownCommentaries',
+  'settings.hiddenBookTafsirs',
+  'settings.englishTafsirVisibility',
+  'settings.tafsirKashida',
+  'settings.tafsirChoice',
+  'settings.tafsirCompare',
+  // The home screen's cards and the reminders.
+  'settings.home.suggestions',
+  'settings.home.plans',
+  'settings.home.wird',
+  'settings.home.hifz',
+  'settings.home.nextPrayer',
+  'settings.home.prayed',
+  'settings.weeklyReminder',
+  'settings.kahfReminder',
+  'settings.weeklyReminderWeekday',
+  'settings.weeklyReminderMinutes',
+  // The khatma's counting.
+  'settings.khatma.dayStartHour',
+  'settings.khatma.readingSpeed',
+  'settings.khatma.countListening',
+  'settings.khatma.showWirdIndicator',
+  'settings.khatma.countingMode',
+  // «مواقيت الصلاة» and the adhan: the whole blob except the desktop's
+  // own behaviour (see [devicePrayerKeys]). The minutes from each adhan
+  // to its iqama.
   'settings.prayerIqama',
+  'prayer.settings.v1',
+  // «الأذكار»: when its reminders are on, and today's counts (merged by
+  // day; see [mergeAdhkarProgress]).
+  'adhkar.settings.v1',
+  'adhkar.progress.v1',
+  // «المسبحة»: how it looks and sounds and the chosen dhikr.
+  'settings.tasbih.style',
+  'settings.tasbih.render',
+  'settings.tasbih.material',
+  'settings.tasbih.haptics',
+  'settings.tasbih.sound',
+  'settings.tasbih.keepScreenOn',
+  'settings.tasbih.volumeKeys',
+  'settings.tasbih.dhikr',
+  'settings.tasbih.target',
+  // Search: the recent searches and the mode.
+  'search.history',
+  'search.mode',
 };
+
+/// Keys inside «مواقيت الصلاة» that belong to this device's desktop
+/// behaviour, not to the reader's choices: kept out of the sync file and
+/// kept from the local device when a file arrives.
+const devicePrayerKeys = ['desktopAsked', 'tray', 'login'];
+
+/// «مواقيت الصلاة» as it goes up: the whole JSON without [devicePrayerKeys].
+Object? withoutDevicePrayer(String source) {
+  try {
+    final j = jsonDecode(source) as Map<String, dynamic>;
+    for (final k in devicePrayerKeys) {
+      j.remove(k);
+    }
+    return jsonEncode(j);
+  } catch (_) {
+    return source;
+  }
+}
+
+/// «مواقيت الصلاة» after a file arrives: the incoming choices with this
+/// device's own [devicePrayerKeys] kept.
+String mergePrayerSettings(String incoming, String? local) {
+  Map<String, dynamic> decode(String? s) {
+    try {
+      return jsonDecode(s ?? '') as Map<String, dynamic>;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  final j = decode(incoming);
+  final here = decode(local);
+  for (final k in devicePrayerKeys) {
+    if (here.containsKey(k)) {
+      j[k] = here[k];
+    } else {
+      j.remove(k);
+    }
+  }
+  return jsonEncode(j);
+}
+
+/// Today's adhkar counts after a file arrives: the newer day wins; on the
+/// same day each count is the larger of the two, so both devices' work
+/// adds up.
+String mergeAdhkarProgress(String incoming, String? local) {
+  Map<String, dynamic> decode(String? s) {
+    try {
+      final j = jsonDecode(s ?? '');
+      return j is Map<String, dynamic> ? j : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  final a = decode(incoming);
+  final b = decode(local);
+  final da = a['date'], db = b['date'];
+  if (da is! String) return local ?? incoming;
+  if (db is String && db.compareTo(da) > 0) return local!;
+  if (db is String && db == da) {
+    for (final time in a.keys) {
+      if (time == 'date') continue;
+      final mine = b[time], theirs = a[time];
+      if (theirs is Map && mine is Map) {
+        for (final e in theirs.entries) {
+          final had = (mine[e.key] as num?)?.toInt() ?? 0;
+          final got = (e.value as num?)?.toInt() ?? 0;
+          if (got > had) mine[e.key] = got;
+        }
+      } else if (theirs is Map) {
+        b[time] = Map<String, dynamic>.from(theirs);
+      }
+    }
+    return jsonEncode(b);
+  }
+  return incoming;
+}
 
 /// The khatma tables: a change in one of them means the khatmas' caches
 /// must be rebuilt.
@@ -193,7 +356,11 @@ class SyncRecords {
         for (final k in syncedPrefs)
           if (prefs.get(k) case final Object v)
             k: LocalRecord({
-              'value': v is List ? List<Object?>.of(v) : v,
+              'value': k == 'prayer.settings.v1' && v is String
+                  ? withoutDevicePrayer(v)
+                  : v is List
+                  ? List<Object?>.of(v)
+                  : v,
             }, null),
       };
     }
@@ -202,7 +369,8 @@ class SyncRecords {
     for (final r in rows) {
       final row = {...r.data};
       if (!syncedEntities[entity]!.contains('id')) row.remove('id');
-      if (entity == 'tasbih_day' && row['device'] == '') {
+      if ((entity == 'tasbih_day' || entity == 'download_item') &&
+          row['device'] == '') {
         row['device'] = deviceId;
       }
       final key = keyOf(entity, row);
@@ -219,8 +387,12 @@ class SyncRecords {
   /// version), leaving the device as it was.
   Future<bool> put(String entity, String key, Map<String, Object?> row) {
     if (entity == prefEntity) return _putPref(key, row['value']);
-    if (entity != 'tasbih_day') return _put(entity, key, row);
-    // A file from before the log kept devices: not this version's record.
+    if (entity != 'tasbih_day' && entity != 'download_item') {
+      return _put(entity, key, row);
+    }
+    // A misbaha or download row this device made: stored under empty
+    // device. A file from before the log kept devices: not this version's
+    // record for the misbaha.
     if (row['device'] is! String) return Future.value(false);
     return _put(entity, _localKey(key), {
       ...row,
@@ -282,7 +454,11 @@ class SyncRecords {
       await prefs.remove(key);
       return;
     }
-    final where = _where(entity == 'tasbih_day' ? _localKey(key) : key);
+    final where = _where(
+      entity == 'tasbih_day' || entity == 'download_item'
+          ? _localKey(key)
+          : key,
+    );
     await db.customUpdate(
       'DELETE FROM "$entity" WHERE ${where.sql}',
       variables: where.args,
@@ -300,8 +476,24 @@ class SyncRecords {
     ]);
   }
 
-  Future<bool> _putPref(String key, Object? value) async =>
-      syncedPrefs.contains(key) && await prefs.set(key, value);
+  Future<bool> _putPref(String key, Object? value) async {
+    if (!syncedPrefs.contains(key)) return false;
+    if (key == 'prayer.settings.v1' && value is String) {
+      final local = prefs.get(key);
+      return prefs.set(
+        key,
+        mergePrayerSettings(value, local is String ? local : null),
+      );
+    }
+    if (key == 'adhkar.progress.v1' && value is String) {
+      final local = prefs.get(key);
+      return prefs.set(
+        key,
+        mergeAdhkarProgress(value, local is String ? local : null),
+      );
+    }
+    return prefs.set(key, value);
+  }
 
   _Where _where(String key) {
     final parts = (jsonDecode(key) as List).cast<List>();

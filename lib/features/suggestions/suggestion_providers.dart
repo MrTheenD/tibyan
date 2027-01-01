@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Variable;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,6 +32,16 @@ import 'domain/engine.dart';
 import 'domain/feature_routes.dart';
 import 'domain/signals.dart';
 import 'domain/suggestion.dart';
+
+/// The platforms that have a cloud to sync through (see
+/// `lib/core/sync/cloud/sync_providers.dart`); the web has none.
+const kSyncPlatforms = {
+  TargetPlatform.android,
+  TargetPlatform.iOS,
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+  TargetPlatform.linux,
+};
 
 /// The card on home («الاقتراحات في الرئيسية»): on by default. It is the
 /// same setting as Settings › المظهر › «كروت الرئيسية» › «الاقتراحات».
@@ -144,19 +156,30 @@ final suggestionSignalsProvider = FutureProvider<SuggestionSignals>((
   KhatmaLate? late;
   int? wirdSurah;
   try {
-    final k = await ref.watch(khatmaStatusProvider.future);
+    final k = await ref.watch(readerKhatmaStatusProvider.future);
     final p = k?.todayPortion;
     if (k != null && p != null) {
       final w = k.wird!;
       final first = verses.of(w.from) ?? (surah: 1, ayah: 1);
       wirdSurah = first.surah;
       final frontier = k.ledger.frontier ?? w.from;
-      final juz = await reader.content
-          .customSelect(
-            'SELECT juz FROM ayah WHERE id = ?',
-            variables: [Variable.withInt(frontier)],
-          )
-          .getSingleOrNull();
+      // The juz as the mushaf open divides the Quran.
+      final riwaya = await ref.watch(
+        editionRiwayaDataProvider(k.edition).future,
+      );
+      final at = verses.of(frontier);
+      final own = riwaya == null || at == null
+          ? null
+          : riwaya.fromHafs(at.surah, at.ayah);
+      final juz = own != null
+          ? riwaya!.verse(own.surah, own.ayah)?.juz
+          : (await reader.content
+                    .customSelect(
+                      'SELECT juz FROM ayah WHERE id = ?',
+                      variables: [Variable.withInt(frontier)],
+                    )
+                    .getSingleOrNull())
+                ?.read<int>('juz');
       wird = WirdSignal(
         khatmaUuid: k.khatmah.uuid,
         title: k.khatmah.title,
@@ -165,7 +188,7 @@ final suggestionSignalsProvider = FutureProvider<SuggestionSignals>((
         pagesLeft: p.pages,
         nextPage: k.nextPage ?? p.range.from,
         first: first,
-        juz: juz?.read<int>('juz'),
+        juz: juz,
         minutesPerPage: SignalsReader.minutesPerPage(month),
       );
     }
@@ -264,6 +287,7 @@ final suggestionSignalsProvider = FutureProvider<SuggestionSignals>((
       qiblaPlacesSupported: ref.watch(qiblaPlacesSupportedProvider),
       qiblaPlaces: ref.watch(qiblaPlacesProvider).value?.length ?? 0,
       readingDays: readingDays,
+      syncSupported: !kIsWeb && kSyncPlatforms.contains(defaultTargetPlatform),
     ),
     surahAyahs: verses.ayahs,
     iqamaMinutes: adhanPrayer == null

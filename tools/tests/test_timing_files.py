@@ -37,6 +37,25 @@ class ValidateTest(unittest.TestCase):
                     case['doc'], CASES['slug'], CASES['surah'], case.get('counts', CASES['counts']), case['duration_ms']))
                 self.assertEqual(got, case['expect'])
 
+    def test_riwaya_words_are_counted_as_the_riwaya(self):
+        counts = tf.counts_for('douri-husary-121', 1)
+        self.assertEqual(counts, [4, 2, 3, 4, 3, 4, 5])
+        verses = []
+        start = 0
+        for a, n in enumerate(counts, start=1):
+            words = [[k, start + (k - 1) * 200, start + (k - 1) * 200 + 150] for k in range(1, n + 1)]
+            verses.append([a, start, start + n * 200, words])
+            start += n * 200
+        doc = {'format': 1, 'reciter': 'douri-husary-121', 'surah': 1, 'verses': verses}
+        got = [i for i in tf.validate(doc, 'douri-husary-121', 1, counts) if i['level'] == 'error']
+        self.assertEqual(got, [])
+        # A riwaya's words must be that riwaya's own count: a Hafs-flavoured
+        # 7-word first verse is rejected for al-Duri (4 words).
+        bad = json.loads(json.dumps(doc))
+        bad['verses'][0][3].append([5, 800, 950])
+        got = [i for i in tf.validate(bad, 'douri-husary-121', 1, counts) if i['level'] == 'error']
+        self.assertEqual([i['code'] for i in got], ['words_partial'])
+
 
 class FilesTest(unittest.TestCase):
     def test_every_published_file_is_canonical_and_valid(self):
@@ -226,3 +245,32 @@ class GuideTest(unittest.TestCase):
         self.assertEqual(page.count('id="step-'), 13)
         for src in __import__('re').findall(r'src="([^"]+)"', page):
             self.assertTrue((tf.EDITOR / src).exists(), src)
+
+
+class PlayedCopyTest(unittest.TestCase):
+    """What differs between a recitation's source and what is played or said."""
+
+    def test_times_after_the_cut_move_back_by_its_length(self):
+        try:
+            import build_published_timing as p
+        except ImportError as e:
+            self.skipTest(str(e))
+        at, length = p.cuts('naina')[12]
+        rows = [[49, 1000, at + length + 300, [[1, 1100, at - 1000]]],
+                [50, at + length + 300, at + length + 9000, [[1, at + length + 400, at + length + 900]]]]
+        self.assertEqual(p.without(rows, at, length), [
+            [49, 1000, at + 300, [[1, 1100, at - 1000]]],
+            [50, at + 300, at + 9000, [[1, at + 400, at + 900]]]])
+        with self.assertRaises(AssertionError):
+            p.without([[1, 0, at + 9000, [[1, at - 10, at + 200]]]], at, length)
+
+    def test_times_after_a_replaced_span_move_on_and_its_verse_has_its_own(self):
+        try:
+            import build_published_timing as p
+        except ImportError as e:
+            self.skipTest(str(e))
+        new = {'at': 5000, 'later': 300, 'words': {'2': [[1, 4100, 5200]]}}
+        self.assertEqual(p.replaced([[1, 0, 4000, [[1, 10, 3900]]], [2, 4000, 5100, [[1, 4100, 4900]]],
+                                     [3, 5100, 9000, [[1, 5200, 8000]]]], new), [
+            [1, 0, 4000, [[1, 10, 3900]]], [2, 4000, 5400, [[1, 4100, 5200]]],
+            [3, 5400, 9300, [[1, 5500, 8300]]]])

@@ -154,7 +154,7 @@
         <ul>
           <li>نستخدم بريدك فقط لإبلاغك بالإطلاق، أو لإضافتك مختبِرًا في Google Play أو TestFlight من Apple (وهذا يتطلب مشاركة بريدك معهما لهذا الغرض وحده).</li>
           <li>لإلغاء الاشتراك أو حذف بريدك، راسلنا على <a href="mailto:info@altibyan.app">info@altibyan.app</a> فنحذفه.</li>
-          <li>يستخدم الموقع ملفات تعريف ارتباط ضرورية فقط: ملف الجلسة (للحماية من الطلبات المزوّرة)، وملف تفضيل اللغة. لا ملفات إعلانية ولا تحليلية، والخطوط مستضافة على خوادمنا.</li>
+          <li id="website-analytics">يستخدم الموقع ملف جلسة للحماية من الطلبات المزوّرة وملف تفضيل اللغة. الخطوط مستضافة على خوادمنا. {% if site_ga4_id() %}يمكنك السماح في أسفل الصفحة بقياس زيارات صفحات الموقع والنقر على روابط المتاجر باستخدام Google Analytics، الذي يستخدم ملفات تعريف ارتباط تحليلية. يمكنك إيقاف القياس من المكان نفسه. لا نرسل تسجيلات صوتية أو بيانات عن نشاط القارئ، ولا نستخدم ملفات إعلانية.{% else %}لا ملفات إعلانية ولا تحليلية.{% endif %}</li>
           <li>تحفظ خوادمنا سجلات تقنية مؤقتة (منها عنوان IP) لأغراض الأمان وتشغيل الخدمة فقط.</li>
           <li>نعدّ زيارات الموقع وتحميلات التطبيق أعدادًا يومية فقط، دون ملفات تعريف ارتباط ودون أدوات خارجية. لعدّ الزائرين المختلفين نحفظ بصمة مشفّرة لعنوان IP ونوع المتصفح بملح عشوائي يتغيّر كل يوم ويُحذف بانتهائه، فلا يمكن ربط البصمة بعنوانك ولا بيوم آخر. لا نحفظ عنوان IP نفسه.</li>
         </ul>
@@ -324,7 +324,7 @@
         <ul>
           <li>We use your email only to tell you about the launch, or to add you as a tester on Google Play or Apple's TestFlight (which means sharing your email with them for that purpose only).</li>
           <li>To unsubscribe or have your email deleted, write to <a href="mailto:info@altibyan.app">info@altibyan.app</a> and we will delete it.</li>
-          <li>The site uses strictly necessary cookies only: a session cookie (to protect forms against forged requests) and a language preference. No advertising or analytics cookies, and fonts are served from our own servers.</li>
+          <li id="website-analytics">The site uses a session cookie to protect forms from forged requests and a language preference cookie. Fonts are served from our own servers. {% if site_ga4_id() %}You can allow Google Analytics in the footer to measure site page views and clicks on official store links. It uses analytics cookies, and you can turn it off in the same place. We do not send voice recordings or reader activity, or use advertising cookies.{% else %}No advertising or analytics cookies.{% endif %}</li>
           <li>Our servers keep temporary technical logs (including IP addresses) for security and operation only.</li>
           <li>We count site visits and app downloads as daily totals only, with no cookies and no third-party tools. To count distinct visitors we keep a one-way hash of the IP address and browser type, salted with a random value that changes every day and is deleted when the day ends, so the hash cannot be linked to your address or to another day. We never store the IP address itself.</li>
         </ul>

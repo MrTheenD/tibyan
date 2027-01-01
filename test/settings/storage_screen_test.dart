@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tibyan/app.dart';
+import 'package:tibyan/core/db/user_database.dart';
 import 'package:tibyan/core/flags/feature_flags.dart';
 import 'package:tibyan/core/router/app_router.dart';
 import 'package:tibyan/core/settings/settings_controller.dart';
@@ -22,6 +24,8 @@ void main() {
     final registry = await ThemeRegistry.load(rootBundle);
     final flags = await FeatureFlags.load(rootBundle);
     final prefs = await SharedPreferences.getInstance();
+    final user = UserDatabase(NativeDatabase.memory());
+    addTearDown(user.close);
     final root = Directory.systemTemp.createTempSync('storage_screen');
     File(p.join(root.path, 'audio', '3', '001.mp3'))
       ..createSync(recursive: true)
@@ -31,6 +35,7 @@ void main() {
         themeRegistryProvider.overrideWithValue(registry),
         featureFlagsProvider.overrideWithValue(flags),
         sharedPreferencesProvider.overrideWithValue(prefs),
+        userDatabaseProvider.overrideWithValue(user),
         packRootProvider.overrideWithValue(root),
         allRecitersProvider.overrideWith((ref) async => const []),
       ],

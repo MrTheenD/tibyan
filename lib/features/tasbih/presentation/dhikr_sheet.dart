@@ -190,8 +190,9 @@ class _DhikrEditorState extends ConsumerState<DhikrEditor> {
     final repo = ref.read(tasbihRepositoryProvider);
     final e = widget.existing;
     if (e == null) {
-      final d = await repo.add(text, reference: _ref.text, target: _target);
+      // Before the wait: the sheet may be closed meanwhile.
       final ctrl = ref.read(tasbihSettingsProvider.notifier);
+      final d = await repo.add(text, reference: _ref.text, target: _target);
       await ctrl.setDhikr(d.key);
       await ctrl.setTarget(_target);
     } else {

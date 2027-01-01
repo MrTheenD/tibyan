@@ -442,6 +442,54 @@ class AppLocalizationsAr extends AppLocalizations {
   String get servicesTitle => 'خدمات الآيات';
 
   @override
+  String servicesVerse(String surah, String number) {
+    return '$surah · الآية $number';
+  }
+
+  @override
+  String get servicesTafsir => 'التفسير';
+
+  @override
+  String get servicesShare => 'مشاركة';
+
+  @override
+  String get servicesMore => 'المزيد';
+
+  @override
+  String get servicesLess => 'أقل';
+
+  @override
+  String get servicesMemorize => 'احفظ الآيات';
+
+  @override
+  String get servicesFasil => 'في فاصل';
+
+  @override
+  String get servicesVideo => 'مقطع فيديو';
+
+  @override
+  String get visitKept => 'موضعك محفوظ';
+
+  @override
+  String get visitBack => 'ارجع لموضعي';
+
+  @override
+  String get visitBackHint => 'العودة إلى موضع القراءة المحفوظ';
+
+  @override
+  String get visitContinue => 'تابع من هنا';
+
+  @override
+  String get visitContinueHint => 'اجعل هذه الصفحة موضع «تابع القراءة»';
+
+  @override
+  String get visitClose => 'أغلق';
+
+  @override
+  String get visitCloseHint =>
+      'إخفاء هذا الشريط والبقاء في هذه الصفحة، ويبقى موضعك محفوظًا';
+
+  @override
   String get markReading => 'قراءة';
 
   @override
@@ -513,6 +561,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get reciteMode => 'وضع التسميع';
+
+  @override
+  String get reciteLines => 'أسطر مكان الآيات في وضع التسميع';
+
+  @override
+  String get reciteLinesHint => 'عند إخفاء الآيات بزر العين في شاشة المصحف';
 
   @override
   String get autoScroll => 'التمرير التلقائي';
@@ -1054,6 +1108,42 @@ class AppLocalizationsAr extends AppLocalizations {
   String get wordNoCorpusData => 'لا بيانات لهذه الكلمة في المدونة القرآنية.';
 
   @override
+  String get wordIrabTitle => 'الإعراب';
+
+  @override
+  String get wordSarfTitle => 'الصرف';
+
+  @override
+  String get wordNoIrab => 'لا إعراب لهذه الكلمة في المصدر.';
+
+  @override
+  String get wordNoSarf => 'لا صرف لهذه الكلمة في المصدر.';
+
+  @override
+  String get wordHafsOnly =>
+      'معنى الكلمة وجذرها وإعرابها وصرفها في المصادر على رواية حفص عن عاصم، وهذه الكلمة ليست مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض منها شيء هنا.';
+
+  @override
+  String get wordMeaningVerseDiffers =>
+      'تشرح المصادر هذه الكلمة ضمن عبارة على رواية حفص عن عاصم، وليست كلمات العبارة كلها مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض شرحها هنا.';
+
+  @override
+  String get wordVerseInHafs =>
+      'كلمات الآية هنا على رواية حفص عن عاصم، لا على الرواية التي تقرأ بها.';
+
+  @override
+  String get rootVersesInHafs =>
+      'الآيات الآتية بنصها وعدّها على رواية حفص عن عاصم.';
+
+  @override
+  String get wordGrammarFromHafs =>
+      'المصدر على رواية حفص عن عاصم، وهذه الكلمة مطابقة لها في الرواية التي تقرأ بها.';
+
+  @override
+  String get wordIrabVerseDiffers =>
+      'الإعراب في المصدر لرواية حفص عن عاصم، وليست كلمات هذه الآية وما يتصل بها كلها مطابقة لها يقينًا في الرواية التي تقرأ بها، وقد يتغير الإعراب تبعًا لذلك، فلا يُعرض هنا.';
+
+  @override
   String get rootOccurrencesTitle => 'مواضع الجذر';
 
   @override
@@ -1064,6 +1154,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get verseNoMeanings =>
       'لا شرح لكلمات هذه الآية في «الميسر في غريب القرآن».';
+
+  @override
+  String get verseMeaningsWithheld =>
+      'بعض شروح هذه الآية في المصدر على رواية حفص عن عاصم، وليست كلماتها مطابقة لها يقينًا في الرواية التي تقرأ بها، فلا يُعرض هنا.';
 
   @override
   String wordStudyVerse(String surah, String ayah) {
@@ -1442,11 +1536,93 @@ class AppLocalizationsAr extends AppLocalizations {
   String get khatmaStart => 'ابدأ الختمة';
 
   @override
-  String get khatmaReplaceTitle => 'ختمة مفتوحة';
+  String get khatmaPrimaryHint =>
+      'تتبع الصفحة الرئيسية والودجات ومؤشر الورد في المصحف ختمتك الأساسية. ومتابعة ختمة أخرى تجعلها الأساسية، وتبقى كل ختمة بخطتها وتقدمها.';
 
   @override
-  String get khatmaReplaceBody =>
-      'تُحذف الختمة الحالية وسجلها عند بدء ختمة جديدة.';
+  String get khatmaSwitch => 'تبديل الختمة';
+
+  @override
+  String khatmaCardOf(String n, String total) {
+    return 'الختمة $n من $total';
+  }
+
+  @override
+  String get khatmaCardNext => 'الختمة التالية';
+
+  @override
+  String get khatmaCardPrevious => 'الختمة السابقة';
+
+  @override
+  String khatmaSwitched(String name) {
+    return 'صارت «$name» ختمتك الأساسية';
+  }
+
+  @override
+  String get khatmaMushafLabel => 'مصحف الختمة';
+
+  @override
+  String get khatmaMushafOpen => 'المصحف المفتوح';
+
+  @override
+  String get khatmaMushafHint =>
+      'تظهر صفحات الختمة بهذا المصحف، ومتابعتها تفتحه. وما قرأته محفوظ بالآيات، فلا يتغير بتغيير المصحف.';
+
+  @override
+  String khatmaDeleteNamed(String name) {
+    return 'تُحذف «$name» وسجل قراءتها، ولا تتأثر ختماتك الأخرى.';
+  }
+
+  @override
+  String khatmaNumberedName(String number) {
+    return 'ختمتي $number';
+  }
+
+  @override
+  String get repeatPattern => 'طريقة التكرار';
+
+  @override
+  String get repeatPatternUsual => 'معتاد';
+
+  @override
+  String get repeatPatternCumulative => 'تراكمي';
+
+  @override
+  String get repeatCumulativeHint =>
+      'الآية الأولى، ثم الثانية وحدها، ثم الأولى والثانية معًا، ثم الثالثة وحدها، ثم من الأولى إلى الثالثة، وهكذا إلى آخر المقطع.';
+
+  @override
+  String get repeatToSurah => 'إلى سورة';
+
+  @override
+  String get repeatNewVerse => 'تكرار الآية الجديدة وحدها';
+
+  @override
+  String get repeatGathered => 'تكرار ما سبق مجموعًا معها';
+
+  @override
+  String get repeatGatheredForeverHint =>
+      '«بلا توقف» للمقطع كاملًا في آخره، وما قبله يُقرأ مرة واحدة.';
+
+  @override
+  String repeatProgressCumulative(
+    String step,
+    String steps,
+    String done,
+    String total,
+  ) {
+    return 'تراكمي $step من $steps · التكرار $done/$total';
+  }
+
+  @override
+  String repeatProgressCumulativeShort(
+    String step,
+    String steps,
+    String done,
+    String total,
+  ) {
+    return 'الخطوة $step/$steps · المرة $done/$total';
+  }
 
   @override
   String get khatmaToday => 'ورد اليوم';
@@ -2058,7 +2234,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tajweedNoDataRiwaya =>
-      'لا تلوين للتجويد في مصاحف الروايات (ورش وقالون والدوري وشعبة): لا توجد بعد بيانات أحكام موثوقة لهذه الروايات، ولا نضع أحكاما بلا مصدر. التلوين يعمل في مصاحف حفص.';
+      'لا تلوين للتجويد في مصاحف الروايات (ورش وقالون والدوري والسوسي وشعبة): لا توجد بعد بيانات أحكام موثوقة لهذه الروايات، ولا نضع أحكاما بلا مصدر. التلوين يعمل في مصاحف حفص.';
 
   @override
   String get tajweedHamzatWasl => 'همزة الوصل';
@@ -2124,7 +2300,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get editionDouri => 'مصحف المدينة برواية الدوري عن أبي عمرو';
 
   @override
+  String get editionSousi => 'مصحف المدينة برواية السوسي عن أبي عمرو';
+
+  @override
   String get editionShubah => 'مصحف المدينة برواية شعبة عن عاصم';
+
+  @override
+  String get editionBazzi => 'مصحف المدينة برواية البزي عن ابن كثير';
+
+  @override
+  String get editionQunbul => 'مصحف المدينة برواية قنبل عن ابن كثير';
+
+  @override
+  String get editionKhalaf => 'المصحف برواية خلف عن حمزة';
+
+  @override
+  String get editionHisham => 'المصحف برواية هشام عن ابن عامر';
 
   @override
   String get riwayaWarsh => 'رواية ورش عن نافع';
@@ -2136,7 +2327,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get riwayaDouri => 'رواية الدوري عن أبي عمرو';
 
   @override
+  String get riwayaSousi => 'رواية السوسي عن أبي عمرو';
+
+  @override
   String get riwayaShubah => 'رواية شعبة عن عاصم';
+
+  @override
+  String get riwayaBazzi => 'رواية البزي عن ابن كثير';
+
+  @override
+  String get riwayaQunbul => 'رواية قنبل عن ابن كثير';
+
+  @override
+  String get riwayaKhalaf => 'رواية خلف عن حمزة';
+
+  @override
+  String get riwayaHisham => 'رواية هشام عن ابن عامر';
+
+  @override
+  String get newBadge => 'جديد';
 
   @override
   String get riwayatTitle => 'مصاحف الروايات';
@@ -2147,7 +2356,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get riwayaGaps =>
-      'في مصاحف الروايات: لا تظليل للكلمة أثناء التلاوة (تلاواتها موقّتة بالآيات وحدها)، ولا يظهر الحزب وأرباعه في الإطار (الصفحة نفسها تحمل علاماتها المطبوعة).';
+      'في مصاحف الروايات: لا تظليل للكلمة أثناء التلاوة (تلاواتها موقّتة بالآيات وحدها). والأجزاء والأحزاب والأرباع بتقسيم المصحف المطبوع لكل رواية.';
 
   @override
   String get riwayaNoWordBoxes =>
@@ -2183,6 +2392,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String riwayaVerseText(String riwaya) {
     return 'نص الآية في $riwaya';
+  }
+
+  @override
+  String riwayaNoRecitation(String riwaya) {
+    return 'لا توجد في التطبيق بعد تلاوة لهذه الرواية: $riwaya.';
   }
 
   @override
@@ -2465,6 +2679,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hafsTextNote => 'النص هنا برواية حفص';
 
   @override
+  String get zoomControlsTitle => 'أزرار تكبير الصفحة وتصغيرها';
+
+  @override
+  String get zoomControlsHint =>
+      'على الأجهزة اللوحية والكمبيوتر. والتكبير بإصبعين يعمل دائمًا';
+
+  @override
+  String get zoomControlsHintMac =>
+      'والاختصارات تعمل دائمًا: ⌘ مع + للتكبير، و⌘ مع − للتصغير، و⌘ مع 0 للحجم الأصلي';
+
+  @override
+  String get zoomControlsHintDesktop =>
+      'والاختصارات تعمل دائمًا: Ctrl مع + للتكبير، وCtrl مع − للتصغير، وCtrl مع 0 للحجم الأصلي';
+
+  @override
+  String get menuCloseWindow => 'إغلاق النافذة';
+
+  @override
   String get twoPageSpread => 'صفحتان متقابلتان';
 
   @override
@@ -2532,7 +2764,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get whatsNewTitle => 'ما الجديد';
 
   @override
-  String get whatsNewDone => 'حسنا';
+  String get whatsNewDone => 'حسنًا';
 
   @override
   String get newOneVerse => 'آية آية';
@@ -2795,7 +3027,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String askCreditLine(String plan) {
-    return 'قراءتك الأخيرة تدخل في «$plan». أتُحتسب لها؟';
+    return 'قراءة سابقة لك تدخل في «$plan». أتُحتسب لها؟';
   }
 
   @override
@@ -3937,6 +4169,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get onbPrayerOn => 'تنبيهات الصلاة مفعّلة';
 
   @override
+  String get onbAdhkarTitle => 'أذكار الصباح والمساء';
+
+  @override
+  String get onbAdhkarBody =>
+      'ذكِّرك تبيان بأذكار الصباح والمساء في وقتهما، وبتكرار «الصلاة على النبي» بصوت الشيخ الذي تختاره.';
+
+  @override
+  String get onbAdhkarMorning => 'تذكير بأذكار الصباح';
+
+  @override
+  String get onbAdhkarEvening => 'تذكير بأذكار المساء';
+
+  @override
+  String get onbAdhkarSalawat => 'تذكير بتكرار «الصلاة على النبي»';
+
+  @override
+  String get onbAdhkarEnable => 'فعّل التذكيرات';
+
+  @override
+  String get onbAdhkarOn => 'تذكيرات الأذكار مفعّلة';
+
+  @override
+  String get onbAdhkarSettings => 'تعديل المواعيد من الإعدادات';
+
+  @override
   String get onbTasmeeTitle => 'التسميع بصوتك';
 
   @override
@@ -5024,7 +5281,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syncWhat =>
-      'يُزامَن: الفواصل والعلامات، والختمات وتقدمها، والمسبحة، وسجل الحفظ، وإعدادات المظهر وقلب الصفحات والقارئ. لا تُزامَن التنزيلات ولا إعدادات الجهاز.';
+      'يُزامَن: الفواصل والعلامات، والختمات وتقدمها، والمسبحة، وسجل الحفظ، والمواقيت والأذان والقبلة، والأذكار وتقدمها، والاقتراحات، وسجل البحث، وإعدادات المظهر والقراءة والتلاوة والتفسير والرئيسية، وأسماء ما نزّلته على أجهزتك. لا تُزامَن ملفات التنزيل نفسها ولا إعدادات الجهاز الخاصة (اللغة والنافذة وتقارير الأعطال).';
 
   @override
   String get syncPrivacy =>
@@ -5088,6 +5345,58 @@ class AppLocalizationsAr extends AppLocalizations {
   String syncSignInFailed(String reason) {
     return 'تعذّر تسجيل الدخول إلى Google، فبقيت المزامنة متوقفة. السبب: $reason';
   }
+
+  @override
+  String get syncUseDrive => 'استخدام Google Drive بدلًا من iCloud';
+
+  @override
+  String get syncUseICloud => 'استخدام iCloud بدلًا من Google Drive';
+
+  @override
+  String syncConnectFailed(String name) {
+    return 'تعذّر الاتصال بـ$name، فلم يتغيّر المزوّد.';
+  }
+
+  @override
+  String syncSwitchTitle(String name) {
+    return 'تبديل المزوّد إلى $name؟';
+  }
+
+  @override
+  String syncSwitchBody(
+    String from,
+    int fromDevices,
+    String to,
+    int toDevices,
+  ) {
+    return '$from فيه $fromDevices من ملفات الأجهزة، و$to فيه $toDevices. لن يُحذف شيء من أي منهما: تبقى نسخة كل سحابة كما هي، وهذا الجهاز يرفع بياناته إلى $to من جديد.';
+  }
+
+  @override
+  String get syncSwitchConfirm => 'بدّل المزوّد';
+
+  @override
+  String syncSwitched(String name) {
+    return 'تم التبديل إلى $name ومزامنة بياناتك معه.';
+  }
+
+  @override
+  String get downloadsFromDevicesTitle => 'منزَّل على أجهزتك الأخرى';
+
+  @override
+  String get downloadsFromDevicesHint =>
+      'عناصر نزّلتها على جهاز آخر بـ «المزامنة». نزّلها هنا لتعمل بلا إنترنت.';
+
+  @override
+  String get downloadsFromDevicesDownload => 'تنزيل';
+
+  @override
+  String get downloadsReciterHint =>
+      'اضغط على اسم القارئ لعرض سورِه وتحميلها منفردة بدلًا من تحميل المصحف كاملًا.';
+
+  @override
+  String get downloadsFromDevicesNotice =>
+      'عندك عناصر منزّلة على أجهزتك الأخرى؛ تجدها في مركز التنزيلات لتنزيلها هنا.';
 
   @override
   String get shareVerseVideo => 'مشاركة كمقطع فيديو';
@@ -5278,103 +5587,325 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fasilMoveDown => 'أخّرها';
 
   @override
-  String whatsNewBuild(String build) {
-    return 'التحديث $build';
-  }
-
-  @override
   String get whatsNewIntro => 'ما أضفناه وحسّنّاه في التحديثات الأخيرة.';
 
   @override
-  String get wn42Fawasil => 'فواصل على ذوقك';
+  String get whatsNewTry => 'جرّبها';
 
   @override
-  String get wn42FawasilBody =>
-      'لكل فاصل شكله وخامته ولونه، وتتسع الصفحة لثمانية فواصل؛ فإن أضفت تاسعًا عرضنا عليك نقل أحدها أو حذفه.';
+  String get wn220RecitePrint => 'طباعة صفحة التسميع';
 
   @override
-  String get wn42Index => 'الفواصل في الفهرس';
+  String get wn220RecitePrintBody =>
+      'اطبع الصفحة المفتوحة مباشرةً من وضع التسميع، مع أسطر للكتابة أو من دونها حسب اختيارك.';
 
   @override
-  String get wn42IndexBody =>
-      'انقل أي فاصل إلى سورة وآية أو إلى صفحة، وأعد تسميته أو ترتيبه، واحذفه مع إمكان التراجع.';
+  String get wn220WritingLines => 'أسطر كتابة أوضح';
 
   @override
-  String get wn42Ribbons => 'أشرطة في الهامش';
+  String get wn220WritingLinesBody =>
+      'تحسّن انتظام الأسطر حول فواصل الآيات، وطباعة الحروف في الصفحات ذات النص الباهت.';
 
   @override
-  String get wn42RibbonsBody =>
-      'تتدلى الأشرطة في هامش الصفحة بجوار النص كشريط المصحف، ولا تغطي سطرًا أبدًا.';
+  String get wn220ReciterPortraits => 'صور القرّاء';
 
   @override
-  String get wn42Speed => 'تقليب أسلس';
+  String get wn220ReciterPortraitsBody =>
+      'تظهر صورتا الشيخ أحمد نعينع والشيخ محمود عبد الحكم في قوائم القرّاء.';
 
   @override
-  String get wn42SpeedBody =>
-      'صار تقليب الصفحات أخف وأسرع، وتنفتح الصفحة من الفهرس ومن الشاشة الرئيسية في الحال.';
+  String wn210RiwayatTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'روايات جديدة',
+      two: 'روايتان جديدتان',
+      one: 'رواية جديدة',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get wn42Crash => 'تقارير أعطال مجهولة الهوية';
+  String wn210RiwayatBody(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'مصاحف روايات $names متاحة الآن في التطبيق. نزّل ما تريده منها واختره من قائمة المصاحف.',
+      two:
+          'مصحفا روايتي $names متاحان الآن في التطبيق. نزّلهما واخترهما من قائمة المصاحف.',
+      one:
+          'مصحف رواية $names متاح الآن في التطبيق. نزّله واختره من قائمة المصاحف.',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get wn42CrashBody =>
-      'بإذنك وحده: تقارير لا تحمل اسمك ولا جهازك ولا ما تكتبه، تعيننا على إصلاح الأخطاء أسرع، ويمكنك تغييرها من الإعدادات.';
+  String get wn210RiwayaSusi => 'السوسي عن أبي عمرو';
 
   @override
-  String get wn41Hifz => 'وضع الحفظ';
+  String get wn210RiwayaBazzi => 'البزي عن ابن كثير';
 
   @override
-  String get wn41HifzBody =>
-      'يخفي المصحف الكلمات لتستظهرها، بخمسة أنماط للإخفاء، وتنكشف الكلمة بلمسة أو مع تلاوتك.';
+  String get wn210RiwayaQunbul => 'قنبل عن ابن كثير';
 
   @override
-  String get wn41Group => 'الختمة الجماعية';
+  String get wn210RiwayaBazziQunbul => 'البزي وقنبل عن ابن كثير';
 
   @override
-  String get wn41GroupBody =>
-      'أنشئ ختمة وشارك رابطها، فيختار كل مشارك جزءًا باسمه، بلا حساب ولا بريد.';
+  String get wn210RiwayaKhalaf => 'خلف عن حمزة';
 
   @override
-  String get wn41Report => 'التقرير الأسبوعي';
+  String get wn210RiwayaHisham => 'هشام عن ابن عامر';
 
   @override
-  String get wn41ReportBody =>
-      'دقائق قراءتك واستماعك وصفحات أسبوعك وتقدّم ختماتك، بملاحظات هادئة لا تقارن بين الأسابيع.';
+  String wn210RecitersTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'قرّاء جدد',
+      two: 'قارئان جديدان',
+      one: 'قارئ جديد',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get wn41Sync => 'المزامنة بين أجهزتك';
+  String wn210RecitersBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تلاوات مرتلة جديدة برواية حفص عن عاصم.',
+      two: 'تلاوتان مرتلتان جديدتان برواية حفص عن عاصم.',
+      one: 'تلاوة مرتلة جديدة برواية حفص عن عاصم.',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get wn41SyncBody =>
-      'تنتقل فواصلك وختماتك ومسبحتك وإعداداتك بين أجهزتك عبر iCloud أو Google Drive الخاص بك، دون خادم لتبيان.';
+  String wn210RecitersSheikh(String name) {
+    return 'الشيخ $name';
+  }
 
   @override
-  String get wn41Watch => 'الساعة';
+  String get wn210RecitersListen => 'استمع الآن';
 
   @override
-  String get wn41WatchBody =>
-      'ورد اليوم والمسبحة على Apple Watch وWear OS، مع إضافات لواجهة الساعة.';
+  String get wn210Hidden => 'إخفاء كامل عند الحفظ';
 
   @override
-  String get wn41Video => 'المشاركة مقطعًا مرئيًا';
+  String get wn210HiddenBody =>
+      'عند الحفظ بإخفاء الكلمات لا يبقى من الكلمة المخفية أي أثر على الصفحة، في كل المصاحف.';
 
   @override
-  String get wn41VideoBody =>
-      'شارك آيات بتلاوة القارئ الذي تختاره في مقطع رأسي يُصنع على جهازك، بلا موسيقى ولا مؤثرات.';
+  String get wn210Writing => 'أسطر للكتابة ونص باهت';
 
   @override
-  String get wn41A11y => 'إمكانية الوصول';
+  String get wn210WritingBody =>
+      'في أوضاع الإخفاء: أسطر مكان الكلمات المخفية، أو نص باهت جدًا تكتب فوقه.';
 
   @override
-  String get wn41A11yBody =>
-      'تقليل الحركة، وقراءة رقم الآية لقارئ الشاشة، ونص أكبر حتى الضعف دون تداخل.';
+  String get wn210Print => 'الطباعة وملفات PDF';
 
   @override
-  String get wn40Tasbih => 'المسبحة';
+  String get wn210PrintBody =>
+      'اطبع صفحة أو سورة أو جزءًا أو حزبًا، أو احفظها في ملف PDF.';
 
   @override
-  String get wn40TasbihBody =>
-      'زر التصفير والضغط المطوّل يستجيبان كما ينبغي، ولكل ذكر من الأذكار المعدّة وصف قصير.';
+  String get wn210Hold => 'مشاركة السورة والجزء والحزب';
+
+  @override
+  String get wn210Tajweed => 'أحكام التجويد في خدمات الآية';
+
+  @override
+  String get wn210TajweedBody =>
+      'حدّد آية في مصاحف حفص لترى أحكامها بألوانها، واضغط عليها لتعرف كلمات كل حكم.';
+
+  @override
+  String get verseTajweedCard => 'أحكام التجويد في الآية';
+
+  @override
+  String get verseTajweedTitle => 'أحكام التجويد';
+
+  @override
+  String get verseTajweedError => 'تعذرت قراءة أحكام هذه الآية.';
+
+  @override
+  String get wn210SearchServices => 'خدمات الآية من نتائج البحث';
+
+  @override
+  String get wn210SearchServicesBody =>
+      'اضغط مطولًا على أي نتيجة لتفتح خدمات الآية دون أن تغادر البحث.';
+
+  @override
+  String get searchOpenVerseServices => 'فتح خدمات الآية';
+
+  @override
+  String get searchServicesUnavailable => 'تعذّر تحديد الآية في المصحف الحالي.';
+
+  @override
+  String get wn210HoldBody =>
+      'اضغط مطولًا على اسم السورة أو الجزء أو الحزب لمشاركته أو طباعته.';
+
+  @override
+  String get wn210Irab => 'الإعراب والصرف';
+
+  @override
+  String get wn210IrabBody => 'تعرض شاشة الكلمة الآن إعرابها وصرفها.';
+
+  @override
+  String get wn210Khatmas => 'أكثر من ختمة معًا';
+
+  @override
+  String get wn210KhatmasBody => 'ابدأ أكثر من ختمة، وتابعها كلها في وقت واحد.';
+
+  @override
+  String get wn210Cumulative => 'تكرار تراكمي للحفظ';
+
+  @override
+  String get wn210CumulativeBody =>
+      'تُضاف إلى التكرار آية بعد آية، ويُعاد معها ما سبقها.';
+
+  @override
+  String get wn210AutoScroll => 'التمرير التلقائي والهاتف بالعرض';
+
+  @override
+  String get wn210AutoScrollBody =>
+      'صارت الصفحة بعرض الشاشة وبخط واضح، بعد أن كان الخط يصغر جدًا. وإن أدرت الهاتف أثناء التمرير بقيت في موضعك.';
+
+  @override
+  String get wn205Quarter => 'ربع الحزب أعلى الصفحة';
+
+  @override
+  String get wn205QuarterBody =>
+      'يظهر أعلى صفحة المصحف رقم الحزب والربع الذي تقرأ فيه، في كل المصاحف.';
+
+  @override
+  String get wn205Place => 'موضع قراءتك محفوظ';
+
+  @override
+  String get wn205PlaceBody =>
+      'لا يغيّره البحث ولا الفهرس ولا الروابط. وبعد أي انتقال يظهر شريط فيه «ارجع لموضعي» و«تابع من هنا».';
+
+  @override
+  String get wn205Services => 'خدمات الآية أقصر وأوضح';
+
+  @override
+  String get wn205ServicesBody =>
+      'الأهم أولًا في أزرار متجاورة، ثم الفواصل، والباقي في «المزيد» و«مشاركة».';
+
+  @override
+  String get wn205Glow => 'إطار ذهبي حول الآية';
+
+  @override
+  String get wn205GlowBody =>
+      'الآية التي تصل إليها من البحث أو من رابط أو فاصل يحيط بها إطار ذهبي، ويزول بأول لمسة.';
+
+  @override
+  String get wn205Zoom => 'أزرار تكبير الصفحة';
+
+  @override
+  String get wn205ZoomBody =>
+      'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات.';
+
+  @override
+  String get wn205ZoomBodyMac =>
+      'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات. والاختصارات: ⌘ مع + أو − أو 0، و⌘ مع W لإغلاق النافذة.';
+
+  @override
+  String get wn205ZoomBodyCtrl =>
+      'صارت زجاجية شفافة، ويمكن إخفاؤها من «القراءة» في الإعدادات. والاختصارات: Ctrl مع + أو − أو 0.';
+
+  @override
+  String get wn205Fixes => 'إصلاحات وتحسينات';
+
+  @override
+  String get wn205FixesBody =>
+      'يكتمل تحميل السور كلها بعد مغادرة الشاشة، وصار الانتقال إلى صفحة أكثر ثباتًا، والرجوع من نتيجة البحث يعيدك إلى النتائج.';
+
+  @override
+  String get wn222Salawat => 'تذكير الصلاة على النبي بتصميم جديد';
+
+  @override
+  String get wn222SalawatBody =>
+      'شاشة جديدة لتذكير الصلاة على النبي: مشهد المسجد، وصورة الشيخ المختار، وشريط تقدّم للمقطع، وتكرار لا يقل عن ١٥ دقيقة، وإغلاق تلقائي عند انتهاء المقطع، وإشعار هادئ لا يظهر فوق الشاشة.';
+
+  @override
+  String get wn222WordTiming => 'توقيت الكلمات لثلاثة قرّاء';
+
+  @override
+  String get wn222WordTimingBody =>
+      'توقيت الكلمات للشيخ عبد الباسط عبد الصمد برواية ورش عن نافع، والشيخ نورين محمد صديق برواية الدوري عن أبي عمرو، والشيخ علي الحذيفي برواية شعبة عن عاصم، مع تظليل الكلمات المتزامن في الآيات التي يتوفر توقيتها.';
+
+  @override
+  String get wn222Fixes => 'إصلاحات وتحسينات';
+
+  @override
+  String get wn222FixesBody =>
+      'تسجيل «نعم، صليت» من الإشعار يُسجَّل فورًا ويلغي سؤاله، وتسجيل الصلاة من التطبيق يُخفي الإشعار فورًا. وفي شاشة الأذان: إشعار هادئ لا يظهر فوق الشاشة، ومفتاح الكتم في الشاشة يتبع أزرار الصوت.';
+
+  @override
+  String get wn220WordTiming => 'تظليل الكلمات في ورش والدوري';
+
+  @override
+  String get wn220WordTimingBody =>
+      'تابع تلاوة الشيخ محمود خليل الحصري بروايتَي الدوري عن أبي عمرو وورش عن نافع، وتلاوة الشيخ ياسين الجزائري برواية ورش عن نافع، مع تظليل الكلمات المتزامن في الآيات التي يتوفر توقيتها.';
+
+  @override
+  String get wn220Prayer => 'تغطية أطول للأذان ومواقيت الصلاة';
+
+  @override
+  String get wn220PrayerBody =>
+      'يُجدول التطبيق تنبيهات الصلاة لمدة تصل إلى ١٢ يومًا، ويجهّز مواقيت ويدجت الصلاة القادمة لمدة ١٤ يومًا، مع مراعاة تغيّر التوقيت الصيفي. ويعرض إشعار الصلاة على النبي اسم القارئ المختار.';
+
+  @override
+  String get wn220Widgets => 'معاينات الويدجت';
+
+  @override
+  String get wn220WidgetsBody =>
+      'معاينات مصوّرة لكل ويدجت ولكل مقاس متاح في معرض الويدجت.';
+
+  @override
+  String get wn220Sync => 'المزامنة بين أجهزتك';
+
+  @override
+  String get wn220SyncBody =>
+      'إعداداتك ومصحفك وأذكارك ووِردك وسجل تحميلاتك تنتقل بين هاتفك وحاسوبك. تتعدد مزوّدات المزامنة، ولكل مزوّد معاينة قبل تبديلك إليه.';
+
+  @override
+  String get wn220Downloads => 'مركز تحميلات مطوّر';
+
+  @override
+  String get wn220DownloadsBody =>
+      'كل ما نزّلته أجهزتك الأخرى في بطاقة واحدة، مع زر «تحميل الكل» وتنزيل لكل عنصر، وتتحدث البطاقة وحدها عند انتهاء أي تحميل، ويأخذك الإشعار إلى المركز بضغطة.';
+
+  @override
+  String get wn220Names => 'اسم الملف في كل رسالة';
+
+  @override
+  String get wn220NamesBody =>
+      'رسالة اكتمال التحميل وقائمة التحميلات ورسائل المزامنة تعرض اسم الملف الحقيقي: السورة والقارئ، والأذان مع نسخة الفجر، والمصاحف والتفاسير والأذكار والأدوات.';
+
+  @override
+  String get wn220Surahs => 'نزّل السور التي تريدها وحدها';
+
+  @override
+  String get wn220SurahsBody =>
+      'في القراءات الصوتية اضغط على اسم القارئ ليعرض سوره وحده، ثم نزّل ما شئت منها بدلًا من تحميل المصحف كاملًا.';
+
+  @override
+  String get wn220Percent => 'نسبة التحميل داخل الدائرة';
+
+  @override
+  String get wn220PercentBody =>
+      'تظهر النسبة المئوية داخل دائرة التقدم لكل ملف أثناء تنزيله، حتى أثناء تشغيل السورة من شاشة الاستماع.';
+
+  @override
+  String get wn220Fixes => 'إصلاحات وتحسينات';
+
+  @override
+  String get wn220FixesBody =>
+      'صور الشيخين أحمد نعينع ومحمود عبد الحكم ظاهرة في مركز التحميلات وشاشة الاستماع، ورسالة انتهاء التحميل لا تتكرر عند كل تشغيل، وما هو موجود على جهازك لا يُعرض عليك مرة أخرى كأنه من جهاز آخر.';
 
   @override
   String get khatmaPlansLoadFailed =>
@@ -5384,39 +5915,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String fasilColorOption(int n, int count) {
     return 'اللون $n من $count';
   }
-
-  @override
-  String get wn42Night => 'ليلي وأسود متمايزان';
-
-  @override
-  String get wn42NightBody =>
-      'صار الوضعان الليلي والأسود مختلفين بوضوح، والأسود أسود خالص يناسب شاشات OLED.';
-
-  @override
-  String get wn42Kahf => 'تذكير سورة الكهف';
-
-  @override
-  String get wn42KahfBody =>
-      'تذكير يوم الجمعة بقراءة سورة الكهف، مفعّل افتراضيًا ويمكنك إيقافه من الإعدادات.';
-
-  @override
-  String get wn42Voice => 'اختصارات Siri وGoogle Assistant';
-
-  @override
-  String get wn42VoiceBody => 'افتح المصحف أو ورد اليوم أو المسبحة بصوتك.';
-
-  @override
-  String get wn42Live => 'التلاوة على شاشة القفل';
-
-  @override
-  String get wn42LiveBody =>
-      'نشاط مباشر وجزيرة ديناميكية على iPhone يعرضان التلاوة وتقدّم السورة، مع الانتقال إلى الآية السابقة والتالية.';
-
-  @override
-  String get wn42Desktop => 'تبيان على Windows وLinux';
-
-  @override
-  String get wn42DesktopBody => 'تطبيقان لسطح المكتب، يُنزَّلان من موقع تبيان.';
 
   @override
   String get widgetListen => 'استمع';
@@ -5909,7 +6407,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhanFull => 'الأذان كاملًا';
 
   @override
-  String get adhanShort => 'حتى «حي على الصلاة»';
+  String get adhanShort => 'أذان مختصر (أقل من 30 ثانية)';
 
   @override
   String get adhanAppleNote =>
@@ -6064,6 +6562,14 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get adhanHasFajr => 'له أذان فجر';
+
+  @override
+  String adhanFajrPreview(String name) {
+    return 'معاينة أذان الفجر بصوت $name';
+  }
+
+  @override
   String adhanDownload(String name) {
     return 'تحميل $name';
   }
@@ -6174,7 +6680,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adhanInUseNotify => 'إشعار فقط';
 
   @override
-  String get adhanInUseShort => '«حي على الصلاة» فقط';
+  String get adhanInUseShort => 'الأذان المختصر فقط';
 
   @override
   String get adhanInUseFull => 'الأذان كاملًا';
@@ -6563,7 +7069,9 @@ class AppLocalizationsAr extends AppLocalizations {
       'يشغّل الصلاة على النبي بالمقرئ الذي تختاره، على الفترات التي تحددها';
 
   @override
-  String get salawatAudioName => 'الصلاة على النبي — محمد صديق المنشاوي';
+  String salawatAudioName(String name) {
+    return 'الصلاة على النبي — $name';
+  }
 
   @override
   String get salawatPlay => 'تشغيل الصلاة على النبي';
@@ -6576,6 +7084,31 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get salawatReciterNote => 'يُستخدم مع الأذان وتذكير الصلاة على النبي';
+
+  @override
+  String get salawatReminderHeader => 'تذكير';
+
+  @override
+  String get salawatReminderStop => 'إيقاف التذكير';
+
+  @override
+  String get salawatReminderMute => 'كتم الصوت';
+
+  @override
+  String get salawatReminderUnmute => 'إعادة الصوت';
+
+  @override
+  String get salawatReminderClose => 'إغلاق';
+
+  @override
+  String get salawatReminderEnded => 'انتهى المقطع. يمكنك تشغيله من جديد.';
+
+  @override
+  String get salawatReminderNotLoaded =>
+      'التسجيل ليس على الجهاز بعد، ويجري تحميله الآن.';
+
+  @override
+  String get salawatTryReminder => 'جرّب التذكير';
 
   @override
   String get adhkarLibrarySection => 'أذكار وإبتهالات';
@@ -7759,6 +8292,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sgDiscQiblaAction => 'افتح أماكني';
 
   @override
+  String get syncGroupTitle => 'مزامنة بين أجهزتك';
+
+  @override
+  String get sgDiscSyncTitle => 'زامن بين أجهزتك';
+
+  @override
+  String get sgDiscSyncBody =>
+      'فعّل المزامنة مرة واحدة، وتنتقل الفواصل والعلامات والختمات والمسبحة بين أجهزتك تلقائيًا عبر حسابك أنت، دون حساب في تبيان.';
+
+  @override
+  String get sgDiscSyncAction => 'افتح المزامنة';
+
+  @override
   String sgRsSrsDue(String days) {
     return 'حلّ موعد مراجعتها في المراجعة المتباعدة منذ $days.';
   }
@@ -8157,6 +8703,62 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sgAdhanNotifTitle => 'الأذان لن يظهر: الإشعارات مقفولة';
 
   @override
+  String get sgAdhkarNotifTitle => 'تذكيرات الأذكار لن تصلك: الإشعارات مقفولة';
+
+  @override
+  String get sgAdhkarNotifBody =>
+      'اسمح لتبيان بالإشعارات لتصلك تذكيرات أذكار الصباح والمساء و«الصلاة على النبي» في وقتها.';
+
+  @override
+  String get sgAdhkarNotifAction => 'اسمح بالإشعارات';
+
+  @override
+  String get sgAdhkarChannelTitle =>
+      'إشعارات «تذكير الأذكار» مكتومة أو مخفَّضة';
+
+  @override
+  String get sgAdhkarChannelBody =>
+      'فعِّل إشعارات «تذكير الأذكار» واجعلها بارزة لتظهر في وقتها.';
+
+  @override
+  String get sgAdhkarChannelAction => 'افتح إعداد إشعارات الأذكار';
+
+  @override
+  String get sgAdhkarExactTitle =>
+      'تذكير «الصلاة على النبي» قد يتأخر: إذن المنبّهات مقفول';
+
+  @override
+  String get sgAdhkarExactBody =>
+      'فعِّل «المنبّهات والتذكيرات» لتبيان ليأتي التذكير في وقته تمامًا.';
+
+  @override
+  String get sgAdhkarExactAction => 'فعِّل المنبّهات';
+
+  @override
+  String get sgAdhkarAudioTitle =>
+      'تسجيل الشيخ المختار للصلاة على النبي غير محمَّل';
+
+  @override
+  String get sgAdhkarAudioBody =>
+      'حمِّل تسجيل الشيخ الذي اخترته ليُسمع التذكير بصوته.';
+
+  @override
+  String get sgAdhkarAudioAction => 'حمِّل التسجيل';
+
+  @override
+  String get sgAdhkarBatteryTitle => 'توفير البطارية قد يؤخّر تذكيرات الأذكار';
+
+  @override
+  String get sgAdhkarBatteryBody =>
+      'افتح «البطارية» واختر «غير مقيّد» ليصل التذكير في وقته.';
+
+  @override
+  String get sgAdhkarBatteryAction => 'افتح إعداد البطارية';
+
+  @override
+  String get sgAdhkarFixed => 'تمّ: تذكيرات الأذكار جاهزة.';
+
+  @override
   String get sgAdhanNotifBody => 'اسمح لتبيان بالإشعارات ليصلك الأذان في وقته.';
 
   @override
@@ -8352,6 +8954,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get gmAdhanChannel => 'الأذان';
+
+  @override
+  String get gmAdhkarChannel => 'تذكير الأذكار';
 
   @override
   String get gmAlarms => 'المنبّهات والتذكيرات';
@@ -8563,4 +9168,147 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get tilawaAttributionCredit =>
       'متابعة التلاوة وتدقيق النطق والتجويد v5 على الجهاز عبر محرك تلاوة (MIT) وأوزان نماذج تلاوة (CC BY 4.0). يبقى الصوت على جهازك بالكامل.';
+
+  @override
+  String get memorizePlaceTitle => 'مكان الكلمات المخفية';
+
+  @override
+  String get placeBlank => 'فارغ';
+
+  @override
+  String get placeLines => 'أسطر للكتابة';
+
+  @override
+  String get placeFaint => 'نص باهت';
+
+  @override
+  String get printPdf => 'طباعة / PDF';
+
+  @override
+  String get printTitle => 'طباعة';
+
+  @override
+  String get printWhat => 'ما يُطبع';
+
+  @override
+  String get printScopePage => 'صفحة';
+
+  @override
+  String get printScopeQuarter => 'ربع';
+
+  @override
+  String get printScopeHizb => 'حزب';
+
+  @override
+  String get printScopeJuz => 'جزء';
+
+  @override
+  String get printScopeSurah => 'سورة';
+
+  @override
+  String get printScopeRange => 'من – إلى';
+
+  @override
+  String get printFrom => 'من صفحة';
+
+  @override
+  String get printTo => 'إلى صفحة';
+
+  @override
+  String get printContent => 'المحتوى';
+
+  @override
+  String get printHidden => 'إخفاء بلا أسطر';
+
+  @override
+  String get printAsIs => 'كما في المصحف';
+
+  @override
+  String get printOriginal => 'صفحة الأصل بعدها للتصحيح';
+
+  @override
+  String get printPaper => 'الورق';
+
+  @override
+  String get printPaperTwo => 'صفحتان على A4';
+
+  @override
+  String get printFrame => 'الإطار';
+
+  @override
+  String get printFrameLine => 'خط بسيط';
+
+  @override
+  String get printFrameTheme => 'إطار المظهر';
+
+  @override
+  String get printFrameNone => 'بلا إطار';
+
+  @override
+  String get printBlackWhite => 'أبيض وأسود';
+
+  @override
+  String printPages(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n صفحة',
+      few: '$n صفحات',
+      two: 'صفحتان',
+      one: 'صفحة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String printSheets(int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$n ورقة',
+      few: '$n ورقات',
+      two: 'ورقتان',
+      one: 'ورقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String printWithOriginal(String sheets) {
+    return '$sheets مع الأصل';
+  }
+
+  @override
+  String get printSavePdf => 'حفظ PDF';
+
+  @override
+  String printPreparing(String n, String total) {
+    return 'جارٍ تجهيز الصفحة $n من $total';
+  }
+
+  @override
+  String get printFailed => 'تعذر تجهيز الصفحات للطباعة';
+
+  @override
+  String get printUnavailable =>
+      'نافذة الطباعة غير متاحة على هذا الجهاز؛ احفظ ملف PDF واطبعه منه.';
+
+  @override
+  String get printTooLarge =>
+      'الملف كبير على نافذة الطباعة؛ احفظ ملف PDF واطبعه منه.';
+
+  @override
+  String get printSaved => 'حُفظ ملف PDF';
+
+  @override
+  String get printOptions => 'خيارات الطباعة';
+
+  @override
+  String get scopeShareImage => 'صورة';
+
+  @override
+  String get scopeShareText => 'نص';
+
+  @override
+  String get scopeShareVideo => 'فيديو';
 }

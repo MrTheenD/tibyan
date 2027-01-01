@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../features/mushaf/presentation/widgets/illuminated_frame.dart'
     show NumberFormatter;
 import '../../l10n/app_localizations.dart';
+import 'meta_separator.dart';
 
 /// [bytes] as the app writes a size («١٢٫٥ ميجا»).
 String downloadSizeLabel(BuildContext context, int bytes) {
@@ -34,7 +35,7 @@ Future<bool> confirmDeleteDownload(
       final scheme = Theme.of(context).colorScheme;
       return AlertDialog(
         key: const ValueKey('confirm-delete-download'),
-        title: Text(l.deleteDownloadTitle(name)),
+        title: MetaText(l.deleteDownloadTitle(name)),
         content: Text(body),
         actions: [
           TextButton(

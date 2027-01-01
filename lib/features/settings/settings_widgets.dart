@@ -28,6 +28,7 @@ import '../mushaf/presentation/widgets/fasil_sheet.dart' show FasilPreview;
 import '../mushaf/presentation/widgets/illuminated_frame.dart'
     show NumberFormatter;
 import '../mushaf/presentation/widgets/theme_art.dart';
+import '../onboarding/page_turn_preview.dart';
 import '../tasmee/data/tasmee_settings.dart';
 import 'theme_picker.dart';
 import '../../core/ui/meta_separator.dart';
@@ -304,6 +305,7 @@ Future<void> importBackup(BuildContext context, WidgetRef ref) async {
   final l = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final digits = NumberFormatter(Localizations.localeOf(context));
+  final app = ref.container;
   try {
     final picked = await openFile(
       acceptedTypeGroups: const [
@@ -313,20 +315,20 @@ Future<void> importBackup(BuildContext context, WidgetRef ref) async {
     if (picked == null) return;
     final text = utf8.decode(await picked.readAsBytes());
     final r = await Backup(
-      ref.read(userDatabaseProvider),
-      prefs: ref.read(sharedPreferencesProvider),
+      app.read(userDatabaseProvider),
+      prefs: app.read(sharedPreferencesProvider),
     ).import(text);
     // The restored settings take effect now, and the khatmas' and the
     // hifz's progress is worked out again from the restored record.
     if (r.settings > 0) {
-      ref
+      app
         ..invalidate(settingsProvider)
         ..invalidate(iqamaProvider)
         ..invalidate(tasmeeSettingsProvider)
         ..invalidate(streakNotesProvider);
     }
     try {
-      await ref.read(khatmaServiceProvider).afterRestore();
+      await app.read(khatmaServiceProvider).afterRestore();
     } on Object catch (e) {
       // The restore itself is done; the caches follow at the next start.
       debugPrint('after restore: $e');
@@ -627,42 +629,128 @@ class LandscapeFitCard extends ConsumerWidget {
   }
 }
 
-/// «تأثير قلب الصفحة»: how the mushaf turns a page.
+/// «تأثير قلب الصفحة»: how the mushaf turns a page. Each effect is shown
+/// with the small spread turning over and over ([PageTurnPreview]); a tap
+/// chooses it. «انحناء خفيف» is the second choice, right after «عادي».
 class PageTurnCard extends ConsumerWidget {
   const PageTurnCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final muted = TextStyle(color: context.look.sub);
-    return RadioGroup<PageTurn>(
-      groupValue: ref.watch(settingsProvider.select((s) => s.pageTurn)),
-      onChanged: (v) =>
-          v == null ? null : ref.read(settingsProvider.notifier).setPageTurn(v),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
-            child: Text(
-              l.pageTurnLabel,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+    final look = context.look;
+    final colors = context.tokens.colors;
+    final chosen = ref.watch(settingsProvider.select((s) => s.pageTurn));
+    final ctrl = ref.read(settingsProvider.notifier);
+    final options = [
+      (PageTurn.normal, l.pageTurnNormal, l.pageTurnNormalHint),
+      (PageTurn.fold, l.pageTurnFold, l.pageTurnFoldHint),
+      (PageTurn.curl, l.pageTurnCurl, l.pageTurnCurlHint),
+      (PageTurn.bend, l.pageTurnBend, l.pageTurnBendHint),
+      (PageTurn.fade, l.pageTurnFade, l.pageTurnFadeHint),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 8),
+          child: Text(
+            l.pageTurnLabel,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-          for (final (v, name, hint) in [
-            (PageTurn.normal, l.pageTurnNormal, l.pageTurnNormalHint),
-            (PageTurn.curl, l.pageTurnCurl, l.pageTurnCurlHint),
-            (PageTurn.bend, l.pageTurnBend, l.pageTurnBendHint),
-            (PageTurn.fold, l.pageTurnFold, l.pageTurnFoldHint),
-            (PageTurn.fade, l.pageTurnFade, l.pageTurnFadeHint),
-          ])
-            RadioListTile(
-              value: v,
-              title: Text(name),
-              subtitle: Text(hint, style: muted),
-            ),
-        ],
-      ),
+        ),
+        LayoutBuilder(
+          builder: (context, box) {
+            final w = (box.maxWidth - 12) / 2;
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                alignment: WrapAlignment.center,
+                children: [
+                  for (final (effect, name, hint) in options)
+                    SizedBox(
+                      width: w,
+                      child: Semantics(
+                        button: true,
+                        selected: effect == chosen,
+                        label: name,
+                        hint: hint,
+                        excludeSemantics: true,
+                        child: Material(
+                          color: look.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: BorderSide(
+                              color: effect == chosen ? look.gold : look.line,
+                              width: effect == chosen ? 2 : 1,
+                            ),
+                          ),
+                          child: InkWell(
+                            key: ValueKey('page-turn-${effect.name}'),
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => ctrl.setPageTurn(effect),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+                              child: Column(
+                                children: [
+                                  PageTurnPreview(
+                                    effect: effect,
+                                    paper: colors.paper,
+                                    ink: colors.ink,
+                                    accent: colors.goldText,
+                                    width: (w - 32).clamp(80, 150),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      if (effect == chosen) ...[
+                                        Icon(
+                                          Icons.check_circle,
+                                          size: 16,
+                                          color: look.goldText,
+                                        ),
+                                        const SizedBox(width: 4),
+                                      ],
+                                      Flexible(
+                                        child: Text(
+                                          name,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            color: look.ink,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    hint,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: look.sub,
+                                      fontSize: 11.5,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
 }

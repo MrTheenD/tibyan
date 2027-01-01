@@ -106,7 +106,9 @@ class AdhanService : Service() {
         val title = intent?.getStringExtra("title") ?: alert?.optString("title") ?: ""
         val body = intent?.getStringExtra("body") ?: alert?.optString("body") ?: ""
         val payload = intent?.getStringExtra("payload") ?: alert?.optString("payload") ?: ""
-        val incomingQuiet = alert?.optBoolean("quiet", false) ?: false
+        val incomingQuiet = alert?.optBoolean("quiet", false)
+            ?: intent?.getBooleanExtra("quiet", false)
+            ?: false
         // A late salawat, or one that comes while an adhan plays: dropped,
         // and the adhan goes on untouched.
         if (!manual && AdhanPolicy.dropQuiet(
@@ -236,14 +238,24 @@ class AdhanService : Service() {
 
     private fun notification(title: String, body: String, payload: String): Notification {
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        // A quiet start (the salawat reminder) shows its ongoing notice
+        // without a heads-up banner: the screen it already opened is the
+        // alert, and a banner over it would cover it. The adhan (its
+        // full-screen scene is the alert) keeps the high channel.
+        val channel = if (quiet) QUIET_CHANNEL else CHANNEL
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val ch = NotificationChannel(
-                CHANNEL,
-                inAppLanguage().getString(R.string.adhan_channel_name),
-                NotificationManager.IMPORTANCE_HIGH,
+                channel,
+                inAppLanguage().getString(
+                    if (quiet) R.string.adhan_quiet_channel_name else R.string.adhan_channel_name,
+                ),
+                if (quiet) NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_HIGH,
             )
             // The adhan itself is the sound.
             ch.setSound(null, null)
+            // Nothing pops over the app's own alert screen.
+            ch.setShowBadge(false)
+            if (quiet) ch.lockscreenVisibility = Notification.VISIBILITY_SECRET
             nm.createNotificationChannel(ch)
         }
         val open = Intent(this, MainActivity::class.java)
@@ -263,10 +275,12 @@ class AdhanService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, CHANNEL)
+            Notification.Builder(this, channel)
         } else {
             @Suppress("DEPRECATION")
-            Notification.Builder(this).setPriority(Notification.PRIORITY_HIGH)
+            Notification.Builder(this).setPriority(
+                if (quiet) Notification.PRIORITY_LOW else Notification.PRIORITY_HIGH,
+            )
         }
         // The full-screen adhan build only: the app's own (Flutter)
         // full-screen adhan, shown over the lock screen.
@@ -290,6 +304,9 @@ class AdhanService : Service() {
             .setColor(0xFF0F6660.toInt())
             .setCategory(Notification.CATEGORY_ALARM)
             .setOngoing(true)
+            // Re-posted as the parts change (the stop text): never a
+            // second banner or vibration over the screen already showing.
+            .setOnlyAlertOnce(true)
             .setContentIntent(content)
             .setDeleteIntent(stop)
             .addAction(
@@ -325,11 +342,17 @@ class AdhanService : Service() {
             .notify(NOTIFICATION_ID, n)
     }
 
-    /** A volume key: toggles mute while the queue plays. */
+    /**
+     * Toggles mute while the queue plays: from a volume key (the app or the
+     * lock screen) or from the app's own button. One press, one toggle; the
+     * app hears the new state through [onMuted].
+     */
     private fun toggleMute() {
         if (!playing) return
-        val v = AdhanMute.playerVolume(mute.toggle())
+        val muted = mute.toggle()
+        val v = AdhanMute.playerVolume(muted)
         player?.setVolume(v, v)
+        onMuted?.invoke(muted)
     }
 
     private fun fullScreenAllowed(nm: NotificationManager): Boolean = fullScreenAllowed(this, nm)
@@ -458,8 +481,14 @@ class AdhanService : Service() {
 
     private fun onFileFailed(isTone: Boolean) {
         releasePlayer()
+        val usual = if (isTone || preview) null else AdhanParts.withUsualAdhan(queue, index)
         when {
             isTone || preview || quiet -> finish()
+            // The Fajr recording is gone or broken since the alert was set.
+            usual != null -> {
+                queue = usual
+                playCurrent()
+            }
             index == 0 -> playTone()
             else -> {
                 index++
@@ -521,6 +550,9 @@ class AdhanService : Service() {
 
     companion object {
         const val CHANNEL = "app.tibyan.adhan"
+
+        /** The salawat reminder's own ongoing notice: low, no heads-up. */
+        const val QUIET_CHANNEL = "app.tibyan.adhan.quiet"
         const val NOTIFICATION_ID = 7400
         const val ACTION_STOP = "app.tibyan.ADHAN_STOP"
         const val ACTION_PLAY = "app.tibyan.ADHAN_PLAY"
@@ -566,6 +598,33 @@ class AdhanService : Service() {
             return true
         }
 
+        /**
+         * The app's own mute button: toggles mute like a volume key does.
+         * Returns the new state, or null when nothing plays.
+         */
+        fun toggleMuteFromApp(): Boolean? {
+            val s = instance ?: return null
+            if (!playing) return null
+            s.toggleMute()
+            return s.mute.muted
+        }
+
+        /** Told when mute changes, by a key or the app (the reminder screen). */
+        var onMuted: ((Boolean) -> Unit)? = null
+
+        /**
+         * Where the file sounding now is: [position, duration] in ms (the
+         * duration is -1 when unknown), or null while nothing plays.
+         */
+        fun progressMs(): LongArray? {
+            val p = instance?.player ?: return null
+            return try {
+                longArrayOf(p.currentPosition.toLong(), p.duration.toLong())
+            } catch (_: IllegalStateException) {
+                null
+            }
+        }
+
         /** Told when the adhan starts and stops (the app's screen). */
         var onPlaying: ((Boolean) -> Unit)? = null
 
@@ -594,6 +653,7 @@ class AdhanService : Service() {
             stopLabel: String? = null,
             manual: Boolean = false,
             alert: JSONObject? = null,
+            quiet: Boolean = false,
         ) {
             val i = Intent(ctx, AdhanService::class.java)
                 .putExtra("manual", manual)
@@ -601,6 +661,7 @@ class AdhanService : Service() {
                 .putExtra("preview", preview)
                 .putExtra("volume", volume)
                 .putExtra("stopLabel", stopLabel)
+                .putExtra("quiet", quiet)
                 .putStringArrayListExtra("files", ArrayList(files))
                 .putExtra("title", title)
                 .putExtra("body", body)

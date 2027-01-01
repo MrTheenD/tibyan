@@ -1,0 +1,19 @@
+{% extends "_site_page.html" %}
+{% block title %}{{ 'حفظ القرآن والتسميع والمراجعة' if ar else 'Quran Memorization, Tasmee and Review' }}{% endblock %}
+{% block desc %}{{ 'دليل حفظ القرآن في تبيان: كرّر الآيات، واختبر حفظك بالتسميع، وراجع المحفوظ بالتكرار المتباعد وتابع تقدّمك في خريطة الحفظ.' if ar else 'A guide to Quran memorization in Tibyan: repeat verses, test yourself with tasmee, and track your progress with spaced review and the hifz map.' }}{% endblock %}
+{% block content %}
+<section class="install" aria-labelledby="hifz-title">
+  <h1 id="hifz-title" class="install-title">{{ 'حفظ القرآن والتسميع في تبيان' if ar else 'Quran memorization and tasmee in Tibyan' }}</h1>
+  <p class="install-lead">{{ 'ابدأ بمقطع قصير، واستمع إليه، ثم سمّعه من حفظك. استخدم خريطة الحفظ والمراجعة المتباعدة لتعرف ما تحتاج إلى تثبيته.' if ar else 'Start with a short passage, listen to it, then recite it from memory. Use the hifz map and spaced review to see what needs more practice.' }}</p>
+  <a class="beta-button" href="{{ prefix }}/download">{{ 'نزّل تطبيق تبيان' if ar else 'Download Tibyan' }}</a>
+</section>
+<section class="install" aria-labelledby="practice-title">
+  <h2 id="practice-title">{{ 'كيف تبدأ جلسة حفظ؟' if ar else 'How to start a memorization session' }}</h2>
+  <ol class="steps">
+    <li>{{ 'افتح المصحف واختر آية أو مجموعة آيات. استمع إلى قارئك المفضّل واضبط عدد مرات التكرار.' if ar else 'Open the mushaf and choose a verse or a group of verses. Listen to your preferred reciter and set the number of repeats.' }}</li>
+    <li>{{ 'اختبر نفسك بإخفاء الكلمات، أو استخدم التسميع الصوتي ليتابع التطبيق قراءتك من الحفظ على جهازك.' if ar else 'Hide the words to test yourself, or use voice tasmee so the app can follow your recitation from memory on your device.' }}</li>
+    <li>{{ 'ارجع إلى خريطة الحفظ لتتابع ما حفظته، وإلى المراجعة المتباعدة لتعرف ما حان موعد مراجعته.' if ar else 'Use the hifz map to see what you have memorized and spaced review to see what is due.' }}</li>
+  </ol>
+  <p><a href="{{ prefix }}/features#feature-group-1">{{ 'استكشف مزايا الحفظ والختمة بالصور' if ar else 'Explore memorization and khatma with screenshots' }}</a></p>
+</section>
+{% endblock %}

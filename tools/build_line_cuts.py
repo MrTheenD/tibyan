@@ -12,6 +12,7 @@ The page artwork is never modified; this only records geometry.
 Called by build_content_db.py.
 """
 import io
+import json
 import sys
 import zipfile
 from pathlib import Path
@@ -25,6 +26,7 @@ import xml.etree.ElementTree as ET  # noqa: E402
 ROOT = Path(__file__).resolve().parent
 IMAGES = ROOT / '.cache' / 'images_1024.zip'
 FIRST, PITCH, LINES = 26.2, 35.75, 15          # new edition line grid
+FIXES = ROOT / 'riwaya_line_fixes.json'
 OLD_TOP, OLD_PITCH = 8, 1594 / 15              # old edition line grid (px)
 
 
@@ -174,63 +176,122 @@ def svg_page_cuts(svg, first=FIRST, pitch=PITCH):
     return cuts, overflow
 
 
-def _item_lines(items, first, pitch):
-    """The line (0..14) each item belongs to.
+def _rows(bodies, first, pitch):
+    """The height of each of the page's 15 rows, from its [bodies] (boxes of
+    glyph bodies).
 
-    Glyph bodies (taller than 4 units) go to the nearest text row, measured
-    on the page itself (a row: 15 or more bodies centred within 8 units),
-    each row labelled with its nearest grid line. A smaller item (a mark,
-    a dot) goes with the body it sits closest to vertically among those it
-    overlaps horizontally: a fatha belongs to the letter under it, even
-    when it lies nearer the line above it than a cut would allow."""
-    def grid_line(y):
-        return min(range(LINES), key=lambda k: abs(first + k * pitch - y))
+    Every page has the same 15 rows; only how far each is off the grid
+    differs. So no row is looked for: each starts on the grid and moves to
+    the middle of the bodies nearest it, until none changes row. A row of
+    few bodies (a short last line, a surah's header, long joined words)
+    counts like any other, and one with none stays between its
+    neighbours."""
+    ys = sorted((b[1] + b[3]) / 2 for b in bodies)
+    rows = [first + k * pitch for k in range(LINES)]
+    for _ in range(20):
+        groups = [[] for _ in range(LINES)]
+        for y in ys:
+            groups[min(range(LINES), key=lambda k: abs(rows[k] - y))].append(y)
+        # A body or two alone may be a stray (a tall mark, a rosette).
+        off = {k: g[len(g) // 2] - first - k * pitch
+               for k, g in enumerate(groups) if len(g) >= 3}
+        off = {k: v for k, v in off.items() if abs(v) < pitch * 0.45}
+        moved = []
+        for k in range(LINES):
+            above = [i for i in off if i <= k]
+            below = [i for i in off if i >= k]
+            if above and below:
+                i, j = max(above), min(below)
+                t = (k - i) / (j - i) if j > i else 0
+                d = off[i] + (off[j] - off[i]) * t
+            else:
+                d = off[max(above)] if above else off[min(below)] if below else 0
+            moved.append(first + k * pitch + d)
+        if moved == rows:
+            break
+        rows = moved
+    return rows
 
-    ys = sorted((b[1] + b[3]) / 2 for b, _ in items if b[3] - b[1] > 4)
-    clusters = []
-    for y in ys:
-        if clusters and y - clusters[-1][-1] < 8:
-            clusters[-1].append(y)
-        else:
-            clusters.append([y])
-    rows = {}
-    for c in clusters:
-        if len(c) > 15:
-            centre = sorted(c)[len(c) // 2]
-            k = grid_line(centre)
-            # Two rows on one grid line (an off-grid page): keep the one
-            # nearer the grid.
-            if k not in rows or (abs(centre - first - k * pitch)
-                                 < abs(rows[k] - first - k * pitch)):
-                rows[k] = centre
 
-    def row_line(y):
-        if not rows:
-            return grid_line(y)
-        return min(rows, key=lambda k: abs(rows[k] - y))
+def line_fixes(riwaya, page):
+    """{item: line} of the marks [_item_lines] cannot place on a page of
+    [riwaya] (tools/riwaya_line_fixes.json)."""
+    global _fixes
+    if _fixes is None:
+        _fixes = json.loads(FIXES.read_text()) if FIXES.exists() else {}
+    return {int(i): line for i, line in _fixes.get(riwaya, {}).get(str(page), {}).items()}
 
-    lines = [None] * len(items)
-    bodies = []
-    for i, (b, _) in enumerate(items):
-        if b[3] - b[1] > 4:
-            lines[i] = row_line((b[1] + b[3]) / 2)
-            bodies.append((b, lines[i]))
-    for i, (b, _) in enumerate(items):
-        if lines[i] is not None:
-            continue
-        best = None
-        for bb, line in bodies:
-            if bb[2] < b[0] - 0.5 or bb[0] > b[2] + 0.5:
-                continue
-            gap = max(bb[1] - b[3], b[1] - bb[3], 0)
-            if best is None or gap < best[0]:
-                best = (gap, line)
-        cy = (b[1] + b[3]) / 2
-        lines[i] = best[1] if best and best[0] < pitch / 3 else row_line(cy)
+
+_fixes = None
+
+
+def _inside(x, y, points):
+    """Whether (x, y) lies in the closed outline [points]."""
+    inside = False
+    x0, y0 = points[-1]
+    for x1, y1 in points:
+        if (y1 > y) != (y0 > y) and x < (x0 - x1) * (y - y1) / (y0 - y1) + x1:
+            inside = not inside
+        x0, y0 = x1, y1
+    return inside
+
+
+def _holders(items):
+    """For each item, the item it lies in (the hole of a damma or a waw in
+    its letter, the digits in a verse marker), or None."""
+    order = sorted(range(len(items)), key=lambda i: items[i][0][0])
+    out = [None] * len(items)
+    wide = []
+    for i in order:
+        x0, y0, x1, y1 = items[i][0]
+        wide = [j for j in wide if items[j][0][2] > x0]
+        around = [j for j in wide
+                  if items[j][0][1] <= y0 and y1 <= items[j][0][3] and x1 <= items[j][0][2]
+                  and items[i][1] and items[j][1] and _inside(*items[i][1][0], items[j][1])]
+        if around:
+            out[i] = min(around, key=lambda j: items[j][0][2] - items[j][0][0])
+        wide.append(i)
+    return out
+
+
+def _border(height, width):
+    """How far down from a row to the next one ink of a [height] stops
+    belonging to it. Half way, but a pause sign (and the dots in it) stands
+    higher over its word than any vowel, and a letter's dots hang lower."""
+    if height < 2:
+        return 0.37
+    if height < 3.3:
+        return 0.53
+    if 6 < height < 9:
+        return 0.4
+    return 0.5
+
+
+def _item_lines(items, first, pitch, fixes=None, border=_border):
+    """The line (0..14) each item belongs to, from how far it is between two
+    rows ([_rows], [_border]): what hangs from a row ends about where what
+    stands over the next one begins. This tells every letter, and all marks
+    but some hundred of a riwaya's 604 pages, where marks of two rows meet;
+    [fixes] ({item: line}, [line_fixes]) names those. A hole goes with what
+    it is in."""
+    rows = _rows([b for b, _ in items if b[3] - b[1] > 4], first, pitch)
+    lines = []
+    for b, _ in items:
+        y = (b[1] + b[3]) / 2
+        k = max(0, min(LINES - 2, sum(1 for r in rows if r <= y) - 1))
+        upper = y < rows[k] + (rows[k + 1] - rows[k]) * border(b[3] - b[1], b[2] - b[0])
+        lines.append(k if upper else k + 1)
+    for i, line in (fixes or {}).items():
+        lines[i] = line
+    holders = _holders(items)
+    for i, j in enumerate(holders):
+        while j is not None:
+            lines[i] = lines[j]
+            j = holders[j]
     return lines
 
 
-def svg_page_cuts_by_line(svg, first=FIRST, pitch=PITCH):
+def svg_page_cuts_by_line(svg, first=FIRST, pitch=PITCH, fixes=None):
     """(cuts[14], overflow[(line, path_d)]) like [svg_page_cuts], but every
     contour is first given its own line ([_item_lines]), and the overflow
     holds every contour on the wrong side of a cut as well as those that
@@ -245,7 +306,7 @@ def svg_page_cuts_by_line(svg, first=FIRST, pitch=PITCH):
     outlines = (_outlines(svg, 'content', skip_class='ayahPolygon')
                 + _outlines(svg, 'ayah_markers'))
     assert len(outlines) == len(items), (len(outlines), len(items))
-    lines = _item_lines(items, first, pitch)
+    lines = _item_lines(items, first, pitch, fixes)
 
     def misplaced(b, line, j, y):
         """True when the item must be in the overflow for cut j at y."""
@@ -282,51 +343,38 @@ def new_edition():
     with zipfile.ZipFile(B.SVG_ZIP) as z:
         for page in range(3, 605):
             svg = z.read(f'svg/{page:03d}.svg').decode()
-            cuts, overflow = svg_page_cuts(svg)
+            cuts, overflow = svg_page_cuts_by_line(svg, fixes=line_fixes('madina1441', page))
             yield page, cuts, overflow
-
-
-def _component(alpha, w, h, x, y, limit=20000):
-    """Bounding box of the connected ink around (x, y)."""
-    px = alpha
-    seen = {(x, y)}
-    stack = [(x, y)]
-    x0 = x1 = x
-    y0 = y1 = y
-    while stack and len(seen) < limit:
-        cx, cy = stack.pop()
-        for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1),
-                       (cx + 1, cy + 1), (cx - 1, cy - 1), (cx + 1, cy - 1), (cx - 1, cy + 1)):
-            if 0 <= nx < w and 0 <= ny < h and (nx, ny) not in seen and px[nx, ny] > 60:
-                seen.add((nx, ny))
-                stack.append((nx, ny))
-                x0, x1, y0, y1 = min(x0, nx), max(x1, nx), min(y0, ny), max(y1, ny)
-    return x0, y0, x1 + 1, y1 + 1
 
 
 def old_edition():
     """Yields (page, cuts[14], overflow[(line, (x0, y0, x1, y1))]) in image
-    pixels. Ink that still crosses a cut is given whole to its own line."""
+    pixels. Every piece of ink outside its own line's band
+    (image_lines.old_lines) is given to that line."""
+    import image_lines as I
+    import shamarly_image as S
     with zipfile.ZipFile(IMAGES) as z:
         for page in range(3, 605):
-            alpha = Image.open(io.BytesIO(z.read(f'width_1024/page{page:03d}.png'))).convert('RGBA').getchannel('A')
+            image = Image.open(io.BytesIO(z.read(f'width_1024/page{page:03d}.png')))
+            alpha = image.convert('RGBA').getchannel('A')
             w, h = alpha.size
             px = alpha.load()
-            cuts, overflow = [], []
+            cuts = []
             for j in range(LINES - 1):
                 mid = OLD_TOP + (j + 1) * OLD_PITCH
                 rows = range(int(mid - 30), int(mid + 30))
                 ink = {y: sum(1 for x in range(0, w, 2) if px[x, y] > 60) for y in rows}
                 low = min(ink.values())
                 best = [y for y in rows if ink[y] == low]
-                cut = best[len(best) // 2]
-                cuts.append(cut)
-                done = []
-                for x in range(w):
-                    if px[x, cut] > 60 and not any(b[0] <= x < b[2] for b in done):
-                        box = _component(px, w, h, x, cut)
-                        done.append(box)
-                        cy = (box[1] + box[3]) / 2
-                        line = min(range(LINES), key=lambda k: abs(OLD_TOP + (k + 0.5) * OLD_PITCH - cy))
-                        overflow.append((line, box))
-            yield page, cuts, overflow
+                cuts.append(best[len(best) // 2])
+            yield page, cuts, old_overflow(I, S, page, image, cuts)
+
+
+def old_overflow(I, S, page, image, cuts):
+    """The overflow of a 1405 page (see [old_edition])."""
+    ink = I.np.asarray(image.convert('RGBA').getchannel('A')) > 60
+    labels, boxes, _ = S.label(ink)
+    labels, boxes = I.free_of_frame(labels, boxes)
+    lines = I.old_lines(boxes, OLD_TOP, OLD_PITCH, line_fixes('madina1405', page))
+    edges = [0, *(int(y) for y in cuts), ink.shape[0]]
+    return [(line, tuple(r)) for line, *r in I.overflow(labels, boxes, lines, edges)]

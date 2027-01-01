@@ -98,7 +98,54 @@ EditionPageMap riwayaPages(String edition, RiwayaData data, QuranIndex index) {
     pageCount: data.pageCount,
     startPage: start,
     endPage: end,
+    divisions: _riwayaDivisions(data, index),
   );
+}
+
+/// The riwaya's own juz, hizb and quarter ends in Hafs verse numbers; null
+/// when the pack does not hold every quarter (a partial pack, in tests).
+/// A division starting inside a Hafs verse the riwaya counts as two ends at
+/// the verse before it.
+QuranDivisions? _riwayaDivisions(RiwayaData data, QuranIndex index) {
+  final quarters = [
+    for (final v in data.verses)
+      if (data.startsQuarter(v.surah, v.ayah)) v,
+  ];
+  final juzs = data.juzStarts();
+  if (quarters.length != 240 || juzs.length != 30) return null;
+  List<int>? ends(List<RiwayaVerse> starts) {
+    final out = <int>[];
+    for (final v in starts.skip(1)) {
+      final h = data.firstHafs(v.surah, v.ayah);
+      final id = _idOrNull(index, h.surah, h.ayah);
+      if (id == null || id < 2) return null;
+      out.add(id - 1);
+    }
+    return List.unmodifiable([...out, index.ayahCount]);
+  }
+
+  final quarterEnds = ends(quarters);
+  final hizbEnds = ends([
+    for (var i = 0; i < quarters.length; i += 4) quarters[i],
+  ]);
+  final juzEnds = ends(juzs);
+  return quarterEnds == null || hizbEnds == null || juzEnds == null
+      ? null
+      : (juzEnds: juzEnds, hizbEnds: hizbEnds, quarterEnds: quarterEnds);
+}
+
+/// The Hafs verses from riwaya verse [from] to riwaya verse [to], both
+/// included and numbered by the riwaya; null when the pack has not both.
+({int from, int to})? riwayaRangeInHafs(
+  RiwayaData data,
+  QuranIndex index,
+  RiwayaKey from,
+  RiwayaKey to,
+) {
+  final a = riwayaVerseInHafs(data, index, from.surah, from.ayah);
+  final b = riwayaVerseInHafs(data, index, to.surah, to.ayah);
+  if (a.isEmpty || b.isEmpty) return null;
+  return (from: a.ranges.first.from, to: b.ranges.last.to);
 }
 
 int? _idOrNull(QuranIndex index, int surah, int ayah) {

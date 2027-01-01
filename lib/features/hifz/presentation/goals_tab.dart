@@ -270,8 +270,9 @@ class _GoalCard extends ConsumerWidget {
               tooltip: l.goalDelete,
               icon: const Icon(Icons.delete_outline),
               onPressed: () async {
-                await ref.read(userDatabaseProvider).deleteHifzGoal(row.id);
-                await _refreshReminders(ref);
+                final app = ref.container;
+                await app.read(userDatabaseProvider).deleteHifzGoal(row.id);
+                await _refreshReminders(app);
               },
             ),
           ],
@@ -284,14 +285,15 @@ class _GoalCard extends ConsumerWidget {
     WidgetRef ref,
     Khatmah Function(Recovery, Khatmah, Ledger, Day) how,
   ) async {
-    final index = await ref.read(quranIndexProvider.future);
+    final app = ref.container;
+    final index = await app.read(quranIndexProvider.future);
     final k = how(
       Recovery(Planner(index)),
       status.goal.khatmah,
       status.ledger,
       Day.today(),
     );
-    await ref
+    await app
         .read(userDatabaseProvider)
         .updateHifzGoal(
           row.id,
@@ -302,12 +304,13 @@ class _GoalCard extends ConsumerWidget {
             dailyWeight: Value(k.dailyWeight),
           ),
         );
-    await _refreshReminders(ref);
+    await _refreshReminders(app);
   }
 
   Future<void> _pause(WidgetRef ref) async {
+    final app = ref.container;
     final pauses = [...status.goal.pauses, PausePeriod(Day.today())];
-    await ref
+    await app
         .read(userDatabaseProvider)
         .updateHifzGoal(
           row.id,
@@ -316,10 +319,11 @@ class _GoalCard extends ConsumerWidget {
             pauses: Value(HifzGoal.pausesToJson(pauses)),
           ),
         );
-    await _refreshReminders(ref);
+    await _refreshReminders(app);
   }
 
   Future<void> _resume(WidgetRef ref) async {
+    final app = ref.container;
     final today = Day.today();
     final pauses = [
       for (final p in status.goal.pauses)
@@ -328,7 +332,7 @@ class _GoalCard extends ConsumerWidget {
         else if (p.from.isBefore(today))
           PausePeriod(p.from, today.add(-1)),
     ];
-    await ref
+    await app
         .read(userDatabaseProvider)
         .updateHifzGoal(
           row.id,
@@ -337,10 +341,11 @@ class _GoalCard extends ConsumerWidget {
             pauses: Value(HifzGoal.pausesToJson(pauses)),
           ),
         );
-    await _refreshReminders(ref);
+    await _refreshReminders(app);
   }
 
   Future<void> _reminder(BuildContext context, WidgetRef ref) async {
+    final app = ref.container;
     final l = AppLocalizations.of(context);
     final now = row.reminderTime;
     if (now != null) {
@@ -367,7 +372,7 @@ class _GoalCard extends ConsumerWidget {
       );
       if (off == null || !context.mounted) return;
       if (off) {
-        await _setReminder(ref, null);
+        await _setReminder(app, null);
         return;
       }
     }
@@ -378,24 +383,26 @@ class _GoalCard extends ConsumerWidget {
           : TimeOfDay(hour: now ~/ 60, minute: now % 60),
     );
     if (time == null) return;
-    await ref.read(reminderSchedulerProvider).requestPermission();
-    await _setReminder(ref, time.hour * 60 + time.minute);
+    await app.read(reminderSchedulerProvider).requestPermission();
+    await _setReminder(app, time.hour * 60 + time.minute);
   }
 
-  Future<void> _setReminder(WidgetRef ref, int? minutes) async {
-    await ref
+  Future<void> _setReminder(ProviderContainer app, int? minutes) async {
+    await app
         .read(userDatabaseProvider)
         .updateHifzGoal(
           row.id,
           HifzGoalsCompanion(reminderTime: Value(minutes)),
         );
-    await _refreshReminders(ref);
+    await _refreshReminders(app);
   }
 }
 
-Future<void> _refreshReminders(WidgetRef ref) async {
+/// Over the container: the goal's card may be gone by now (deleted, or its
+/// tab closed), and the reminders must follow all the same.
+Future<void> _refreshReminders(ProviderContainer app) async {
   try {
-    await ref.read(khatmaServiceProvider).refresh();
+    await app.read(khatmaServiceProvider).refresh();
   } catch (e) {
     debugPrint('goals: reminder refresh failed: $e');
   }
@@ -409,8 +416,9 @@ String reviewDay(BuildContext context, Day d) =>
 
 /// Picks a ready goal or makes an open one, and saves it.
 Future<void> showNewGoalSheet(BuildContext context, WidgetRef ref) async {
-  final index = await ref.read(quranIndexProvider.future);
-  final surahs = await ref.read(surahsProvider.future);
+  final app = ref.container;
+  final index = await app.read(quranIndexProvider.future);
+  final surahs = await app.read(surahsProvider.future);
   if (!context.mounted) return;
   final goal = await showModalBottomSheet<HifzGoalsCompanion>(
     context: context,
@@ -421,8 +429,8 @@ Future<void> showNewGoalSheet(BuildContext context, WidgetRef ref) async {
     ),
   );
   if (goal == null) return;
-  await ref.read(userDatabaseProvider).addHifzGoal(goal);
-  await _refreshReminders(ref);
+  await app.read(userDatabaseProvider).addHifzGoal(goal);
+  await _refreshReminders(app);
 }
 
 class _NewGoalSheet extends StatefulWidget {

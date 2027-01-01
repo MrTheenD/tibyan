@@ -5,23 +5,23 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/core/theme/app_theme.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
-import 'package:tibyan/features/hifz/hifz_providers.dart';
+import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/illuminated_frame.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/page_interaction.dart';
 
 import '../tasmee/tasmee_test_env.dart';
 
-/// Recitation covers (the hifz test, the audio tasmee) are painted in the
+/// Hidden words (recitation mode, the hifz test, the audio tasmee) leave the
 /// colour the page lies on: the paper inside a frame, the screen's
-/// background where no frame is drawn (elderly mode, plain themes). Paper
-/// on the background showed as light boxes over every covered line.
+/// background where no frame is drawn (elderly mode, plain themes). Covers
+/// of the wrong one showed as light boxes over every line.
 void main() {
   late TasmeeTestData data;
   setUpAll(() => data = TasmeeTestData.open());
   tearDownAll(() => data.close());
 
-  Future<Color> coverColour(
+  Future<Color> hiddenColour(
     WidgetTester tester, {
     required bool elderly,
     required ThemeModeId mode,
@@ -29,10 +29,9 @@ void main() {
     final container = await tasmeeContainer(tester, data);
     final theme = tasmeeTheme(container, mode: mode, elderly: elderly);
     final t = theme.extension<TibyanTokens>()!.colors;
-    final units = (await tester.runAsync(
-      () => container.read(pageRevealUnitsProvider(3).future),
+    final verses = (await tester.runAsync(
+      () => container.read(pageVersesProvider(3).future),
     ))!;
-    final verses = units.keys.toList();
     final boundary = GlobalKey();
     await tester.binding.setSurfaceSize(const Size(400, 700));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -53,10 +52,6 @@ void main() {
                 onMarkerTap: (_) {},
                 onHandleDrag: (_, _) {},
                 hidden: verses.toSet(),
-                hiddenWords: {
-                  for (final v in verses)
-                    v: [for (final piece in units[v]!.pieces) ...piece],
-                },
               ),
             ),
           ),
@@ -95,25 +90,26 @@ void main() {
   }
 
   for (final mode in [ThemeModeId.light, ThemeModeId.night]) {
-    testWidgets('elderly mode (${mode.name}): covers are the background', (
-      tester,
-    ) async {
-      final container = await tasmeeContainer(tester, data);
-      final t = tasmeeTheme(
-        container,
-        mode: mode,
-        elderly: true,
-      ).extension<TibyanTokens>()!.colors;
-      expect(t.bg, isNot(t.paper), reason: 'the case this guards');
-      expectSame(await coverColour(tester, elderly: true, mode: mode), t.bg);
-    });
+    testWidgets(
+      'elderly mode (${mode.name}): hidden words are the background',
+      (tester) async {
+        final container = await tasmeeContainer(tester, data);
+        final t = tasmeeTheme(
+          container,
+          mode: mode,
+          elderly: true,
+        ).extension<TibyanTokens>()!.colors;
+        expect(t.bg, isNot(t.paper), reason: 'the case this guards');
+        expectSame(await hiddenColour(tester, elderly: true, mode: mode), t.bg);
+      },
+    );
   }
 
-  testWidgets('inside the frame: covers are the paper', (tester) async {
+  testWidgets('inside the frame: hidden words are the paper', (tester) async {
     final container = await tasmeeContainer(tester, data);
     final t = tasmeeTheme(container).extension<TibyanTokens>()!.colors;
     expectSame(
-      await coverColour(tester, elderly: false, mode: ThemeModeId.light),
+      await hiddenColour(tester, elderly: false, mode: ThemeModeId.light),
       t.paper,
     );
   });

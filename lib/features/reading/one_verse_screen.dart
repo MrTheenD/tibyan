@@ -6,6 +6,7 @@ import '../../core/ui/look_kit.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/db/content_database.dart';
@@ -22,8 +23,10 @@ import '../mushaf/data/mushaf_repository.dart';
 import '../mushaf/mushaf_providers.dart';
 import '../mushaf/presentation/mushaf_screen.dart' show surahName;
 import '../mushaf/presentation/navigation.dart';
+import '../mushaf/presentation/reading_place.dart';
 import '../mushaf/presentation/widgets/illuminated_frame.dart'
     show NumberFormatter;
+import '../mushaf/presentation/widgets/verse_glow.dart';
 import '../sajdah/sajdah_card.dart';
 import '../sajdah/sajdah_positions.dart';
 
@@ -84,7 +87,20 @@ class OneVerseScreen extends ConsumerStatefulWidget {
     required this.surah,
     required this.ayah,
     this.entry = EntryPoint.other,
+    this.jump = false,
+    this.visitId,
+    this.glow = false,
   });
+
+  /// A visit carried over from the page view: the saved position stays
+  /// where it is ([ReadingPlaces]).
+  final bool jump;
+
+  /// Which visit it is ([ReadingPlace.visitId]).
+  final int? visitId;
+
+  /// The verse was looked for: it glows on arrival ([VerseGlow]).
+  final bool glow;
 
   final int surah;
   final int ayah;
@@ -119,9 +135,56 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
   late final AppLifecycleListener _lifecycle;
   Route<dynamic>? _route;
 
+  late final ReadingPlace _place;
+
+  /// The saved position was read, and this is a visit away from it.
+  bool _visitKnown = false;
+
+  /// The verse (its row id) that glows, until the first touch or turn.
+  int? _glow;
+
+  /// See the page view's: a recitation playing elsewhere leads again once
+  /// it comes to the verse shown.
+  bool _detached = false;
+
+  /// «تابع من هنا»: the verse shown becomes the reading position.
+  void _continueHere() {
+    unawaited(HapticFeedback.selectionClick());
+    setState(() => _place.visiting = false);
+    unawaited(_shown(_id));
+  }
+
+  /// «ارجع لموضعي»: the saved verse, read on from.
+  Future<void> _goToSaved() async {
+    _detached = ref.read(recitationProvider).active;
+    final saved = await savedPlace(
+      ProviderScope.containerOf(context, listen: false),
+    );
+    if (saved == null || !mounted) return;
+    final row = await ref
+        .read(mushafRepositoryProvider)
+        .ayah(saved.row.surah, saved.row.ayah);
+    if (!mounted) return;
+    _tracker.onlyAfterVerse = null;
+    setState(() {
+      _place.visiting = false;
+      _glow = null;
+    });
+    final pages = _controller;
+    if (pages == null || !pages.hasClients || row.id == _id) return;
+    // A return, not a verse read on to: no sajdah card for it.
+    _following = row.id;
+    pages.jumpToPage(row.id - 1);
+  }
+
   @override
   void initState() {
     super.initState();
+    _place = ReadingPlace(
+      ref.read(readingPlacesProvider),
+      visiting: widget.jump,
+      visitId: widget.visitId,
+    );
     // Sideways, the whole screen for the verse.
     SystemChrome.setPreferredOrientations(const [
       DeviceOrientation.landscapeLeft,
@@ -178,10 +241,12 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
     _tracker.showVerse(id, edition: edition.name);
     try {
       final row = await ref.read(verseByIdProvider(id).future);
+      if (!mounted) return;
       final page = await ref.read(
         versePageProvider((row.surah, row.number)).future,
       );
-      if (!mounted || id != _id) return;
+      if (!mounted || id != _id || !_place.maySave) return;
+      _place.moved();
       await ref
           .read(userDatabaseProvider)
           .savePosition(
@@ -225,7 +290,21 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
         .read(mushafRepositoryProvider)
         .ayah(widget.surah, widget.ayah);
     if (!mounted) return;
+    var away = false;
+    if (widget.jump) {
+      _detached = ref.read(recitationProvider).active;
+      final container = ProviderScope.containerOf(context, listen: false);
+      final saved = await savedPlace(container);
+      final page = await container.read(
+        versePageProvider((row.surah, row.number)).future,
+      );
+      if (!mounted) return;
+      away = saved != null && saved.page != page;
+    }
     setState(() {
+      _place.visiting = away;
+      _visitKnown = true;
+      _glow = widget.glow ? row.id : null;
       _id = row.id;
       _controller = PageController(initialPage: row.id - 1);
     });
@@ -245,6 +324,7 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
     _lifecycle.dispose();
     if (_route != null) coverObserver.unsubscribe(_route!);
     _tracker.end();
+    _place.dispose();
     _controller?.dispose();
     super.dispose();
   }
@@ -257,6 +337,7 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
     if (followed || !ref.read(settingsProvider).sajdahTimer) return;
     if (ref.read(recitationProvider).playing) return;
     final positions = await ref.read(hafsSajdahPositionsProvider.future);
+    if (!mounted) return;
     final row = await ref.read(verseByIdProvider(id).future);
     if (!mounted || id != _id || ref.read(recitationProvider).playing) return;
     final sajdah = positions.before(row.surah, row.number);
@@ -268,7 +349,9 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
 
   void _go(int by) {
     final next = (_id + by).clamp(1, verseCount);
-    _controller?.animateToPage(
+    final pages = _controller;
+    if (pages == null || !pages.hasClients) return;
+    pages.animateToPage(
       next - 1,
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeInOut,
@@ -281,7 +364,15 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
       if (mounted) Navigator.of(context).maybePop();
       return;
     }
-    await openVerse(context, ref, surah: row.surah, ayah: row.number);
+    await openVerse(
+      context,
+      ref,
+      surah: row.surah,
+      ayah: row.number,
+      visit: _place.visiting,
+      visitId: _place.visitId,
+      replace: context.canPop(),
+    );
   }
 
   void _listen(AyahRow row) {
@@ -306,9 +397,12 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
       if (before?.ayah == a && before?.surah == now.surah) return;
       unawaited(() async {
         final row = await ref.read(mushafRepositoryProvider).ayah(now.surah, a);
-        if (mounted && row.id != _id) {
+        final pages = _controller;
+        if (!mounted || pages == null || !pages.hasClients) return;
+        if (row.id == _id) _detached = false;
+        if (row.id != _id && !_detached) {
           _following = row.id;
-          _controller?.animateToPage(
+          pages.animateToPage(
             row.id - 1,
             duration: const Duration(milliseconds: 450),
             curve: Curves.easeInOut,
@@ -335,7 +429,10 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
     );
     return Listener(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) => _tracker.touch(),
+      onPointerDown: (_) {
+        _tracker.touch();
+        if (_glow != null) setState(() => _glow = null);
+      },
       child: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
@@ -368,33 +465,62 @@ class _OneVerseScreenState extends ConsumerState<OneVerseScreen> {
                         },
                         child: Focus(
                           autofocus: true,
-                          child: Directionality(
-                            // Verses run from right to left: the next is on the left.
-                            textDirection: TextDirection.rtl,
-                            child: PageView.builder(
-                              controller: c,
-                              itemCount: verseCount,
-                              onPageChanged: (i) {
-                                // Pages passed on the way to the recited verse
-                                // are the recitation's too.
-                                final followed = _following != null;
-                                if (_following == i + 1) _following = null;
-                                setState(() => _id = i + 1);
-                                unawaited(_shown(i + 1));
-                                _restartAuto();
-                                unawaited(
-                                  _sajdahAfterMove(i + 1, followed: followed),
-                                );
-                              },
-                              itemBuilder: (context, i) => _VersePage(
-                                id: i + 1,
-                                onListen: _listen,
-                                onAuto: _cycleAuto,
-                                onNext: () => _go(1),
-                                onPrevious: () => _go(-1),
-                                onLeave: _leave,
+                          child: Column(
+                            children: [
+                              Expanded(
+                                child: Directionality(
+                                  // Verses run from right to left: the next is on the left.
+                                  textDirection: TextDirection.rtl,
+                                  child: PageView.builder(
+                                    controller: c,
+                                    itemCount: verseCount,
+                                    onPageChanged: (i) {
+                                      // Pages passed on the way to the recited verse
+                                      // are the recitation's too.
+                                      final followed = _following != null;
+                                      if (_following == i + 1) {
+                                        _following = null;
+                                      }
+                                      setState(() {
+                                        _id = i + 1;
+                                        _glow = null;
+                                      });
+                                      unawaited(_shown(i + 1));
+                                      _restartAuto();
+                                      unawaited(
+                                        _sajdahAfterMove(
+                                          i + 1,
+                                          followed: followed,
+                                        ),
+                                      );
+                                    },
+                                    itemBuilder: (context, i) => _VersePage(
+                                      id: i + 1,
+                                      glow: _glow == i + 1,
+                                      onListen: _listen,
+                                      onAuto: _cycleAuto,
+                                      onNext: () => _go(1),
+                                      onPrevious: () => _go(-1),
+                                      onLeave: _leave,
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
+                              if (_place.visiting && _visitKnown)
+                                ListenableBuilder(
+                                  listenable: _place.changes,
+                                  builder: (_, _) => _place.barClosed
+                                      ? const SizedBox.shrink()
+                                      : SafeArea(
+                                          top: false,
+                                          child: VisitBar(
+                                            onReturn: _goToSaved,
+                                            onContinue: _continueHere,
+                                            onClose: _place.closeBar,
+                                          ),
+                                        ),
+                                ),
+                            ],
                           ),
                         ),
                       ),
@@ -417,9 +543,11 @@ class _VersePage extends ConsumerWidget {
     required this.onNext,
     required this.onPrevious,
     required this.onLeave,
+    this.glow = false,
   });
 
   final int id;
+  final bool glow;
   final void Function(AyahRow row) onListen;
 
   /// Steps the auto-turn through off, 10, 20, 30 and 60 seconds.
@@ -562,29 +690,37 @@ class _VersePage extends ConsumerWidget {
                           Size(box.maxWidth - 16, box.maxHeight - 8),
                           scaler: scaler,
                         );
-                        return Center(
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(text: '${row.displayBody} '),
+                        return Stack(
+                          children: [
+                            if (glow)
+                              const Positioned.fill(child: VerseGlow.box()),
+                            Center(
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                child: Text.rich(
                                   TextSpan(
-                                    text: row.displayNumber,
-                                    style: TextStyle(color: t.marker),
+                                    children: [
+                                      TextSpan(text: '${row.displayBody} '),
+                                      TextSpan(
+                                        text: row.displayNumber,
+                                        style: TextStyle(color: t.marker),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                              textDirection: TextDirection.rtl,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'UthmanicHafs',
-                                fontSize: size,
-                                height: 1.9,
-                                color: t.ink,
+                                  textDirection: TextDirection.rtl,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: 'UthmanicHafs',
+                                    fontSize: size,
+                                    height: 1.9,
+                                    color: t.ink,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         );
                       },
                     ),

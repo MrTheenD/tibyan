@@ -49,15 +49,15 @@ void main() {
 
     test('each step opens its own place', () {
       final x = j();
-      expect(x.routeOf(JourneyStep.read), '/mushaf?s=67&a=1&entry=home');
+      expect(x.routeOf(JourneyStep.read), '/mushaf?s=67&a=1&entry=home&jump=1');
       expect(
         x.routeOf(JourneyStep.listen),
-        '/mushaf?s=67&a=1&listen=1&entry=home',
+        '/mushaf?s=67&a=1&listen=1&entry=home&jump=1',
       );
       expect(x.routeOf(JourneyStep.tafsir), '/mushaf/tafsir?s=67&a=1');
       expect(
         x.routeOf(JourneyStep.tadabbur),
-        '/mushaf?s=67&a=1&study=1&entry=home',
+        '/mushaf?s=67&a=1&study=1&entry=home&jump=1',
       );
       expect(
         Uri.parse(x.routeOf(JourneyStep.memorize)).queryParameters,
@@ -111,10 +111,10 @@ void main() {
 
     test('a tap opens the page, or the tasmee of a page to review', () {
       final m = build();
-      expect(m.routeOf(m.cells[0]), '/mushaf?page=1&entry=home');
+      expect(m.routeOf(m.cells[0]), '/mushaf?page=1&entry=home&jump=1');
       expect(m.routeOf(m.cells[2]), '/tasmee?fs=2&fa=2&ts=2&ta=2');
       final s = build(bySurah: true);
-      expect(s.routeOf(s.cells[0]), '/mushaf?s=1&a=1&entry=home');
+      expect(s.routeOf(s.cells[0]), '/mushaf?s=1&a=1&entry=home&jump=1');
     });
   });
 

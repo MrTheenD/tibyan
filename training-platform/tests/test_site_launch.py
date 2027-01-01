@@ -163,12 +163,19 @@ class SiteTests(unittest.TestCase):
         self.assertIn('lang="en"', self.client.get("/en/beta").text)
         self.assertEqual(self.client.get("/en", follow_redirects=False).headers["location"], "/en/")
 
-    def test_bare_path_is_arabic_and_old_cookie_redirects(self):
+    def test_bare_path_stays_arabic_with_an_old_english_cookie(self):
         fresh = TestClient(app, base_url=ROOT)
         self.assertIn('lang="ar"', fresh.get("/download").text)
         fresh.cookies.set("lang", "en")
         r = fresh.get("/download?x=1", follow_redirects=False)
-        self.assertEqual((r.status_code, r.headers["location"]), (302, "/en/download?x=1"))
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('lang="ar"', r.text)
+
+    def test_www_redirect_keeps_language_and_campaign(self):
+        client = TestClient(app, base_url="https://www.altibyan.app")
+        response = client.get("/en/download?utm_source=youtube", follow_redirects=False)
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response.headers["location"], f"{ROOT}/en/download?utm_source=youtube")
 
     def test_lang_toggle_goes_to_prefix(self):
         r = self.client.get("/lang/en", headers={"referer": f"{ROOT}/download"}, follow_redirects=False)

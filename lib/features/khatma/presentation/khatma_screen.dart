@@ -15,14 +15,17 @@ import '../../../core/db/user_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../khatm_dua/khatm_dua.dart' show khatmDuaLocation;
 import '../../../l10n/app_localizations.dart';
+import '../../../core/settings/app_settings.dart' show MushafEdition;
 import '../../mushaf/mushaf_providers.dart';
 import '../../mushaf/presentation/widgets/illuminated_frame.dart'
     show NumberFormatter;
 import '../domain/day.dart';
 import '../domain/khatma_stats.dart';
-import '../domain/khatmah.dart'
-    show CountingMode, EntryPoint, Khatmah, KhatmahStatus;
+import '../domain/khatmah.dart' show CountingMode, Khatmah, KhatmahStatus;
+import '../domain/khatmah_engine.dart' show KhatmahEngine;
 import '../khatma_providers.dart';
+import 'khatma_switcher.dart';
+import 'reader_khatma.dart' show continueKhatmah;
 import '../../../core/ui/responsive.dart';
 import '../../../core/ui/meta_separator.dart';
 
@@ -35,8 +38,9 @@ String formatMinutes(BuildContext context, int minutes) =>
     MaterialLocalizations.of(context)
         .formatTimeOfDay(TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60));
 
-/// The khatma being read: today's portion, progress, catch-up and the
-/// reminder. Reports and the tadabbur journal open from the bar.
+/// The khatmas open, the primary one first; one of them ([selectedPlanId])
+/// with today's portion, progress, catch-up and the reminder. Reports and
+/// the tadabbur journal open from the bar.
 class KhatmaScreen extends ConsumerStatefulWidget {
   const KhatmaScreen({super.key, this.selectedPlanId});
 
@@ -155,6 +159,7 @@ class _KhatmaScreenState extends ConsumerState<KhatmaScreen> {
 
   Future<void> _showCompletion(Khatmah completed) async {
     final l = AppLocalizations.of(context);
+    final review = ref.read(reviewPromptProvider);
     final reuse = await showDialog<bool>(
       context: context,
       builder: (_) => LookTheme(
@@ -188,9 +193,7 @@ class _KhatmaScreenState extends ConsumerState<KhatmaScreen> {
     );
     // A completed khatma: the store's own review sheet may follow (once per
     // version, with a cooldown; the store decides whether it shows).
-    unawaited(
-      ref.read(reviewPromptProvider).maybeAsk(ReviewMoment.khatmaComplete),
-    );
+    unawaited(review.maybeAsk(ReviewMoment.khatmaComplete));
     if (reuse == true && mounted) await _reusePlan(completed);
   }
 
@@ -259,6 +262,17 @@ class _Overview extends StatelessWidget {
           l.khatmaPrimaryLabel,
           style: Theme.of(context).textTheme.titleMedium,
         ),
+        if (others.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            l.khatmaPrimaryHint,
+            style: TextStyle(
+              color: context.tokens.colors.muted,
+              fontSize: 13,
+              height: 1.5,
+            ),
+          ),
+        ],
         const SizedBox(height: 8),
         _PlanCard(status: primary),
         if (others.isNotEmpty) ...[
@@ -285,13 +299,13 @@ class _Overview extends StatelessWidget {
   }
 }
 
-class _PlanCard extends StatelessWidget {
+class _PlanCard extends ConsumerWidget {
   const _PlanCard({required this.status});
 
   final KhatmaStatus status;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = context.tokens.colors;
     final digits = NumberFormatter(Localizations.localeOf(context));
@@ -328,18 +342,47 @@ class _PlanCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(4),
               ),
               const SizedBox(height: 8),
-              Text(
-                l.khatmaProgress(
-                  digits(status.done),
-                  status.total,
-                  digits(status.total),
-                ),
+              MetaText(
+                [
+                  l.khatmaProgress(
+                    digits(status.done),
+                    status.total,
+                    digits(status.total),
+                  ),
+                  editionName(l, status.edition),
+                ].join(' · '),
               ),
               if (status.todayPortion case final portion?)
                 Text(
                   '${l.khatmaToday}: ${l.khatmaPagesRange(digits(portion.range.from), digits(portion.range.to))}',
                   style: TextStyle(color: t.muted),
                 ),
+              if (status.khatmah.isActive || !status.khatmah.isPrimary) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    if (status.khatmah.isActive)
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            continueKhatmah(context, ref, status.khatmah.uuid),
+                        icon: const Icon(Icons.menu_book_outlined),
+                        label: Text(l.khatmaContinue),
+                      ),
+                    if (!status.khatmah.isPrimary)
+                      TextButton.icon(
+                        onPressed: () => switchKhatma(
+                          context,
+                          ref.read(khatmaServiceProvider),
+                          status.khatmah,
+                        ),
+                        icon: const Icon(Icons.star_outline),
+                        label: Text(l.khatmaSetPrimary),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -452,16 +495,10 @@ class _Active extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 12),
                                 FilledButton.icon(
-                                  onPressed: () async => context.go(
-                                    await service.routeFor(
-                                      Uri(
-                                        queryParameters: {
-                                          'page': '${portion.range.from}',
-                                          'edition': s.edition.name,
-                                        },
-                                      ),
-                                      entry: EntryPoint.khatmahContinue,
-                                    ),
+                                  onPressed: () => continueKhatmah(
+                                    context,
+                                    ref,
+                                    s.khatmah.uuid,
                                   ),
                                   icon: const Icon(Icons.menu_book_outlined),
                                   label: Text(l.khatmaReadNow),
@@ -493,21 +530,11 @@ class _Active extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 8),
                                 OutlinedButton(
-                                  onPressed: () async {
-                                    final next = s.nextPage;
-                                    if (next == null) return;
-                                    context.go(
-                                      await service.routeFor(
-                                        Uri(
-                                          queryParameters: {
-                                            'page': '$next',
-                                            'edition': s.edition.name,
-                                          },
-                                        ),
-                                        entry: EntryPoint.khatmahContinue,
-                                      ),
-                                    );
-                                  },
+                                  onPressed: () => continueKhatmah(
+                                    context,
+                                    ref,
+                                    s.khatmah.uuid,
+                                  ),
                                   child: Text(l.khatmaContinue),
                                 ),
                               ],
@@ -653,7 +680,8 @@ class _Active extends ConsumerWidget {
                       ),
                       if (!s.khatmah.isPrimary)
                         OutlinedButton.icon(
-                          onPressed: () => service.setPrimary(s.khatmah.uuid),
+                          onPressed: () =>
+                              switchKhatma(context, service, s.khatmah),
                           icon: const Icon(Icons.star_outline),
                           label: Text(l.khatmaSetPrimary),
                         ),
@@ -689,7 +717,9 @@ class _Active extends ConsumerWidget {
                               child: Builder(
                                 builder: (d) => AlertDialog(
                                   title: Text(l.khatmaDelete),
-                                  content: Text(l.khatmaDeleteBody),
+                                  content: Text(
+                                    l.khatmaDeleteNamed(s.row.title),
+                                  ),
                                   actions: [
                                     TextButton(
                                       onPressed: () =>
@@ -1274,17 +1304,16 @@ class _KhatmaSettingsSheetState extends State<_KhatmaSettingsSheet> {
   late final TextEditingController _title;
   late CountingMode _counting;
   late bool _autoRestart;
+  MushafEdition? _mushaf;
   late final Set<int> _restWeekdays;
 
   @override
   void initState() {
     super.initState();
     _title = TextEditingController(text: widget.plan.title);
-    _counting =
-        widget.plan.isPrimary && widget.plan.counting == CountingMode.ask
-        ? CountingMode.auto
-        : widget.plan.counting;
+    _counting = KhatmahEngine.countingOf(widget.plan);
     _autoRestart = widget.plan.autoRestart;
+    _mushaf = widget.plan.editionOwn ? editionNamed(widget.plan.edition) : null;
     _restWeekdays = {...widget.plan.restWeekdays};
   }
 
@@ -1323,8 +1352,14 @@ class _KhatmaSettingsSheetState extends State<_KhatmaSettingsSheet> {
               ),
             ),
             const SizedBox(height: 16),
+            KhatmaMushafField(
+              value: _mushaf,
+              onChanged: (e) => setState(() => _mushaf = e),
+            ),
+            const SizedBox(height: 16),
             DropdownButtonFormField<CountingMode>(
               initialValue: _counting,
+              isExpanded: true,
               decoration: InputDecoration(
                 labelText: l.khatmaCountingMode,
                 border: const OutlineInputBorder(),
@@ -1334,15 +1369,16 @@ class _KhatmaSettingsSheetState extends State<_KhatmaSettingsSheet> {
                   value: CountingMode.wirdConfirm,
                   child: Text(l.khatmaCountWirdConfirm),
                 ),
-                DropdownMenuItem(
-                  value: CountingMode.auto,
-                  child: Text(l.khatmaCountAuto),
-                ),
-                if (!widget.plan.isPrimary)
+                // Only the primary khatma counts reading on its own.
+                if (widget.plan.isPrimary)
                   DropdownMenuItem(
-                    value: CountingMode.ask,
-                    child: Text(l.khatmaCountAsk),
+                    value: CountingMode.auto,
+                    child: Text(l.khatmaCountAuto),
                   ),
+                DropdownMenuItem(
+                  value: CountingMode.ask,
+                  child: Text(l.khatmaCountAsk),
+                ),
                 DropdownMenuItem(
                   value: CountingMode.manual,
                   child: Text(l.khatmaCountManual),
@@ -1409,6 +1445,8 @@ class _KhatmaSettingsSheetState extends State<_KhatmaSettingsSheet> {
       widget.plan.copyWith(
         title: title.isEmpty ? widget.plan.title : title,
         counting: _counting,
+        edition: _mushaf?.name,
+        editionOwn: _mushaf != null,
         autoRestart: _autoRestart,
         restWeekdays: Set.unmodifiable(_restWeekdays),
       ),

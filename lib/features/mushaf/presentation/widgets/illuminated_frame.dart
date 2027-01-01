@@ -10,7 +10,6 @@ import '../../../../l10n/app_localizations.dart';
 import 'art_frame.dart';
 import 'fasil_bookmarks.dart' show FasilKeepClear;
 import 'opening_art.dart';
-import 'page_interaction.dart' show PageGround;
 import 'raster_frame.dart';
 import '../../../../core/ui/meta_separator.dart';
 
@@ -145,7 +144,8 @@ class FrameInfo {
   final int? hizb;
   final String surahName;
 
-  /// The hizb quarter (1..240) the page opens in; null where [hizb] is.
+  /// The hizb quarter (1..240) of the page: the last that starts on it, else
+  /// the one it goes on with; null where [hizb] is.
   final int? quarter;
 
   /// First word of the next page, shown under the frame.
@@ -230,13 +230,15 @@ class IlluminatedFrame extends ConsumerWidget {
     this.onHizbTap,
     this.onSurahTap,
     this.onSurahLongPress,
+    this.onJuzLongPress,
+    this.onHizbLongPress,
     this.onBannerLongPress,
     this.onPageTap,
     this.linePadding,
   });
 
   /// A long press on a surah's banner inside the page, with its number
-  /// (shares that surah as pictures).
+  /// (sharing and printing it).
   final void Function(int surah)? onBannerLongPress;
 
   /// Room the page keeps above its first line and below its last, for a
@@ -252,8 +254,12 @@ class IlluminatedFrame extends ConsumerWidget {
   final VoidCallback? onHizbTap;
   final VoidCallback? onSurahTap;
 
-  /// A long press on the surah's name (shares the surah as pictures).
+  /// A long press on the surah's name (sharing and printing it).
   final VoidCallback? onSurahLongPress;
+
+  /// A long press on the juz, and on the hizb: the same for them.
+  final VoidCallback? onJuzLongPress;
+  final VoidCallback? onHizbLongPress;
   final VoidCallback? onPageTap;
 
   @override
@@ -269,6 +275,8 @@ class IlluminatedFrame extends ConsumerWidget {
         onHizbTap: onHizbTap,
         onSurahTap: onSurahTap,
         onSurahLongPress: onSurahLongPress,
+        onJuzLongPress: onJuzLongPress,
+        onHizbLongPress: onHizbLongPress,
         onPageTap: onPageTap,
         child: child,
       );
@@ -282,6 +290,8 @@ class IlluminatedFrame extends ConsumerWidget {
         onHizbTap: onHizbTap,
         onSurahTap: onSurahTap,
         onSurahLongPress: onSurahLongPress,
+        onJuzLongPress: onJuzLongPress,
+        onHizbLongPress: onHizbLongPress,
         onBannerLongPress: onBannerLongPress,
         onPageTap: onPageTap,
         linePadding: linePadding,
@@ -372,12 +382,15 @@ class IlluminatedFrame extends ConsumerWidget {
                           FrameTap(
                             label: l.juzLabel(digits(info!.juz)),
                             onTap: onJuzTap,
+                            onLongPress: onJuzLongPress,
                           ),
                           FrameStar(color: t.marker),
                           if (info!.hizb case final hizb?) ...[
                             FrameTap(
-                              label: l.hizbLabel(digits(hizb)),
+                              label: hizbShort(l, digits, hizb, info!.quarter),
+                              semanticLabel: hizbSpoken(l, digits, info!),
                               onTap: onHizbTap,
+                              onLongPress: onHizbLongPress,
                             ),
                             FrameStar(color: t.marker),
                           ],
@@ -616,6 +629,13 @@ class ZakhrafaFramePreview extends ConsumerWidget {
     ),
   );
 }
+
+/// The Zakhrafa frame's painter alone, for a printed page.
+CustomPainter zakhrafaFramePainter({
+  required FrameImages images,
+  required Color rule,
+  required Color paper,
+}) => _FramePainter(images: images, rule: rule, paper: paper);
 
 class _FramePainter extends CustomPainter {
   _FramePainter({
@@ -1107,6 +1127,35 @@ String quarterName(AppLocalizations l, NumberFormatter digits, int quarter) {
   };
 }
 
+/// The hizb in a page's top box, with the quarter reached: «الحزب ٢»,
+/// «١/٤ الحزب ٢», «١/٢ الحزب ٢» or «٣/٤ الحزب ٢» ("¼ Hizb 2" in English).
+/// [quarter] is null where the edition's quarters are not known.
+String hizbShort(
+  AppLocalizations l,
+  NumberFormatter digits,
+  int hizb,
+  int? quarter,
+) {
+  final name = l.hizbLabel(digits(hizb));
+  final arabic = l.localeName == 'ar';
+  return switch (((quarter ?? 1) - 1) % 4) {
+    0 => name,
+    1 => '${arabic ? '١/٤' : '¼'} $name',
+    2 => '${arabic ? '١/٢' : '½'} $name',
+    _ => '${arabic ? '٣/٤' : '¾'} $name',
+  };
+}
+
+/// [hizbShort] in words, for a screen reader.
+String? hizbSpoken(
+  AppLocalizations l,
+  NumberFormatter digits,
+  FrameInfo info,
+) => switch (info.quarter) {
+  final quarter? => quarterName(l, digits, quarter),
+  null => null,
+};
+
 /// The quarter's name in the catchword's font, size and colour. Its words
 /// use the Quran font; its number the mushaf's Naskh, because the Quran
 /// font draws digits as verse-end markers.
@@ -1157,6 +1206,8 @@ class PlainFrame extends StatelessWidget {
     this.onHizbTap,
     this.onSurahTap,
     this.onSurahLongPress,
+    this.onJuzLongPress,
+    this.onHizbLongPress,
     this.onPageTap,
   });
 
@@ -1166,8 +1217,12 @@ class PlainFrame extends StatelessWidget {
   final VoidCallback? onHizbTap;
   final VoidCallback? onSurahTap;
 
-  /// A long press on the surah's name (shares the surah as pictures).
+  /// A long press on the surah's name (sharing and printing it).
   final VoidCallback? onSurahLongPress;
+
+  /// A long press on the juz, and on the hizb: the same for them.
+  final VoidCallback? onJuzLongPress;
+  final VoidCallback? onHizbLongPress;
   final VoidCallback? onPageTap;
 
   /// Room the row of the page number takes.
@@ -1198,28 +1253,35 @@ class PlainFrame extends StatelessWidget {
               ),
               child: DefaultTextStyle.merge(
                 style: label,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    FrameTap(
-                      label: info.surahName,
-                      bold: true,
-                      onTap: onSurahTap,
-                      onLongPress: onSurahLongPress,
-                    ),
-                    FrameStar(color: t.marker),
-                    FrameTap(
-                      label: l.juzLabel(digits(info.juz)),
-                      onTap: onJuzTap,
-                    ),
-                    if (info.hizb case final hizb?) ...[
+                // Large text or a long name shrinks to the box.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FrameTap(
+                        label: info.surahName,
+                        bold: true,
+                        onTap: onSurahTap,
+                        onLongPress: onSurahLongPress,
+                      ),
                       FrameStar(color: t.marker),
                       FrameTap(
-                        label: l.hizbLabel(digits(hizb)),
-                        onTap: onHizbTap,
+                        label: l.juzLabel(digits(info.juz)),
+                        onTap: onJuzTap,
+                        onLongPress: onJuzLongPress,
                       ),
+                      if (info.hizb case final hizb?) ...[
+                        FrameStar(color: t.marker),
+                        FrameTap(
+                          label: hizbShort(l, digits, hizb, info.quarter),
+                          semanticLabel: hizbSpoken(l, digits, info),
+                          onTap: onHizbTap,
+                          onLongPress: onHizbLongPress,
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -1228,7 +1290,7 @@ class PlainFrame extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
             // No paper here: the page lies on the screen's background.
-            child: PageGround(color: t.bg, child: child),
+            child: child,
           ),
         ),
         SizedBox(

@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import os
+import re
 from datetime import datetime
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
+
+from .config import settings
 
 _templates_dir = Path(__file__).parent / "templates"
 _static_dir = Path(__file__).parent / "static"
@@ -24,6 +27,14 @@ templates.env.globals["tiktok_url"] = TIKTOK_URL
 # Official YouTube channel (same places as Facebook).
 YOUTUBE_URL = "https://www.youtube.com/@altibyanApp"
 templates.env.globals["youtube_url"] = YOUTUBE_URL
+# An empty or invalid measurement ID leaves analytics off.
+def site_ga4_id() -> str:
+    value = settings.site_ga4_measurement_id.strip()
+    return value if re.fullmatch(r"G-[A-Z0-9]+", value) else ""
+
+
+templates.env.globals["site_ga4_id"] = site_ga4_id
+
 # Bump when CSS/JS/brand assets change so browsers refetch them.
 templates.env.globals["asset_v"] = "launch24"
 

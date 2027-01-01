@@ -50,6 +50,7 @@
     <string name="wl_mode_night">Night</string>
     <string name="wl_config_done">Done</string>
     <!-- «مواقيت الصلاة»: the adhan service's notification. -->
+    <string name="adhan_quiet_channel_name">Salawat reminder</string>
     <string name="adhan_channel_name">Adhan</string>
     <string name="adhan_stop">Stop</string>
     <!-- The dua and the salawat: the short «إيقاف» (the queue stops). -->
@@ -62,4 +63,10 @@
     <string name="adhan_health_exact">The adhan will not sound on time: alarms and reminders are off. Tap to fix.</string>
     <string name="adhan_health_channel_off">The adhan notifications are muted or turned down. Tap to fix.</string>
     <string name="adhan_health_full_screen">The adhan will not show full screen on the lock screen. Tap to fix.</string>
+    <string name="adhkar_health_channel">Adhkar reminder checks</string>
+    <string name="adhkar_health_title">Adhkar reminders need a permission</string>
+    <string name="adhkar_health_notifications">Notifications are off, so the adhkar reminders will not arrive. Tap to fix.</string>
+    <string name="adhkar_health_channel_off">The adhkar reminder notifications are muted or turned down. Tap to fix.</string>
+    <string name="adhkar_health_exact">The Salawat reminder may be delayed: alarms and reminders are off. Tap to fix.</string>
+    <string name="adhkar_health_audio">The chosen sheikh’s Salawat recording is not downloaded. Tap to fix.</string>
 </resources>

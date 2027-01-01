@@ -326,8 +326,13 @@ class _PlaceTile extends ConsumerWidget {
         ),
         style: TextStyle(color: t.muted),
       ),
-      onTap: () =>
-          openVerse(context, ref, surah: place.surah, ayah: place.ayah),
+      onTap: () => openVerse(
+        context,
+        ref,
+        surah: place.surah,
+        ayah: place.ayah,
+        glow: true,
+      ),
     );
   }
 }

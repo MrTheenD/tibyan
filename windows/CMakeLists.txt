@@ -45,6 +45,19 @@ function(APPLY_STANDARD_SETTINGS TARGET)
   target_compile_definitions(${TARGET} PRIVATE "$<$<CONFIG:Debug>:_DEBUG>")
 endfunction()
 
+# Debug symbols (.pdb) for Release, so a native crash can be read; the code
+# itself is optimised exactly as before. They go to their own folder, never
+# next to the .exe, so no package ships them.
+add_compile_options("$<$<CONFIG:Release>:/Zi>")
+add_link_options("$<$<CONFIG:Release>:/DEBUG>" "$<$<CONFIG:Release>:/OPT:REF>"
+  "$<$<CONFIG:Release>:/OPT:ICF>" "$<$<CONFIG:Release>:/INCREMENTAL:NO>")
+set(CMAKE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/pdb")
+
+# Sentry's crash handler for Windows. Its default (crashpad) sends a memory
+# dump, which our crash server does not accept (404) and which could hold the
+# user's text; this one sends the stack's addresses only.
+set(ENV{SENTRY_NATIVE_BACKEND} "inproc")
+
 # Flutter library and tool build rules.
 set(FLUTTER_MANAGED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/flutter")
 add_subdirectory(${FLUTTER_MANAGED_DIR})

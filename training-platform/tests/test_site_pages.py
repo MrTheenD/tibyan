@@ -2,7 +2,9 @@
 /help and /press, in Arabic and under /en."""
 from __future__ import annotations
 
+import json
 import os
+import re
 import unittest
 from unittest import mock
 
@@ -68,6 +70,24 @@ class SitePagesTests(unittest.TestCase):
                 for banned in ("شعبة", "Shu'bah", "تبرع", "donat", "Donat"):
                     self.assertNotIn(banned, html, (path, banned))
 
+    def test_indexable_marketing_pages_and_store_tracking(self):
+        for prefix in ("", "/en"):
+            home = self.get(prefix + "/")
+            download = self.get(prefix + "/download")
+            features = self.get(prefix + "/features")
+            guide = self.get(prefix + "/memorization")
+            self.assertNotIn('name="robots" content="noindex"', guide)
+            self.assertIn(f'href="{prefix}/memorization"', features)
+            self.assertIn(f'href="{prefix}/download"', guide)
+            self.assertNotIn('site-analytics.js', home)
+            for html, kind in ((home, "WebSite"), (download, "SoftwareApplication")):
+                data = [json.loads(raw) for raw in re.findall(
+                    r'<script type="application/ld\+json">(.*?)</script>', html, re.S
+                )]
+                self.assertIn(kind, {item["@type"] for item in data})
+            self.assertEqual(download.count('data-store-placement="download_stores"'), 5)
+            self.assertNotIn('data-store-platform="apk"', download)
+
     def test_training_host_redirects_to_root(self):
         client = TestClient(app, base_url="https://train.altibyan.app")
         r = client.get("/features", follow_redirects=False)
@@ -76,7 +96,7 @@ class SitePagesTests(unittest.TestCase):
 
     def test_features_lists_editions_without_shubah(self):
         html = self.get("/features")
-        for name in ("الطبعة الحديثة", "الطبعة القديمة", "الشمرلي", "ورش", "قالون", "الدوري"):
+        for name in ("الطبعة الحديثة", "الطبعة القديمة", "الشمرلي", "ورش", "قالون", "الدوري", "السوسي"):
             self.assertIn(name, html)
 
     def test_sources_come_from_app_credits(self):

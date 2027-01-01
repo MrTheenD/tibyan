@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tibyan/core/db/user_database.dart';
 import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/settings/settings_controller.dart';
 import 'package:tibyan/core/theme/theme_registry.dart';
@@ -22,8 +24,11 @@ void main() {
         .createSync(recursive: true);
     File(p.join(root.path, 'packs', PagePackSpec.madina1441.id, '.installed'))
         .writeAsStringSync('x');
+    final user = UserDatabase(NativeDatabase.memory());
+    addTearDown(user.close);
     final container = ProviderContainer(
       overrides: [
+        userDatabaseProvider.overrideWithValue(user),
         themeRegistryProvider.overrideWithValue(
           await ThemeRegistry.load(rootBundle),
         ),
@@ -68,8 +73,11 @@ void main() {
       p.join(root.path, 'packs', PagePackSpec.madina1441.id),
     )..createSync(recursive: true);
     File(p.join(dir.path, '.installed')).writeAsStringSync('x');
+    final user = UserDatabase(NativeDatabase.memory());
+    addTearDown(user.close);
     final container = ProviderContainer(
       overrides: [
+        userDatabaseProvider.overrideWithValue(user),
         themeRegistryProvider.overrideWithValue(
           await ThemeRegistry.load(rootBundle),
         ),

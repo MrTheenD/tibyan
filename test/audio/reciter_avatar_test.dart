@@ -73,6 +73,18 @@ Future<void> _pumpAvatar(
 }
 
 void main() {
+  testWidgets('decodes the bundled portraits for Naina and Abdulhakam', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      for (final id in [18, 19]) {
+        final photo = await reciterPhotoImage(id);
+        expect(photo, isNotNull, reason: 'portrait for reciter $id');
+        photo?.dispose();
+      }
+    });
+  });
+
   testWidgets('shows initials for a two-word name when the photo is missing', (
     tester,
   ) async {

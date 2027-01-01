@@ -7,6 +7,9 @@ import '../mushaf_providers.dart';
 
 var _visit = 0;
 
+/// Actions that need the page view once a named verse has opened.
+enum MushafVerseAction { wordStudy, multiSelect }
+
 /// Placed over the index when another screen (the tafsir) opens it to
 /// choose a verse: a chosen surah, verse or page goes to [onPick] instead
 /// of opening the mushaf.
@@ -29,25 +32,43 @@ class IndexPickScope extends InheritedWidget {
 ///
 /// [entry] says where the reading was opened from (the khatma's reading
 /// tracker counts only what comes after the page a search landed on).
+///
+/// [visit]: a jump from elsewhere (`jump=1`): the saved reading position
+/// stays where it is until the reader chooses «تابع من هنا». Without it the
+/// page is read on from, as the khatma's «متابعة» does. The verse named is
+/// outlined in gold, not selected. [visitId]: not a new jump but the visit
+/// of the view this opens from ([ReadingPlace.visitId]).
 String mushafLocation(
   int page, {
   int? surah,
   int? ayah,
   EntryPoint entry = EntryPoint.other,
+  bool visit = false,
+  int? visitId,
+  MushafVerseAction? verseAction,
 }) =>
     '/mushaf?page=$page'
     '${surah == null || ayah == null ? '' : '&s=$surah&a=$ayah'}'
     '${entry == EntryPoint.other ? '' : '&entry=${entry.name}'}'
+    '${visit ? '&jump=1' : ''}'
+    '${visit && visitId != null ? '&vid=$visitId' : ''}'
+    '${verseAction == null ? '' : '&verseAction=${verseAction.name}'}'
     '&v=${++_visit}';
 
-/// Opens a verse in the page view. Navigation only turns the page; it
-/// never selects a verse.
+/// Opens a verse in the page view, as a [visit] unless told otherwise.
+/// Navigation only turns the page; it never selects a verse. [glow]: the
+/// verse itself was looked for (a note, a bookmark), so it is outlined.
+/// [replace]: in the place of the screen on top, whatever is under it stays.
 Future<void> openVerse(
   BuildContext context,
   WidgetRef ref, {
   required int surah,
   required int ayah,
   EntryPoint entry = EntryPoint.other,
+  bool visit = true,
+  bool glow = false,
+  bool replace = false,
+  int? visitId,
 }) async {
   final pick = IndexPickScope.maybeOf(context);
   if (pick != null) {
@@ -58,7 +79,15 @@ Future<void> openVerse(
   // the riwaya verse that holds it.
   final page = await ref.read(versePageProvider((surah, ayah)).future);
   if (!context.mounted) return;
-  context.go(mushafLocation(page, entry: entry));
+  final location = mushafLocation(
+    page,
+    surah: glow ? surah : null,
+    ayah: glow ? ayah : null,
+    entry: entry,
+    visit: visit,
+    visitId: visitId,
+  );
+  replace ? context.pushReplacement(location) : context.go(location);
 }
 
 /// Where a `tibyan://verse` link (a shared verse, «آية اليوم» on the home
@@ -75,12 +104,19 @@ Future<String> verseLinkLocation(
     await container.read(versePageProvider((surah, ayah)).future),
     surah: surah,
     ayah: ayah,
+    visit: true,
   );
   return listen ? '$at&listen=1' : at;
 }
 
-/// Opens a page of the edition being read.
-Future<void> openPage(BuildContext context, WidgetRef ref, int page) async {
+/// Opens a page of the edition being read, as a [visit] unless told
+/// otherwise.
+Future<void> openPage(
+  BuildContext context,
+  WidgetRef ref,
+  int page, {
+  bool visit = true,
+}) async {
   final pick = IndexPickScope.maybeOf(context);
   if (pick != null) {
     final ayahs = await ref.read(pageAyahsProvider(page).future);
@@ -88,7 +124,7 @@ Future<void> openPage(BuildContext context, WidgetRef ref, int page) async {
     pick.onPick(ayahs.first.surah, ayahs.first.number);
     return;
   }
-  context.go(mushafLocation(page));
+  context.go(mushafLocation(page, visit: visit));
 }
 
 /// A link to a verse (Hafs numbers) that opens the app on it:

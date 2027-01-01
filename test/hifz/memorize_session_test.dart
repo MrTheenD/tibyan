@@ -34,14 +34,13 @@ void main() {
       final boxes = _verse(2, 5, 3);
       expect(m.isHidden((2, 5, 1)), isTrue);
       expect(m.isCue((2, 5, 1)), isTrue);
-      final masks = m.masksOn(boxes);
+      expect(m.hiddenOn(boxes), boxes.keys.toSet());
+      expect(m.cuesOn(boxes), {(2, 5, 1)});
       final first = boxes[(2, 5, 1)]!.single;
-      final cue = masks.firstWhere(
-        (r) => r.top == first.top && r.left == first.left,
-      );
-      // The right 30 % (where an Arabic word starts) stays uncovered.
-      expect(cue.right, closeTo(first.right - first.width * 0.3, 1e-9));
-      expect(masks, contains(boxes[(2, 5, 2)]!.single));
+      // The right 30 % (where an Arabic word starts) stays.
+      final cue = cueRect([first]);
+      expect(cue.left, closeTo(first.right - first.width * 0.3, 1e-9));
+      expect(cue.right, first.right);
     });
 
     test('alternate hides every other word, the verse opening visible', () {
@@ -132,12 +131,10 @@ void main() {
   group('geometry', () {
     final boxes = _verse(2, 5, 4);
 
-    test('masks are exactly the hidden words\' boxes', () {
+    test('the hidden words of a page', () {
       final m = MemorizeSession(style: MaskStyle.alternate);
-      expect(m.masksOn(boxes).toSet(), {
-        boxes[(2, 5, 2)]!.single,
-        boxes[(2, 5, 4)]!.single,
-      });
+      expect(m.hiddenOn(boxes), {(2, 5, 2), (2, 5, 4)});
+      expect(m.cuesOn(boxes), isEmpty);
     });
 
     test('a touch finds the word under it, or the nearest within slop', () {
@@ -151,22 +148,10 @@ void main() {
       expect(memoWordAt(Offset(w3.center.dx, 50), boxes, slop: 2), isNull);
     });
 
-    test('a mask covers its word with a margin, and its line is inside', () {
-      const word = Rect.fromLTWH(10, 10, 40, 20);
-      final m = maskBox(word);
-      expect(m.contains(word.topLeft) && m.contains(word.bottomRight), isTrue);
-      expect(m.top, lessThan(word.top));
-      expect(m.bottom, greaterThan(word.bottom));
-      final (a, b) = maskLine(m);
-      expect(m.contains(a) && m.contains(b), isTrue);
-    });
-
     test('a cue keeps the start of the rightmost piece only', () {
       const right = Rect.fromLTWH(50, 0, 20, 10);
       const left = Rect.fromLTWH(20, 0, 20, 10);
-      final masks = cueMasks([left, right]);
-      expect(masks, contains(left));
-      expect(masks.last.right, 64);
+      expect(cueRect([left, right]), const Rect.fromLTRB(64, 0, 70, 10));
     });
   });
 

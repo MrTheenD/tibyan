@@ -278,6 +278,12 @@ SuggestionText suggestionTextOf(
         l.sgDiscQiblaAction,
         null,
       ),
+      DiscoverFeature.sync => (
+        l.sgDiscSyncTitle,
+        l.sgDiscSyncBody,
+        l.sgDiscSyncAction,
+        null,
+      ),
     },
   };
   return SuggestionText(

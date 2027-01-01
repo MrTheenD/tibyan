@@ -48,7 +48,10 @@ class CellularDownloadsBanner extends ConsumerWidget {
                 left: 12,
                 right: 12,
                 top: MediaQuery.paddingOf(context).top + 8,
-                child: _Card(bytes: pending.bytes, offline: offline),
+                child: PausedDownloadsCard(
+                  bytes: pending.bytes,
+                  offline: offline,
+                ),
               ),
           ],
         );
@@ -57,8 +60,13 @@ class CellularDownloadsBanner extends ConsumerWidget {
   }
 }
 
-class _Card extends ConsumerWidget {
-  const _Card({required this.bytes, this.offline = false});
+@visibleForTesting
+class PausedDownloadsCard extends ConsumerWidget {
+  const PausedDownloadsCard({
+    super.key,
+    required this.bytes,
+    this.offline = false,
+  });
 
   final int bytes;
 
@@ -107,9 +115,14 @@ class _Card extends ConsumerWidget {
                     ),
                     IconButton(
                       onPressed: policy.dismiss,
-                      icon: Icon(Icons.close, color: look.sub),
-                      tooltip: MaterialLocalizations.of(context)
-                          .closeButtonTooltip,
+                      // No tooltip: this card is above the navigator, where
+                      // there is no overlay to show one (hovering it threw).
+                      icon: Icon(
+                        Icons.close,
+                        color: look.sub,
+                        semanticLabel: MaterialLocalizations.of(context)
+                            .closeButtonTooltip,
+                      ),
                       visualDensity: VisualDensity.compact,
                     ),
                   ],

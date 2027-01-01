@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/ui/look_kit.dart';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -20,6 +21,8 @@ import '../mushaf/data/mushaf_repository.dart';
 import '../mushaf/mushaf_providers.dart';
 import '../mushaf/presentation/mushaf_screen.dart' show surahName;
 import '../mushaf/presentation/navigation.dart';
+import '../mushaf/presentation/reading_place.dart';
+import '../mushaf/presentation/widgets/verse_glow.dart';
 import 'under_verse.dart';
 
 /// The continuous view: a surah verse after verse in the KFGQPC text, with
@@ -32,7 +35,22 @@ class ContinuousScreen extends ConsumerWidget {
     required this.surah,
     this.ayah = 1,
     this.entry = EntryPoint.other,
+    this.jump = false,
+    this.visitId,
+    this.glow = false,
+    this.returned = false,
   });
+
+  /// A visit carried over from the page view: the saved position stays
+  /// where it is ([ReadingPlaces]).
+  final bool jump;
+  final int? visitId;
+
+  /// The verse was looked for: it glows on arrival ([VerseGlow]).
+  final bool glow;
+
+  /// Opened by «ارجع لموضعي»: [ayah] is the saved position already.
+  final bool returned;
 
   final int surah;
   final int ayah;
@@ -71,8 +89,14 @@ class ContinuousScreen extends ConsumerWidget {
                 IconButton(
                   tooltip: l.sectionMushaf,
                   icon: const Icon(Icons.auto_stories_outlined),
-                  onPressed: () =>
-                      openVerse(context, ref, surah: surah, ayah: ayah),
+                  onPressed: () => openVerse(
+                    context,
+                    ref,
+                    surah: surah,
+                    ayah: ayah,
+                    visit: ref.read(readingPlacesProvider).visitingOnTop,
+                    visitId: ref.read(readingPlacesProvider).visitOnTop,
+                  ),
                 ),
               ],
             ),
@@ -91,6 +115,10 @@ class ContinuousScreen extends ConsumerWidget {
                       riwaya: riwaya,
                       surahCount: surahs?.length ?? 114,
                       entry: entry,
+                      jump: jump,
+                      visitId: visitId,
+                      glow: glow,
+                      returned: returned,
                     ),
             ),
           ],
@@ -109,7 +137,16 @@ class _VerseList extends ConsumerStatefulWidget {
     required this.riwaya,
     required this.surahCount,
     required this.entry,
+    required this.jump,
+    required this.visitId,
+    required this.glow,
+    required this.returned,
   });
+
+  final bool jump;
+  final int? visitId;
+  final bool glow;
+  final bool returned;
 
   final int surah;
   final int ayah;
@@ -141,9 +178,60 @@ class _VerseListState extends ConsumerState<_VerseList> {
   bool get riwaya => widget.riwaya;
   int get surahCount => widget.surahCount;
 
+  late final ReadingPlace _place;
+
+  /// The saved position was read, and this is a visit away from it.
+  bool _visitKnown = false;
+  late bool _glow = widget.glow;
+
+  late final ProviderContainer _container = ProviderScope.containerOf(
+    context,
+    listen: false,
+  );
+
+  Future<void> _judgeVisit() async {
+    final saved = await savedPlace(_container);
+    final page = await _container.read(versePageProvider((surah, ayah)).future);
+    if (!mounted) return;
+    setState(() {
+      _visitKnown = true;
+      _place.visiting = saved != null && saved.page != page;
+    });
+    if (!_place.visiting) _saveAgain();
+  }
+
+  /// Saves the verse in the reading zone now, seen before it could be.
+  void _saveAgain() {
+    _saved = null;
+    _look();
+  }
+
+  /// «تابع من هنا»: the verse read here becomes the reading position.
+  void _continueHere() {
+    unawaited(HapticFeedback.selectionClick());
+    setState(() => _place.visiting = false);
+    _saveAgain();
+  }
+
+  /// «ارجع لموضعي»: this view at the saved verse, read on from.
+  Future<void> _goToSaved() async {
+    final saved = await savedPlace(_container);
+    if (saved == null || !mounted) return;
+    context.pushReplacement(
+      '/read?s=${saved.row.surah}&a=${saved.row.ayah}&back=1',
+    );
+  }
+
   @override
   void initState() {
     super.initState();
+    _place = ReadingPlace(
+      ref.read(readingPlacesProvider),
+      visiting: widget.jump,
+      visitId: widget.visitId,
+    );
+    if (widget.jump) unawaited(_judgeVisit());
+    if (widget.returned) _place.moved();
     // The tracker's callbacks also run from dispose, when ref is no longer
     // usable: they read through the container.
     final c = ProviderScope.containerOf(context, listen: false);
@@ -175,8 +263,13 @@ class _VerseListState extends ConsumerState<_VerseList> {
     if (widget.entry.countsOnlyAfterLanding && landed != null) {
       _tracker.onlyAfterVerse = landed.id;
     }
-    _lifecycle = AppLifecycleListener(onHide: _tracker.end, onShow: _look);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _look());
+    _lifecycle = AppLifecycleListener(
+      onHide: _tracker.end,
+      onShow: () => _look(),
+    );
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _look(save: !widget.returned),
+    );
   }
 
   @override
@@ -195,12 +288,13 @@ class _VerseListState extends ConsumerState<_VerseList> {
     _lifecycle.dispose();
     if (_route != null) coverObserver.unsubscribe(_route!);
     _tracker.end();
+    _place.dispose();
     super.dispose();
   }
 
   /// The verses whose tiles are in the reading zone: the middle half of
   /// the screen.
-  void _look() {
+  void _look({bool save = true}) {
     if (!mounted) return;
     final height = MediaQuery.sizeOf(context).height;
     final top = height * 0.25, bottom = height * 0.75;
@@ -215,22 +309,26 @@ class _VerseListState extends ConsumerState<_VerseList> {
     _tracker.showVerses(inZone, edition: ref.read(editionProvider).name);
     if (inZone.isNotEmpty && inZone.first != _saved) {
       _saved = inZone.first;
-      unawaited(_save(inZone.first));
+      if (save) unawaited(_save(inZone.first));
     }
   }
 
   /// The first verse in the zone is the last place read.
   Future<void> _save(int id) async {
     final row = ayahs.where((a) => a.id == id).firstOrNull;
-    if (row == null) return;
+    if (row == null || !_place.maySave) return;
+    _place.moved();
+    // Saved even if the screen is closed at once.
+    final app = _container;
+    final edition = app.read(editionProvider).name;
     try {
-      final page = await ref.read(
+      final page = await app.read(
         versePageProvider((row.surah, row.number)).future,
       );
-      await ref
+      await app
           .read(userDatabaseProvider)
           .savePosition(
-            edition: ref.read(editionProvider).name,
+            edition: edition,
             view: 'continuous',
             surah: row.surah,
             ayah: row.number,
@@ -251,6 +349,8 @@ class _VerseListState extends ConsumerState<_VerseList> {
           .secondsPerPage,
     );
 
+    final visit = _place.visitQuery;
+
     // The list from its top: the header, the verses, the way on.
     final items = <Widget>[
       _Header(
@@ -258,7 +358,11 @@ class _VerseListState extends ConsumerState<_VerseList> {
         note: riwaya ? l.hafsTextNote : null,
       ),
       for (final a in ayahs)
-        _VerseTile(key: _tiles.putIfAbsent(a.id, GlobalKey.new), verse: a),
+        _VerseTile(
+          key: _tiles.putIfAbsent(a.id, GlobalKey.new),
+          verse: a,
+          glow: _glow && a.number == ayah,
+        ),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
         child: Row(
@@ -267,7 +371,7 @@ class _VerseListState extends ConsumerState<_VerseList> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () =>
-                      context.pushReplacement('/read?s=${surah - 1}'),
+                      context.pushReplacement('/read?s=${surah - 1}$visit'),
                   child: Text(l.previousSurah),
                 ),
               ),
@@ -276,7 +380,7 @@ class _VerseListState extends ConsumerState<_VerseList> {
               Expanded(
                 child: FilledButton(
                   onPressed: () =>
-                      context.pushReplacement('/read?s=${surah + 1}'),
+                      context.pushReplacement('/read?s=${surah + 1}$visit'),
                   child: Text(l.nextSurah),
                 ),
               ),
@@ -290,37 +394,61 @@ class _VerseListState extends ConsumerState<_VerseList> {
     final above = items.sublist(0, center).reversed.toList();
     final below = items.sublist(center);
 
-    return Listener(
-      behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) => _tracker.touch(),
-      child: NotificationListener<ScrollNotification>(
-        onNotification: (n) {
-          if (n is ScrollUpdateNotification || n is ScrollEndNotification) {
-            _look();
-          }
-          return false;
-        },
-        child: SelectionArea(
-          child: CustomScrollView(
-            center: _center,
-            slivers: [
-              SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, i) => above[i],
-                  childCount: above.length,
+    return Column(
+      children: [
+        Expanded(
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (_) {
+              _tracker.touch();
+              if (_glow) setState(() => _glow = false);
+            },
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (n) {
+                if (n is ScrollUpdateNotification ||
+                    n is ScrollEndNotification) {
+                  _look();
+                }
+                return false;
+              },
+              child: SelectionArea(
+                child: CustomScrollView(
+                  center: _center,
+                  slivers: [
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, i) => above[i],
+                        childCount: above.length,
+                      ),
+                    ),
+                    SliverList(
+                      key: _center,
+                      delegate: SliverChildBuilderDelegate(
+                        (context, i) => below[i],
+                        childCount: below.length,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              SliverList(
-                key: _center,
-                delegate: SliverChildBuilderDelegate(
-                  (context, i) => below[i],
-                  childCount: below.length,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-      ),
+        if (_place.visiting && _visitKnown)
+          ListenableBuilder(
+            listenable: _place.changes,
+            builder: (_, _) => _place.barClosed
+                ? const SizedBox.shrink()
+                : SafeArea(
+                    top: false,
+                    child: VisitBar(
+                      onReturn: _goToSaved,
+                      onContinue: _continueHere,
+                      onClose: _place.closeBar,
+                    ),
+                  ),
+          ),
+      ],
     );
   }
 }
@@ -359,14 +487,16 @@ class _Header extends StatelessWidget {
 }
 
 class _VerseTile extends StatelessWidget {
-  const _VerseTile({super.key, required this.verse});
+  const _VerseTile({super.key, required this.verse, this.glow = false});
+
+  final bool glow;
 
   final AyahRow verse;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens.colors;
-    return InkWell(
+    final tile = InkWell(
       // A tap opens the verse's tafsir and translations.
       onTap: () =>
           context.push('/mushaf/tafsir?s=${verse.surah}&a=${verse.number}'),
@@ -401,6 +531,12 @@ class _VerseTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+    return Stack(
+      children: [
+        tile,
+        if (glow) const Positioned.fill(child: VerseGlow.box()),
+      ],
     );
   }
 }

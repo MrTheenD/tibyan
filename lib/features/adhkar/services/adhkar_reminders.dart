@@ -30,7 +30,25 @@ const salawatNativeMax = 24;
 const adhkarChannelId = 'app.tibyan.adhkar';
 
 String adhkarPayload(AdhkarTime t) => 'tibyan://adhkar?tab=${t.name}';
-const salawatPayload = 'tibyan://adhkar';
+
+/// Tapping the salawat reminder opens its screen on the playing clip.
+const salawatPayload = 'tibyan://prayer/salawat';
+
+/// Where a `tibyan://adhkar` link opens: the morning or evening tab, the
+/// salawat reminder's screen for the old payload without a `tab`, and the
+/// adhkar screen for any other. [salawatLocation] is the reminder screen.
+String adhkarLinkLocation(
+  Uri uri, {
+  required String adhkarLocation,
+  required String salawatLocation,
+}) {
+  return switch (uri.queryParameters['tab']) {
+    'morning' => '$adhkarLocation?tab=morning',
+    'evening' => '$adhkarLocation?tab=evening',
+    null => salawatLocation,
+    _ => adhkarLocation,
+  };
+}
 
 /// The next [minuteOfDay] after [now], in the device's time zone.
 tz.TZDateTime nextAt(int minuteOfDay, tz.TZDateTime now) {
@@ -63,7 +81,9 @@ List<NativeAdhan> salawatNatives(
         id: salawatNativeIdBase + i,
         at: times[i],
         title: l.salawatNoticeTitle,
-        body: l.salawatAudioName,
+        body: l.salawatAudioName(
+          salawatReciterName(l, prayer.salawatReciter, l.localeName == 'ar'),
+        ),
         files: [audio],
         payload: salawatPayload,
         volume: prayer.adhanVolume,
@@ -193,7 +213,9 @@ class AdhkarReminders {
           notificationDetails: _details(l.adhkarChannel, sound: sound),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           title: l.salawatNoticeTitle,
-          body: l.salawatAudioName,
+          body: l.salawatAudioName(
+            salawatReciterName(l, reciter, l.localeName == 'ar'),
+          ),
           payload: salawatPayload,
         );
       } catch (_) {}

@@ -22,10 +22,11 @@ class KahfReminderTile extends ConsumerWidget {
       subtitle: Text(l.kahfReminderHint, style: TextStyle(color: t.muted)),
       value: on,
       onChanged: (value) async {
-        final scheduler = ref.read(reminderSchedulerProvider);
+        final app = ref.container;
+        final scheduler = app.read(reminderSchedulerProvider);
         if (value) await scheduler.requestPermission();
-        await ref.read(settingsProvider.notifier).setKahfReminder(value);
-        await syncKahfReminder(scheduler, ref.read(settingsProvider));
+        await app.read(settingsProvider.notifier).setKahfReminder(value);
+        await syncKahfReminder(scheduler, app.read(settingsProvider));
       },
     );
   }

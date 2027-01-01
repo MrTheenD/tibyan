@@ -23,6 +23,7 @@
 		5AE294F754E5AD56F6E3CAF3 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E1FDD5F468BDB412A9057B04 /* SwiftUI.framework */; };
 		5B624BB0F7F63BFB563D748F /* WidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85040AE8A0E0E7DE3F495F98 /* WidgetStore.swift */; };
 		5BBD4F1EB5FBD07C3A4D9766 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 3C029527FBDC23A9EDEA473C /* Localizable.strings */; };
+		5F95E5BB3B80A04D07DDE861 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 565289998BEC7FAF0A4B1630 /* Assets.xcassets */; };
 		67A0FD4C0080531D0FD1A4D6 /* LiveActivityChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F6CF622922AF5BEDF955875 /* LiveActivityChannel.swift */; };
 		67D1F3862880ED7927E50DF5 /* RecitationLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD7509ADCE427F862DCB6F63 /* RecitationLiveActivity.swift */; };
 		6DB54D7BD573508B11B79B23 /* RecitationActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EC9B185F7D25AF189B54060 /* RecitationActivity.swift */; };
@@ -170,6 +171,7 @@
 		527EF0D9E863FCB564E39C16 /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = SDKROOT; };
 		5358A056F174BEFF92D1FD5F /* Pods-RunnerTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release.xcconfig"; sourceTree = "<group>"; };
 		555C80A9D283507854CB47A5 /* ar */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/Localizable.strings; sourceTree = "<group>"; };
+		565289998BEC7FAF0A4B1630 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5E9CF23FC44CCC0A4D869185 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS26.0.sdk/System/Library/Frameworks/SwiftUI.framework; sourceTree = DEVELOPER_DIR; };
 		64149AE8867AC65DDC346858 /* AppShortcuts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppShortcuts.swift; sourceTree = "<group>"; };
 		66B154FCE14606B251D92354 /* Pods-RunnerTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug.xcconfig"; sourceTree = "<group>"; };
@@ -356,6 +358,7 @@
 			isa = PBXGroup;
 			children = (
 				D07AE7E1ABA1160CBF1B89F7 /* TibyanWidget.swift */,
+				565289998BEC7FAF0A4B1630 /* Assets.xcassets */,
 			);
 			name = TibyanWidget;
 			path = TibyanWidget;
@@ -646,6 +649,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5F95E5BB3B80A04D07DDE861 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

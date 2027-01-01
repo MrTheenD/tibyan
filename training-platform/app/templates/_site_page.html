@@ -17,6 +17,11 @@
   <meta property="og:description" content="{{ self.desc() }}">
   <meta property="og:url" content="{{ url }}">
   <meta property="og:image" content="https://altibyan.app/static/coming-soon-share.png?v=3">
+  <meta property="og:locale" content="{{ 'ar_EG' if ar else 'en_US' }}">
+  <meta property="og:locale:alternate" content="{{ 'en_US' if ar else 'ar_EG' }}">
+  <meta name="twitter:title" content="{{ self.title() }} | {{ 'تبيان' if ar else 'Tibyan' }}">
+  <meta name="twitter:description" content="{{ self.desc() }}">
+  <meta name="twitter:image" content="https://altibyan.app/static/coming-soon-share.png?v=3">
   <meta name="twitter:card" content="summary_large_image">
   {% include "_site_head.html" %}
   <link rel="stylesheet" href="/static/pages.css?v={{ asset_v }}">

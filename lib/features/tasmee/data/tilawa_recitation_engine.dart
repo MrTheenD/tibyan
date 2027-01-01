@@ -39,6 +39,10 @@ class TilawaEventMapper {
             for (final w in p.withdrawn)
               (surah: w.surah, ayah: w.ayah, word: w.word),
           ],
+          observed: [
+            for (final o in p.observed)
+              (surah: o.word.surah, ayah: o.word.ayah, word: o.word.word),
+          ],
         );
       case CheckerEvent m:
         final state = _parseState(m.state);

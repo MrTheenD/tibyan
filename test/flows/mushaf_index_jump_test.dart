@@ -23,6 +23,8 @@ import 'package:tibyan/features/mushaf/presentation/index_warm.dart';
 import 'package:tibyan/features/mushaf/presentation/mushaf_screen.dart';
 import 'package:tibyan/features/mushaf/presentation/navigation.dart';
 import 'package:tibyan/features/mushaf/presentation/widgets/mushaf_page.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/verse_glow.dart';
+import 'package:tibyan/features/mushaf/presentation/widgets/verse_services.dart';
 
 import '../testing/bundled_pages.dart';
 
@@ -114,10 +116,17 @@ void main() {
     );
     expect(a, b);
     expect(a, mushafSessionOf(Uri.parse('/mushaf/index?tab=juz')));
-    // A verse to select, memorization, listening: opened anew.
+    // A verse to outline on the page is a jump like any other.
     expect(
-      mushafSessionOf(Uri.parse(mushafLocation(10, surah: 2, ayah: 5))),
-      isNot(a),
+      mushafSessionOf(
+        Uri.parse(mushafLocation(10, surah: 2, ayah: 5, visit: true)),
+      ),
+      a,
+    );
+    // Memorization, listening (and the verse it starts at): opened anew.
+    expect(
+      mushafSessionOf(Uri.parse('/mushaf?s=2&a=5&listen=1')),
+      isNot(mushafSessionOf(Uri.parse('/mushaf?s=2&a=6&listen=1'))),
     );
     expect(mushafSessionOf(Uri.parse('/mushaf?page=10&memorize=1')), isNot(a));
     expect(mushafSessionOf(Uri.parse('/mushaf?listen=1')), isNot(a));
@@ -153,11 +162,14 @@ void main() {
     expect(showing(604), isTrue);
     expect(tester.state(find.byType(MushafScreen)), same(before));
 
-    // A verse link (a verse to select) opens the page view anew.
-    router.go(mushafLocation(603, surah: 113, ayah: 1));
+    // A fasil's verse: the same reader, with the verse outlined and no
+    // services opened on it.
+    router.go(mushafLocation(603, surah: 110, ayah: 1));
     await settle(tester);
-    expect(tester.state(find.byType(MushafScreen)), isNot(same(before)));
+    expect(tester.state(find.byType(MushafScreen)), same(before));
     expect(showing(603), isTrue);
+    expect(find.byType(VerseGlow), findsOneWidget);
+    expect(find.byType(VerseServicesPanel), findsNothing);
   });
 
   testWidgets('an old link to the reading-marks tab opens the fawasil tab', (

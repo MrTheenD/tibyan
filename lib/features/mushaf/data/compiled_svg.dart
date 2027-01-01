@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:vector_graphics/vector_graphics.dart';
 import 'package:vector_graphics_compiler/vector_graphics_compiler.dart' as vgc;
 
+import '../../../core/crash/crash_reporting.dart';
+
 /// One SVG as a ready picture, compiled off the main isolate.
 ///
 /// Parsing a mushaf page's SVG on the main isolate costs about 200 ms
@@ -136,6 +138,7 @@ class SvgCompiler {
         hello.sendPort,
         replies.sendPort,
       ], debugName: 'svg compiler $slot');
+      CrashReporting.watchIsolate(isolate);
     } on Object catch (e) {
       debugPrint('SvgCompiler: no worker ($e), compiling per page instead');
       hello.close();

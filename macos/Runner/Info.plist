@@ -2,16 +2,31 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>NSLocationUsageDescription</key>
-	<string>Tibyan uses your approximate location once, to calculate prayer times for your city. It is not tracked or shared.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Tibyan uses your approximate location once, to calculate prayer times for your city. It is not tracked or shared.</string>
-	<key>LSApplicationCategoryType</key>
-	<string>public.app-category.reference</string>
 	<key>AppGroupId</key>
 	<string>$(TeamIdentifierPrefix)group.app.tibyan.tibyan</string>
-	<key>FlutterDeepLinkingEnabled</key>
-	<false/>
+	<key>CFBundleAlternateNames</key>
+	<array>
+		<string>تبيان</string>
+		<string>Tibyan</string>
+	</array>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>Tibyan</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIconFile</key>
+	<string></string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -22,42 +37,37 @@
 				<string>tibyan</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.529437425213-3l48h08gmpe94kg53drfe1g2ull55b3k</string>
+			</array>
+		</dict>
 	</array>
-	<key>CFBundleDevelopmentRegion</key>
-	<string>$(DEVELOPMENT_LANGUAGE)</string>
-	<key>CFBundleExecutable</key>
-	<string>$(EXECUTABLE_NAME)</string>
-	<key>CFBundleIconFile</key>
-	<string></string>
-	<key>CFBundleIdentifier</key>
-	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-	<key>CFBundleInfoDictionaryVersion</key>
-	<string>6.0</string>
-	<key>LSHasLocalizedDisplayName</key>
-	<true/>
-	<key>CFBundleDisplayName</key>
-	<string>Tibyan</string>
-	<key>CFBundleAlternateNames</key>
-	<array>
-		<string>تبيان</string>
-		<string>Tibyan</string>
-	</array>
-	<key>CFBundleName</key>
-	<string>$(PRODUCT_NAME)</string>
-	<key>CFBundlePackageType</key>
-	<string>APPL</string>
-	<key>CFBundleShortVersionString</key>
-	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
+	<key>GIDClientID</key>
+	<string>529437425213-3l48h08gmpe94kg53drfe1g2ull55b3k.apps.googleusercontent.com</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.reference</string>
+	<key>LSHasLocalizedDisplayName</key>
+	<true/>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>يستخدم تبيان الميكروفون للتسميع على هذا الجهاز فقط، ولا يحفظ التسجيل ولا يرسله. Tibyan uses the microphone for recitation practice on this device only; audio is not saved or sent.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Tibyan uses your approximate location once, to calculate prayer times for your city. It is not tracked or shared.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Tibyan uses your approximate location once, to calculate prayer times for your city. It is not tracked or shared.</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>يستخدم تبيان الميكروفون للتسميع على هذا الجهاز فقط، ولا يحفظ التسجيل ولا يرسله. Tibyan uses the microphone for recitation practice on this device only; audio is not saved or sent.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

@@ -23,6 +23,7 @@ import '../../features/prayer/domain/prayer_settings.dart' show PrayerKind;
 import '../../features/prayer/presentation/adhan_library_screen.dart';
 import '../../features/prayer/presentation/salawat_reciter_tile.dart'
     show AdhkarLibraryScreen;
+import '../../features/prayer/presentation/salawat_reminder_screen.dart';
 import '../../features/prayer/presentation/adhan_screen.dart';
 import '../../features/prayer/presentation/hijri_calendar_screen.dart';
 import '../../features/prayer/presentation/prayer_settings_screen.dart';
@@ -48,12 +49,16 @@ import '../../features/mushaf/presentation/index_transition.dart';
 import '../../features/mushaf/data/tajweed.dart';
 import '../../features/mushaf/presentation/continue_snapshot.dart';
 import '../../features/mushaf/presentation/mushaf_screen.dart';
+import '../../features/mushaf/presentation/navigation.dart'
+    show MushafVerseAction;
+import '../../features/mushaf/presentation/verse_tajweed.dart';
 import '../../features/onboarding/onboarding_edition_screen.dart';
 import '../../features/onboarding/onboarding_frame.dart';
 import '../../features/onboarding/onboarding_language_screen.dart';
 import '../../features/onboarding/onboarding_page_screen.dart';
 import '../../features/onboarding/onboarding_page_turn_screen.dart';
 import '../../features/onboarding/onboarding_prayer_screen.dart';
+import '../../features/onboarding/onboarding_adhkar_screen.dart';
 import '../../features/onboarding/onboarding_reciter_screen.dart';
 import '../../features/onboarding/onboarding_style_screen.dart';
 import '../../features/onboarding/onboarding_tasmee_screen.dart';
@@ -100,6 +105,15 @@ final launchTargetProvider = Provider<ValueNotifier<bool>>((ref) {
   return v;
 });
 
+/// When a link, a notification or a widget last opened the app or came to
+/// it: set as it arrives, before its own screen is known. What home would
+/// offer by itself («what's new») gives way to it.
+final linkArrivedProvider = Provider<ValueNotifier<DateTime?>>((ref) {
+  final v = ValueNotifier<DateTime?>(null);
+  ref.onDispose(v.dispose);
+  return v;
+});
+
 /// Whether the adhan scene is already the top screen: a test adhan is
 /// opened both by its native full-screen alert and by the app itself, and
 /// must not stack twice.
@@ -140,33 +154,29 @@ void markAppRouterReady(Completer<void> ready) {
 @visibleForTesting
 bool debugMushafKeyedByUri = false;
 
-/// The page view's identity: what it opens with besides its page (a verse
-/// to select, a hifz test, listening, memorization); not the page, the
-/// visit counter, where it was opened from, nor a child route's own
-/// parameters (the index's tab). A jump to another page from the
+/// The page view's identity: what it opens with besides its page (a hifz
+/// test, listening, memorization, and the verse those start at); not the
+/// page, the verse a jump outlines, the visit counter, where it was opened
+/// from, nor a child route's own parameters (the index's tab). A jump to another page from the
 /// index or the home screen, while the page view is there, keeps it and
 /// turns its pager to the page instead of building it all again; any other
-/// change (a verse to select, a hifz test, listening, memorization) opens
+/// change (a hifz test, listening, memorization) opens
 /// it anew.
 @visibleForTesting
 String mushafSessionOf(Uri uri) {
   if (debugMushafKeyedByUri) return uri.toString();
+  const modes = ['hifz', 'listen', 'memorize', 'study'];
+  final starts = modes.any(uri.queryParameters.containsKey);
   final q = {
     for (final e in uri.queryParameters.entries)
-      if (const {
-        's',
-        'a',
-        'hifz',
-        'from',
-        'to',
-        'listen',
-        'memorize',
-        'study',
-      }.contains(e.key))
+      if (const {'from', 'to', ...modes}.contains(e.key) ||
+          starts && const {'s', 'a'}.contains(e.key))
         e.key: e.value,
   };
   return Uri(path: '/mushaf', queryParameters: q.isEmpty ? null : q).toString();
 }
+
+bool _on(GoRouterState s, String key) => s.uri.queryParameters[key] == '1';
 
 int? _int(GoRouterState s, String key) =>
     int.tryParse(s.uri.queryParameters[key] ?? '');
@@ -178,6 +188,12 @@ VerseRange? _verseRange(GoRouterState s) {
   if (fs == null || fa == null || ts == null || ta == null) return null;
   return VerseRange(fromSurah: fs, fromAyah: fa, toSurah: ts, toAyah: ta);
 }
+
+/// The pattern of the screen on top (`/surah/:id`), without its values.
+String openScreenPattern(RouteMatchList open) => switch (open.lastOrNull) {
+  final ImperativeRouteMatch pushed => pushed.matches.fullPath,
+  _ => open.fullPath,
+};
 
 final appRouterProvider = Provider<GoRouter>(
   (ref) => GoRouter(
@@ -246,6 +262,7 @@ final appRouterProvider = Provider<GoRouter>(
         (OnboardingStep.edition, OnboardingEditionScreen()),
         (OnboardingStep.reciter, OnboardingReciterScreen()),
         (OnboardingStep.prayer, OnboardingPrayerScreen()),
+        (OnboardingStep.adhkar, OnboardingAdhkarScreen()),
         (OnboardingStep.tasmee, OnboardingTasmeeScreen()),
       ])
         GoRoute(
@@ -513,6 +530,11 @@ final appRouterProvider = Provider<GoRouter>(
                 const LookTheme(child: AdhkarLibraryScreen()),
           ),
           GoRoute(
+            path: 'salawat',
+            builder: (context, state) =>
+                const LookTheme(child: SalawatReminderScreen()),
+          ),
+          GoRoute(
             path: 'adhan',
             builder: (context, state) {
               final q = state.uri.queryParameters;
@@ -590,6 +612,16 @@ final appRouterProvider = Provider<GoRouter>(
                   ),
                 ),
               ),
+              // The rules of one verse, from its services.
+              GoRoute(
+                path: 'verse',
+                builder: (context, state) => LookTheme(
+                  child: VerseTajweedScreen(
+                    surah: _int(state, 's') ?? 1,
+                    ayah: _int(state, 'a') ?? 1,
+                  ),
+                ),
+              ),
             ],
           ),
         ],
@@ -629,6 +661,9 @@ final appRouterProvider = Provider<GoRouter>(
                   state.uri.queryParameters['entry'],
                 ) ??
                 EntryPoint.other,
+            jump: _on(state, 'jump'),
+            visitId: _int(state, 'vid'),
+            glow: _on(state, 'glow'),
           ),
         ),
       ),
@@ -646,6 +681,10 @@ final appRouterProvider = Provider<GoRouter>(
                     state.uri.queryParameters['entry'],
                   ) ??
                   EntryPoint.other,
+              jump: _on(state, 'jump'),
+              visitId: _int(state, 'vid'),
+              glow: _on(state, 'glow'),
+              returned: _on(state, 'back'),
             ),
           ),
         ),
@@ -656,14 +695,18 @@ final appRouterProvider = Provider<GoRouter>(
           key: ValueKey(mushafSessionOf(state.uri)),
           initialPage: _int(state, 'page'),
           visit: state.uri.queryParameters['v'],
-          selectSurah: _int(state, 's'),
-          selectAyah: _int(state, 'a'),
+          verseSurah: _int(state, 's'),
+          verseAyah: _int(state, 'a'),
+          jump: _on(state, 'jump'),
+          visitId: _int(state, 'vid'),
           hifzUnit: state.uri.queryParameters['hifz'],
           hifzFrom: state.uri.queryParameters['from'],
           hifzTo: state.uri.queryParameters['to'],
           listen: state.uri.queryParameters['listen'] == '1',
           memorize: state.uri.queryParameters['memorize'] == '1',
           study: state.uri.queryParameters['study'] == '1',
+          verseAction: MushafVerseAction.values
+              .asNameMap()[state.uri.queryParameters['verseAction']],
           // `entry=`: where the reading was opened from (the reading
           // tracker counts only past the landing page for some).
           entry:
@@ -718,8 +761,13 @@ final appRouterProvider = Provider<GoRouter>(
           ),
           GoRoute(
             path: 'audio',
-            builder: (context, state) =>
-                const LookTheme(child: AudioDownloadsScreen()),
+            // `?reciter=`: opens on that reciter's list.
+            builder: (context, state) => LookTheme(
+              child: AudioDownloadsScreen(
+                reciter: _int(state, 'reciter'),
+                onlyReciter: state.uri.queryParameters['only'] == '1',
+              ),
+            ),
           ),
           GoRoute(
             path: 'about',

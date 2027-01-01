@@ -2,35 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Tibyan uses your approximate location once, to calculate prayer times for your city. It is not tracked or shared.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>تبيان يحفظ صور الآيات التي تشاركها في الصور. Tibyan saves the verse pictures you share to Photos.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>تبيان يجمع صور الآيات التي تحفظها في ألبوم «Tibyan». Tibyan keeps the verse pictures you save together in a «Tibyan» album.</string>
-	<key>NSCameraUsageDescription</key>
-	<string>يستخدم تبيان الكاميرا لعرض اتجاه القبلة فوق ما تراه أمامك، ولا يلتقط صورًا ولا يحفظ شيئًا. Tibyan uses the camera to show the Qibla direction over the view in front of you; no photos are taken or saved.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>يستخدم تبيان الميكروفون للتسميع على هذا الجهاز فقط، ولا يحفظ التسجيل ولا يرسله. Tibyan uses the microphone for recitation practice on this device only; audio is not saved or sent.</string>
-	<key>INAlternativeAppNames</key>
-	<array>
-		<dict>
-			<key>INAlternativeAppName</key>
-			<string>تبيان</string>
-		</dict>
-		<dict>
-			<key>INAlternativeAppName</key>
-			<string>Tibyan</string>
-		</dict>
-		<dict>
-			<key>INAlternativeAppName</key>
-			<string>تبيان القرآن</string>
-		</dict>
-	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Tibyan</string>
 	<key>CFBundleExecutable</key>
@@ -57,10 +32,49 @@
 				<string>tibyan</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.529437425213-3l48h08gmpe94kg53drfe1g2ull55b3k</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
+	<key>GIDClientID</key>
+	<string>529437425213-3l48h08gmpe94kg53drfe1g2ull55b3k.apps.googleusercontent.com</string>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>تبيان</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Tibyan</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>تبيان القرآن</string>
+		</dict>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>يستخدم تبيان الكاميرا لعرض اتجاه القبلة فوق ما تراه أمامك، ولا يلتقط صورًا ولا يحفظ شيئًا. Tibyan uses the camera to show the Qibla direction over the view in front of you; no photos are taken or saved.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Tibyan uses your approximate location once, to calculate prayer times for your city. It is not tracked or shared.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>يستخدم تبيان الميكروفون للتسميع على هذا الجهاز فقط، ولا يحفظ التسجيل ولا يرسله. Tibyan uses the microphone for recitation practice on this device only; audio is not saved or sent.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>تبيان يحفظ صور الآيات التي تشاركها في الصور. Tibyan saves the verse pictures you share to Photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>تبيان يجمع صور الآيات التي تحفظها في ألبوم «Tibyan». Tibyan keeps the verse pictures you save together in a «Tibyan» album.</string>
+	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
@@ -96,8 +110,6 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
-	<key>NSSupportsLiveActivities</key>
-	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
@@ -119,7 +131,5 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>FlutterDeepLinkingEnabled</key>
-	<false/>
 </dict>
 </plist>

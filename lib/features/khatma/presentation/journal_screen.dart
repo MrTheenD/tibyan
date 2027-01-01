@@ -182,8 +182,13 @@ class _NoteCard extends ConsumerWidget {
     final t = context.tokens.colors;
     return Card(
       child: InkWell(
-        onTap: () =>
-            openVerse(context, ref, surah: note.surah, ayah: note.ayah),
+        onTap: () => openVerse(
+          context,
+          ref,
+          surah: note.surah,
+          ayah: note.ayah,
+          glow: true,
+        ),
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 4, 12),
           child: Row(
@@ -226,6 +231,7 @@ class _NoteCard extends ConsumerWidget {
                       ref,
                       surah: note.surah,
                       ayah: note.ayah,
+                      glow: true,
                     );
                   }
                 },
@@ -322,6 +328,8 @@ Future<void> removeReflectionsOn(
   required int ayah,
 }) async {
   final l = AppLocalizations.of(context);
+  // Before the wait: the caller may be gone when the dialog closes.
+  final repo = ref.read(activityRepositoryProvider);
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -342,7 +350,6 @@ Future<void> removeReflectionsOn(
     ),
   );
   if (ok != true) return;
-  final repo = ref.read(activityRepositoryProvider);
   final notes = await repo.watchReflectionsOn(surah, ayah).first;
   for (final n in notes) {
     await repo.deleteReflection(n.uuid);

@@ -14,11 +14,13 @@ import '../../../core/theme/interface_style.dart';
 import '../../../core/ui/look_kit.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../hifz/data/hifz_repository.dart';
+import '../../hifz/data/memorize_prefs.dart';
 import '../../hifz/data/recitation_service.dart';
 import '../../hifz/presentation/mastery_line.dart';
 import '../../khatma/khatma_providers.dart' show quranIndexProvider;
 import '../../hifz/presentation/hifz_screen.dart' show openHifzTest;
 import '../../mushaf/mushaf_providers.dart';
+import '../../print/print_screen.dart';
 import '../data/model_auto_updater.dart';
 import '../data/tasmee_backend.dart';
 import '../data/tasmee_settings.dart';
@@ -133,18 +135,25 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
       final report = _session.report;
       if (report.verses.isEmpty) return MasteryChange.none;
       final now = DateTime.now();
+      // Saved even if the screen is closed meanwhile.
+      final db = ref.read(userDatabaseProvider);
+      final analytics = ref.read(tilawaAnalyticsRepositoryProvider);
+      final strictness = ref.read(tasmeeSettingsProvider).strictness;
+      final engine = _session.engine;
+      final hinted = _session.hinted;
+      final elapsed = _session.elapsed;
       final index = await ref.read(quranIndexProvider.future);
       final change = await recordRecitation(
-        ref.read(userDatabaseProvider),
+        db,
         index,
         tasmeeRecord(
           report: report,
-          engine: _session.engine,
+          engine: engine,
           words: widget.request.words,
-          hinted: _session.hinted,
-          startedAt: now.subtract(_session.elapsed),
+          hinted: hinted,
+          startedAt: now.subtract(elapsed),
           endedAt: now,
-          sensitivity: ref.read(tasmeeSettingsProvider).strictness.name,
+          sensitivity: strictness.name,
         ),
       );
       if (_session.usesTilawa && widget.request.words.isNotEmpty) {
@@ -154,7 +163,6 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
             for (final w in words)
               (surah: w.surah, ayah: w.ayah, word: w.word): w.display,
           };
-          final analytics = ref.read(tilawaAnalyticsRepositoryProvider);
           await analytics.saveRecitationSession(
             startedAt: now.subtract(_session.elapsed),
             endedAt: now,
@@ -532,6 +540,17 @@ class _TasmeeSessionScreenState extends ConsumerState<TasmeeSessionScreen> {
         progress: s.progress,
         onClose: () => context.pop(),
         onHelp: () => _showNotice(firstTime: false),
+        showPrint: edition == MushafEdition.madina1441,
+        onPrint:
+            s.phase == TasmeePhase.listening || s.phase == TasmeePhase.finishing
+            ? null
+            : () => unawaited(
+                showRecitePagePrint(
+                  context,
+                  page: page,
+                  lines: ref.read(memorizePrefsProvider).reciteLines,
+                ),
+              ),
       ),
     );
     return PopScope(
@@ -593,6 +612,8 @@ class _TopBar extends StatelessWidget {
     required this.progress,
     required this.onClose,
     required this.onHelp,
+    required this.showPrint,
+    required this.onPrint,
   });
 
   final String title;
@@ -600,6 +621,8 @@ class _TopBar extends StatelessWidget {
   final double progress;
   final VoidCallback onClose;
   final VoidCallback onHelp;
+  final bool showPrint;
+  final VoidCallback? onPrint;
 
   @override
   Widget build(BuildContext context) {
@@ -652,6 +675,12 @@ class _TopBar extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (showPrint)
+                    IconButton(
+                      onPressed: onPrint,
+                      icon: const Icon(Icons.print_outlined),
+                      tooltip: l.printOptions,
+                    ),
                   IconButton(
                     onPressed: onHelp,
                     icon: Icon(Icons.help_outline, color: t.ink),

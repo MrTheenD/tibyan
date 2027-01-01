@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +12,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/features/suggestions/suggestion_providers.dart';
 import 'package:tibyan/features/suggestions/presentation/home_plans_card.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tibyan/app.dart';
@@ -17,8 +21,12 @@ import 'package:tibyan/core/db/content_database.dart';
 import 'package:tibyan/core/db/user_database.dart';
 import 'package:tibyan/core/flags/feature_flags.dart';
 import 'package:tibyan/core/router/app_router.dart';
+import 'package:tibyan/core/settings/app_settings.dart';
 import 'package:tibyan/core/settings/settings_controller.dart';
 import 'package:tibyan/core/theme/theme_registry.dart';
+import 'package:tibyan/features/audio/ayah_repeat_sheet.dart';
+import 'package:tibyan/features/audio/keep_alive.dart';
+import 'package:tibyan/features/audio/recitation.dart';
 import 'package:tibyan/features/home/whats_new.dart';
 import 'package:tibyan/features/khatma/data/khatmah_book.dart';
 import 'package:tibyan/features/khatma/data/khatmah_store.dart';
@@ -28,15 +36,18 @@ import 'package:tibyan/features/khatma/khatma_providers.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/l10n/app_localizations.dart';
 
+import '../audio/player_test.dart' as player;
 import '../khatma/support.dart';
 import '../testing/bundled_pages.dart';
 
 /// Not a test: draws the khatma screens of phases 6–9 through the app's
 /// router, in Arabic with the bundled fonts, light and night, at a phone
 /// and a laptop size, into `$KHATMAH_REVIEW_OUT/<name>.png`: the list with
-/// two plans, the three wizard steps, a plan's details (plan and statistics
+/// three plans, the three wizard steps, a plan's details (plan and statistics
 /// tabs), the completion dialog, the reader's «ورد اليوم» indicator (menus
-/// and focus mode) and «ask» line, and the home cards (normal and elderly).
+/// and focus mode) and «ask» line, the home cards (normal and elderly), the
+/// khatma switcher, a khatma's settings and deletion, and «تراكمي» (its
+/// sheet and the player's line).
 /// Runs only with RENDER_KHATMAH_REVIEW=1; KHATMAH_REVIEW_ONLY limits it to
 /// names containing one of its comma-separated words.
 void main() {
@@ -189,6 +200,25 @@ void main() {
             createdAt: now.subtract(const Duration(days: 2)),
           ),
         );
+        // A third, read in the Shamarly mushaf, paused.
+        final family = await book.create(
+          Khatmah(
+            uuid: 'review-shamarly',
+            title: 'ختمة العائلة',
+            dailyWeight: 10,
+            startDate: today.add(-20),
+            targetDate: today.add(39),
+            edition: 'shamarly',
+            editionOwn: true,
+            counting: CountingMode.manual,
+            createdAt: now.subtract(const Duration(days: 20)),
+          ),
+        );
+        await book.markRead(
+          family,
+          index.shamarly.versesReadOn([for (var i = 2; i < 90; i++) i]),
+        );
+        await book.pause('review-shamarly');
         // Yesterday: three pages of al-Baqarah, not yet counted for it.
         await read(today.add(-1), 3, from: 2);
         // Today: four pages of the portion.
@@ -216,7 +246,21 @@ void main() {
         final shared = (await tester.runAsync(SharedPreferences.getInstance))!;
         final user = UserDatabase(NativeDatabase.memory());
         await tester.runAsync(() => seed(user));
+        if (name.startsWith('visit')) {
+          await tester.runAsync(
+            () => user.savePosition(
+              edition: 'madina1441',
+              view: 'page',
+              surah: 2,
+              ayah: 30,
+              page: 6,
+            ),
+          );
+        }
         await tester.binding.setSurfaceSize(logical);
+        // What the app asks for (MediaQuery) is the view, not the surface:
+        // without this a phone picture is laid out as on a tablet.
+        tester.view.physicalSize = logical * 2;
         tester.view.devicePixelRatio = 2;
         tester.view.padding = FakeViewPadding(top: top * 2, bottom: bottom * 2);
         tester.view.viewPadding = FakeViewPadding(
@@ -234,6 +278,16 @@ void main() {
             userDatabaseProvider.overrideWithValue(user),
             packRootProvider.overrideWithValue(root),
             readingPositionProvider.overrideWith((ref) => Stream.value(null)),
+            installedEditionsProvider.overrideWithValue(const {
+              MushafEdition.madina1441,
+              MushafEdition.madina1405,
+              MushafEdition.shamarly,
+            }),
+            recitationAudioProvider.overrideWithValue(player.FakeAudio.new),
+            keepAliveProvider.overrideWithValue(player.FakeKeepAlive()),
+            audioHttpClientProvider.overrideWithValue(
+              MockClient((_) async => http.Response('', 404)),
+            ),
           ],
         );
         final boundary = GlobalKey();
@@ -369,6 +423,147 @@ void main() {
             prefs: {...prefs, 'settings.focusMode': true},
           );
           await shot('home_$s', '/', size, prefs: prefs);
+          // A visit: its bar, and the page once it is closed.
+          await shot(
+            'visit_bar_$s',
+            '/mushaf?page=$readerPage&jump=1',
+            size,
+            prefs: prefs,
+          );
+          await shot(
+            'visit_closed_$s',
+            '/mushaf?page=$readerPage&jump=1',
+            size,
+            prefs: prefs,
+            act: (_) => tapText(ar.visitClose),
+          );
+          tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+          await shot(
+            'visit_large_$s',
+            '/mushaf?page=$readerPage&jump=1',
+            size,
+            prefs: prefs,
+          );
+          tester.platformDispatcher.clearTextScaleFactorTestValue();
+          // The khatmas' cards, the second one half-way in; and large text.
+          Future<void> toCards(double pull) async {
+            final cards = find.byKey(const ValueKey('khatma-cards'));
+            await Scrollable.ensureVisible(
+              tester.element(cards),
+              alignment: .5,
+            );
+            await tester.pump();
+            if (pull == 0) return;
+            final g = await tester.startGesture(tester.getCenter(cards));
+            for (var i = 0; i < 10; i++) {
+              await g.moveBy(Offset(pull / 10, 0));
+              await tester.pump(const Duration(milliseconds: 16));
+            }
+          }
+
+          // With the arrows a mouse uses.
+          if (size == 'laptop') {
+            debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+          }
+          await shot(
+            'cards_$s',
+            '/',
+            size,
+            prefs: prefs,
+            act: (_) => toCards(0),
+          );
+          debugDefaultTargetPlatformOverride = null;
+          await shot(
+            'cards_swipe_$s',
+            '/',
+            size,
+            prefs: prefs,
+            act: (_) => toCards(180),
+          );
+          tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+          await shot(
+            'cards_large_$s',
+            '/',
+            size,
+            prefs: prefs,
+            act: (_) => toCards(0),
+          );
+          tester.platformDispatcher.clearTextScaleFactorTestValue();
+          await shot(
+            'switcher_$s',
+            '/',
+            size,
+            prefs: prefs,
+            act: (_) async {
+              final f = find.byTooltip(ar.khatmaSwitch);
+              if (f.evaluate().isEmpty) return;
+              await tester.ensureVisible(f.first);
+              await tester.pump();
+              await tester.tap(f.first);
+            },
+          );
+          await shot(
+            'plan_settings_$s',
+            '/khatma?plan=review-shamarly',
+            size,
+            prefs: prefs,
+            act: (_) => tapText(ar.khatmaSettings),
+          );
+          await shot(
+            'plan_delete_$s',
+            '/khatma?plan=review-shamarly',
+            size,
+            prefs: prefs,
+            act: (_) => tapText(ar.khatmaDelete),
+          );
+          // «تراكمي»: its sheet, and the player's line while it plays.
+          await shot(
+            'repeat_sheet_$s',
+            '/mushaf?page=$readerPage',
+            size,
+            prefs: {...prefs, 'settings.repeatCumulative': true},
+            act: (_) async {
+              unawaited(
+                showAyahRepeatSheet(
+                  tester.element(find.byType(Navigator).last),
+                  surah: 2,
+                  from: 1,
+                  to: 5,
+                  reciterId: 1,
+                ),
+              );
+            },
+          );
+          await shot(
+            'repeat_player_$s',
+            '/mushaf?page=2',
+            size,
+            prefs: prefs,
+            act: (c) async {
+              final ctrl = c.read(recitationProvider.notifier);
+              // Not awaited: what it waits for goes on with the frames.
+              for (final act in [
+                () => ctrl.playCumulative(
+                  from: (surah: 2, ayah: 1),
+                  to: (surah: 2, ayah: 5),
+                  verseRepeat: 1,
+                  repeat: 3,
+                  silence: Duration.zero,
+                ),
+                () => ctrl.step(1),
+                () => ctrl.step(1),
+              ]) {
+                unawaited(act());
+                for (var i = 0; i < 20; i++) {
+                  await tester.runAsync(
+                    () =>
+                        Future<void>.delayed(const Duration(milliseconds: 50)),
+                  );
+                  await tester.pump(const Duration(milliseconds: 50));
+                }
+              }
+            },
+          );
           await shot(
             'home_elderly_$s',
             '/',
@@ -382,6 +577,6 @@ void main() {
       await tester.runAsync(db.close);
     },
     skip: !run,
-    timeout: const Timeout(Duration(minutes: 60)),
+    timeout: const Timeout(Duration(minutes: 20)),
   );
 }

@@ -94,12 +94,21 @@ class Khatmas extends Table with SyncColumns {
   /// yet), `finishEarly` or `lighter`.
   TextColumn get aheadChoice => text().nullable()();
 
-  /// Notification kinds on for this khatma, comma separated.
+  /// Marks on this khatma, comma separated. Named in v5 for notification
+  /// kinds, which were never written; it holds [ownMushafMark] now. Every
+  /// version since v5 keeps, syncs and backs up this column without reading
+  /// it, so a device on an older version does not lose the mark, and no
+  /// stored khatma had to be changed for it.
   TextColumn get reminderKinds => text().withDefault(const Constant(''))();
 
   /// A catch-up the reader chose (JSON), or null.
   TextColumn get recovery => text().nullable()();
 }
+
+/// In `Khatmas.reminderKinds`: the khatma is read in its own mushaf
+/// (`edition`): its pages are shown in it and continuing opens it. Without
+/// the mark (every khatma made before) it follows the mushaf open.
+const ownMushafMark = 'own-mushaf';
 
 /// A stretch a khatma was paused: its days are not counted.
 @DataClassName('KhatmaPauseRow')

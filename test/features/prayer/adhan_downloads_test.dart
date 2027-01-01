@@ -80,10 +80,11 @@ void main() {
     final a = make();
     await downloads.start();
     expect(await a.download('refaat', label: 'محمد رفعت'), isTrue);
+    const storage = 'https://files.altibyan.app/mirror/packs/adhan/v1';
     expect(fake.enqueued.map((t) => t.url), [
-      '$adhanBaseUrl/refaat/full.m4a',
-      '$adhanBaseUrl/refaat/short.m4a',
-      '$adhanBaseUrl/refaat/photo.jpg',
+      '$storage/refaat/full.m4a',
+      '$storage/refaat/short.m4a',
+      '$storage/refaat/photo.jpg',
     ]);
     expect(
       fake.enqueued.every((t) => t.group == AdhanDownloads.kGroup),
@@ -105,8 +106,12 @@ void main() {
     await downloads.start();
     await a.download('refaat');
     final tasks = [...fake.enqueued];
-    // A corrupted full.m4a is deleted and the download marked failed.
+    // A corrupted full.m4a is deleted and asked for from the old host;
+    // corrupted there too, the download is marked failed.
     await finish(tasks[0], utf8.encode('tampered'));
+    expect(a.failed, isEmpty);
+    expect(fake.enqueued.last.url, '$adhanBaseUrl/refaat/full.m4a');
+    await finish(fake.enqueued.last, utf8.encode('tampered'));
     expect(await (await a.fileOf('refaat', 'full.m4a')).exists(), isFalse);
     expect(a.failed, contains('refaat'));
     // The right bytes: placed, and once all are in, installed.
@@ -117,6 +122,21 @@ void main() {
     await finish(tasks[2], server['refaat/photo.jpg']!);
     expect(a.isInstalled('refaat'), isTrue);
     expect(a.stateOf('refaat').phase, AdhanPhase.installed);
+  });
+
+  test('a file the storage does not have comes from the old host', () async {
+    final a = make();
+    await downloads.start();
+    await a.download('refaat');
+    fake.send(TaskStatusUpdate(fake.enqueued.first, TaskStatus.notFound));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(fake.enqueued.last.url, '$adhanBaseUrl/refaat/full.m4a');
+    expect(fake.enqueued.last.group, AdhanDownloads.kGroup);
+    expect(a.stateOf('refaat').phase, AdhanPhase.downloading);
+    fake.send(TaskStatusUpdate(fake.enqueued.last, TaskStatus.failed));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(a.stateOf('refaat').phase, AdhanPhase.failed);
+    expect(fake.enqueued, hasLength(4));
   });
 
   test('ensure: the selected muezzin downloads quietly, retried', () async {

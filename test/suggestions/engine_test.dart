@@ -164,7 +164,7 @@ void main() {
         ),
         SuggestionKind.reflectVerses,
       )!;
-      expect(c.route, '/mushaf?s=3&a=8&study=1&entry=home');
+      expect(c.route, '/mushaf?s=3&a=8&study=1&entry=home&jump=1');
     });
 
     test('after a lapse: three days without reading, half the wird', () {
@@ -279,6 +279,7 @@ void main() {
           lightLook: true,
           qiblaPlacesSupported: true,
           readingDays: 5,
+          syncSupported: true,
         ),
       );
       final routes = {for (final c in engine.discover(s)) c.subject: c.route};
@@ -288,6 +289,7 @@ void main() {
         'nightLook': '/settings/section/appearance?focus=lightMode',
         'tafsirDownloads': '/downloads?section=tafsir',
         'qiblaPlaces': '/prayer/qibla/places',
+        'sync': '/settings/sync',
       });
       final used = SuggestionSignals(
         now: now,

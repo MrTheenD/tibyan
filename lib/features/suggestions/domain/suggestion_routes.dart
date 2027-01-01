@@ -19,10 +19,13 @@ String compareRoute(int s1, int a1, int s2, int a2) => Uri(
   queryParameters: {'a': '$s1:$a1', 'b': '$s2:$a2'},
 ).toString();
 
-/// The page view at [page] of the edition being read.
-String pageRoute(int page) => '/mushaf?page=$page&entry=home';
+/// The page view at [page] of the edition being read. [visit]: a look at
+/// it that leaves the reading position (`jump=1`); the wird's next page is
+/// reading by the plan, which moves it.
+String pageRoute(int page, {bool visit = false}) =>
+    '/mushaf?page=$page&entry=home${visit ? '&jump=1' : ''}';
 
-/// The page view at a verse (selected, with its services).
+/// The page view at a verse (outlined), as a visit.
 String verseRoute(
   int surah,
   int ayah, {
@@ -36,12 +39,13 @@ String verseRoute(
     if (listen) 'listen': '1',
     if (memorize) 'memorize': '1',
     'entry': 'home',
+    'jump': '1',
   },
 ).toString();
 
 /// The reflection (study) space on a verse.
 String studyRoute(int surah, int ayah) =>
-    '/mushaf?s=$surah&a=$ayah&study=1&entry=home';
+    '/mushaf?s=$surah&a=$ayah&study=1&entry=home&jump=1';
 
 String khatmaRoute(String uuid) => '/khatma?plan=$uuid';
 String tafsirRoute(int surah, int ayah) => '/mushaf/tafsir?s=$surah&a=$ayah';

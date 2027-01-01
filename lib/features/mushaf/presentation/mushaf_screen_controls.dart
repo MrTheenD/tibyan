@@ -19,6 +19,8 @@ class _ReadingTools extends StatelessWidget {
     required this.onTajweedLegend,
     required this.focus,
     required this.onFocus,
+    this.voiceSearch = false,
+    this.onVoiceSearch,
     this.labelled = false,
   });
 
@@ -41,6 +43,8 @@ class _ReadingTools extends StatelessWidget {
   final VoidCallback onTouchReading;
   final VoidCallback onListen;
   final VoidCallback onRecite;
+  final bool voiceSearch;
+  final VoidCallback? onVoiceSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +81,15 @@ class _ReadingTools extends StatelessWidget {
             listening,
             onListen,
           ),
+          if (onVoiceSearch != null)
+            named(
+              voiceSearch ? Icons.mic : Icons.mic_none_outlined,
+              Localizations.localeOf(context).languageCode == 'ar'
+                  ? 'بحث صوتي'
+                  : 'Voice search',
+              voiceSearch,
+              onVoiceSearch!,
+            ),
           named(Icons.visibility_off_outlined, l.reciteMode, recite, onRecite),
           if (tajweed case final on?)
             named(Icons.palette_outlined, l.tajweedColors, on, onTajweed),
@@ -164,6 +177,15 @@ class _ReadingTools extends StatelessWidget {
           listening,
           onListen,
         ),
+        if (onVoiceSearch != null)
+          button(
+            voiceSearch ? Icons.mic : Icons.mic_none_outlined,
+            Localizations.localeOf(context).languageCode == 'ar'
+                ? 'بحث صوتي'
+                : 'Voice search',
+            voiceSearch,
+            onVoiceSearch!,
+          ),
         button(Icons.visibility_off_outlined, l.reciteMode, recite, onRecite),
         if (tajweed case final on?) ...[
           const SizedBox(width: 10),
@@ -652,6 +674,67 @@ class _AutoScrollBar extends StatelessWidget {
               icon: const Icon(Icons.close),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Compact Unpeek / Peek toggle pill positioned above the Mushaf page.
+class _MushafPeekButton extends StatelessWidget {
+  const _MushafPeekButton({required this.hidden, required this.onTap});
+
+  final bool hidden;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens.colors;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final label = hidden
+        ? (isAr ? 'كشف' : 'Peek')
+        : (isAr ? 'إخفاء' : 'Unpeek');
+    final icon = hidden
+        ? Icons.visibility_outlined
+        : Icons.visibility_off_rounded;
+    return Semantics(
+      button: true,
+      toggled: hidden,
+      label: label,
+      child: Material(
+        color: t.paper.withValues(alpha: 0.9),
+        elevation: 1.5,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          key: const ValueKey('mushaf-peek-toggle'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: hidden ? t.control : t.border.withValues(alpha: 0.8),
+                width: 0.9,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 15, color: hidden ? t.control : t.muted),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: hidden ? t.control : t.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

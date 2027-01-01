@@ -8,6 +8,7 @@ import 'package:tibyan/core/settings/settings_controller.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:tibyan/core/sync/cloud/cloud_store.dart';
 import 'package:tibyan/core/sync/cloud/google_drive_store.dart';
+import 'package:tibyan/core/sync/cloud/sync_providers.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/core/sync/cloud/cloud_sync_engine.dart';
 import 'package:tibyan/core/sync/cloud/sync_records.dart';
@@ -152,6 +153,112 @@ void main() {
     expect(error, isA<CloudConnectException>());
     expect((error! as CloudConnectException).detail, 'Account reauth failed.');
     expect(c.read(cloudSyncProvider).enabled, isFalse);
+  });
+
+  /// An Apple device (iCloud first, Google Drive second) with both clouds
+  /// in memory, and the saved preferences kept for a «restart».
+  Future<(ProviderContainer, UserDatabase, SharedPreferences)> setUpApple({
+    required CloudStore icloud,
+    required CloudStore drive,
+    SharedPreferences? prefs,
+    String os = 'ios',
+  }) async {
+    if (prefs == null) SharedPreferences.setMockInitialValues({});
+    final p = prefs ?? await SharedPreferences.getInstance();
+    final db = UserDatabase(NativeDatabase.memory());
+    final c = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(p),
+        userDatabaseProvider.overrideWithValue(db),
+        syncPlatformProvider.overrideWithValue(os),
+        icloudStoreProvider.overrideWithValue(icloud),
+        googleDriveStoreProvider.overrideWithValue(drive),
+      ],
+    );
+    addTearDown(() async {
+      c.dispose();
+      await db.close();
+    });
+    return (c, db, p);
+  }
+
+  testWidgets('Apple: choosing Google Drive keeps iCloud and uploads there', (
+    tester,
+  ) async {
+    final icloud = MemoryCloudStore(kind: 'icloud');
+    final drive = MemoryCloudStore(kind: 'gdrive');
+    final (c, db, prefs) = (await tester.runAsync(
+      () => setUpApple(icloud: icloud, drive: drive),
+    ))!;
+    await tester.runAsync(() async {
+      await db.addBookmarkSet(
+        name: 'الكهف',
+        color: 1,
+        surah: 18,
+        ayah: 1,
+        page: 293,
+      );
+      expect(c.read(syncProviderProvider), SyncProvider.icloud);
+      expect(await c.read(cloudSyncProvider.notifier).enable(), isTrue);
+      await c.read(cloudSyncProvider.notifier).syncNow();
+      expect(icloud.files, hasLength(1));
+
+      // The preview counts both sides without touching either.
+      final preview = await c
+          .read(cloudSyncProvider.notifier)
+          .previewSwitch(SyncProvider.gdrive);
+      expect(preview.from, SyncProvider.icloud);
+      expect(preview.to, SyncProvider.gdrive);
+      expect(preview.fromDevices, 1);
+      expect(preview.toDevices, 0);
+      expect(icloud.files, hasLength(1));
+
+      expect(
+        await c
+            .read(cloudSyncProvider.notifier)
+            .connectProvider(SyncProvider.gdrive),
+        isTrue,
+      );
+      await c
+          .read(cloudSyncProvider.notifier)
+          .selectProvider(SyncProvider.gdrive);
+      await c.read(cloudSyncProvider.notifier).syncNow();
+    });
+    expect(c.read(syncProviderProvider), SyncProvider.gdrive);
+    expect(c.read(cloudSyncProvider).kind, 'gdrive');
+    expect(prefs.getString('sync.cloud.provider'), 'gdrive');
+    // iCloud keeps its copy; Google Drive gets this device's file.
+    expect(icloud.files, hasLength(1));
+    expect(drive.files.keys.single, startsWith('tibyan-sync-'));
+
+    // A later start keeps the reader's choice.
+    final (c2, _, _) = (await tester.runAsync(
+      () => setUpApple(icloud: icloud, drive: drive, prefs: prefs),
+    ))!;
+    expect(c2.read(syncProviderProvider), SyncProvider.gdrive);
+  });
+
+  testWidgets('Apple: a failed Google sign-in leaves the provider as it was', (
+    tester,
+  ) async {
+    final icloud = MemoryCloudStore(kind: 'icloud');
+    final drive = _FailingConnect(kind: 'gdrive');
+    final (c, _, _) = (await tester.runAsync(
+      () => setUpApple(icloud: icloud, drive: drive),
+    ))!;
+    Object? error;
+    await tester.runAsync(() async {
+      try {
+        await c
+            .read(cloudSyncProvider.notifier)
+            .connectProvider(SyncProvider.gdrive);
+      } on Object catch (e) {
+        error = e;
+      }
+    });
+    expect(error, isA<CloudConnectException>());
+    expect(c.read(syncProviderProvider), SyncProvider.icloud);
+    expect(c.read(cloudSyncProvider).kind, 'icloud');
   });
 
   test('Google sign-in errors keep their reason', () {

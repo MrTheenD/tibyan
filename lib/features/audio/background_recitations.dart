@@ -9,6 +9,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/db/content_database.dart';
 import '../../core/downloads/background_downloads.dart';
+import '../../core/downloads/download_registry.dart';
+import '../../core/net/server.dart';
 import '../mushaf/mushaf_providers.dart';
 import 'recitation.dart';
 import 'word_timing_packs.dart';
@@ -24,11 +26,15 @@ class BackgroundRecitations implements DownloadHandler {
     required BackgroundDownloads downloads,
     required this.files,
     this.words,
+    this.registry,
     Future<Directory> Function()? supportDir,
   }) : _downloads = downloads,
        _supportDir = supportDir ?? getApplicationSupportDirectory {
     downloads.register(this);
   }
+
+  /// «التحميلات» across devices: what this one has.
+  final DownloadRegistry? registry;
 
   static const kGroup = 'recitations';
 
@@ -51,25 +57,35 @@ class BackgroundRecitations implements DownloadHandler {
 
   @override
   get notifications => (
-    running: TaskNotification(title, '{numFinished}/{numTotal}'),
-    complete: TaskNotification(title, '{numFinished}/{numTotal}'),
-    error: TaskNotification(title, '{numFailed}'),
-    paused: TaskNotification(title, '{numFinished}/{numTotal}'),
+    running: TaskNotification(
+      title,
+      '{displayName} · {numFinished}/{numTotal}',
+    ),
+    complete: TaskNotification(
+      title,
+      '{displayName} · {numFinished}/{numTotal}',
+    ),
+    error: TaskNotification(title, '{displayName} · {numFailed}'),
+    paused: TaskNotification(title, '{displayName} · {numFinished}/{numTotal}'),
     groupNotificationId: kGroup,
   );
 
   static String taskIdFor(int reciter, int surah) => 'rec-$reciter-$surah';
 
+  /// What [task] downloads: [urls] are the hosts to try, in order, and
+  /// [source] the one it uses, or -1 when that is no longer one of them (a
+  /// task queued by an older version).
   static ({int reciter, int surah, List<String> urls, int source})? decode(
     Task task,
   ) {
     try {
       final j = jsonDecode(task.metaData) as Map<String, dynamic>;
+      final urls = downloadSources([for (final u in j['u'] as List) '$u']);
       return (
         reciter: j['r'] as int,
         surah: j['s'] as int,
-        urls: [for (final u in j['u'] as List) u as String],
-        source: j['i'] as int,
+        urls: urls,
+        source: urls.indexOf(task.url),
       );
     } catch (_) {
       return null;
@@ -93,6 +109,29 @@ class BackgroundRecitations implements DownloadHandler {
         (r.status == TaskStatus.failed || r.status == TaskStatus.notFound);
   }
 
+  /// Notes on this device the surahs already kept on disk (downloaded
+  /// before this registry kept them, or whose row went), so another
+  /// device's offer for them clears instead of staying and doing nothing
+  /// on «download».
+  Future<void> noteExisting() async {
+    final dir = Directory(p.join(files.root.path, 'audio'));
+    if (!dir.existsSync()) return;
+    for (final reciterDir in dir.listSync().whereType<Directory>()) {
+      final reciter = int.tryParse(p.basename(reciterDir.path));
+      if (reciter == null) continue;
+      for (final surah in files.downloaded(reciter)) {
+        await _noteExisting(reciter, surah);
+      }
+    }
+  }
+
+  Future<void> _noteExisting(int reciter, int surah) =>
+      registry?.noteIfMissing(
+        DownloadKind.recitation,
+        taskIdFor(reciter, surah),
+      ) ??
+      Future.value();
+
   /// Queues one surah unless it is on the device or already queued; one
   /// that failed is tried again.
   Future<void> enqueue(
@@ -104,7 +143,10 @@ class BackgroundRecitations implements DownloadHandler {
     if (words?.packed(reciter.id) ?? false) {
       unawaited(words!.ensure(reciter.id));
     }
-    if (files.has(reciter.id, surah)) return;
+    if (files.has(reciter.id, surah)) {
+      await _noteExisting(reciter.id, surah);
+      return;
+    }
     final id = taskIdFor(reciter.id, surah);
     if (failed(reciter.id, surah)) await _downloads.forget(id);
     if (queued(reciter.id, surah) && await _downloads.taskForId(id) != null) {
@@ -122,14 +164,22 @@ class BackgroundRecitations implements DownloadHandler {
     );
   }
 
-  /// Queues every surah of [reciter] not yet on the device.
+  /// Queues every surah of [reciter] not yet on the device. [displayNameFor]
+  /// names each surah (as «سورة … – الراوي»); without it every task carries
+  /// [displayName].
   Future<void> enqueueAll(
     ReciterRow reciter, {
     required List<Uri> Function(int surah) urls,
     required String displayName,
+    String Function(int surah)? displayNameFor,
   }) async {
     for (var s = 1; s <= 114; s++) {
-      await enqueue(reciter, s, urls: urls(s), displayName: displayName);
+      await enqueue(
+        reciter,
+        s,
+        urls: urls(s),
+        displayName: displayNameFor?.call(s) ?? displayName,
+      );
     }
   }
 
@@ -176,7 +226,7 @@ class BackgroundRecitations implements DownloadHandler {
             reciter: d.reciter,
             surah: d.surah,
             urls: d.urls,
-            source: d.source,
+            source: d.source < 0 ? 0 : d.source,
             displayName: r.task.displayName,
           ),
         );
@@ -223,7 +273,7 @@ class BackgroundRecitations implements DownloadHandler {
     allowPause: true,
     retries: 2,
     displayName: displayName,
-    metaData: jsonEncode({'r': reciter, 's': surah, 'u': urls, 'i': source}),
+    metaData: jsonEncode({'r': reciter, 's': surah, 'u': urls}),
   );
 
   @override
@@ -234,7 +284,7 @@ class BackgroundRecitations implements DownloadHandler {
       case TaskStatus.complete:
         await _place(task);
       case TaskStatus.failed || TaskStatus.notFound:
-        // The other host serves the same file.
+        // The next host serves the same file.
         final d = decode(task);
         if (d != null && d.source + 1 < d.urls.length) {
           await _downloads.enqueue(
@@ -264,6 +314,9 @@ class BackgroundRecitations implements DownloadHandler {
       final support = await _supportDir();
       final tmp = File(p.join(support.path, folder, task.filename));
       final target = files.file(d.reciter, d.surah);
+      if (tmp.existsSync() && !files.fits(d.reciter, d.surah, tmp)) {
+        tmp.deleteSync();
+      }
       if (!target.existsSync() && tmp.existsSync() && tmp.lengthSync() > 0) {
         target.parent.createSync(recursive: true);
         try {
@@ -272,6 +325,13 @@ class BackgroundRecitations implements DownloadHandler {
           tmp.copySync(target.path);
           tmp.deleteSync();
         }
+      }
+      if (target.existsSync()) {
+        await registry?.note(
+          DownloadKind.recitation,
+          task.taskId,
+          title: task.displayName,
+        );
       }
       await _downloads.forget(task.taskId);
     } catch (_) {
@@ -285,10 +345,13 @@ class BackgroundRecitations implements DownloadHandler {
 }
 
 /// The app's one [BackgroundRecitations].
-final backgroundRecitationsProvider = Provider<BackgroundRecitations>(
-  (ref) => BackgroundRecitations(
+final backgroundRecitationsProvider = Provider<BackgroundRecitations>((ref) {
+  final bg = BackgroundRecitations(
     downloads: ref.watch(backgroundDownloadsProvider),
     files: ref.watch(audioFilesProvider),
     words: ref.watch(wordTimingPacksProvider),
-  ),
-);
+    registry: ref.watch(downloadRegistryProvider),
+  );
+  unawaited(bg.noteExisting().catchError((_) {}));
+  return bg;
+});

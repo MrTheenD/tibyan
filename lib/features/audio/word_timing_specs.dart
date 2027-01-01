@@ -16,9 +16,9 @@ const wordTimingSpecs = <int, WordTimingSpec>{
     bytes: 658952,
   ),
   3: WordTimingSpec(
-    file: 'words-3-2913b15f6ac1.json.gz',
-    sha256: '2913b15f6ac16d4ea934c1172be6b0bf457349745cfb51ce938c238684a3d06a',
-    bytes: 646506,
+    file: 'words-3-cf1cc63cf631.json.gz',
+    sha256: 'cf1cc63cf6315af92858fc7e38fc5ec16c9d87648fd915278df764576d70754f',
+    bytes: 646502,
   ),
   4: WordTimingSpec(
     file: 'words-4-df7f30f896fa.json.gz',
@@ -56,8 +56,73 @@ const wordTimingSpecs = <int, WordTimingSpec>{
     bytes: 502389,
   ),
   17: WordTimingSpec(
-    file: 'words-17-4550345300d8.json.gz',
-    sha256: '4550345300d822e429cc899a25b5ca9923f0ee02aa292aaab91e1ee1fe383129',
+    file: 'words-17-5e02ac13cd44.json.gz',
+    sha256: '5e02ac13cd44424d7ed90ea7ad3e261cd26af59339f40e0ff4b39f637d1c4e12',
     bytes: 505347,
+  ),
+  18: WordTimingSpec(
+    file: 'words-18-df08b9134f43.json.gz',
+    sha256: 'df08b9134f432b8e8000844883ef826ac747806a9c88bee6885a0f416fe4c1c9',
+    bytes: 511792,
+  ),
+  19: WordTimingSpec(
+    file: 'words-19-341e4dfcabc1.json.gz',
+    sha256: '341e4dfcabc1a4f350d469e02ddf6198d06bcb466124b1659861751471ecc642',
+    bytes: 516526,
+  ),
+  101: WordTimingSpec(
+    file: 'words-101-74be36f2d36b.json.gz',
+    sha256: '74be36f2d36b27db772f41ba956c4dcb558fa461cc0a2be318bf6558b55a8f7b',
+    bytes: 506183,
+  ),
+  102: WordTimingSpec(
+    file: 'words-102-1c162785cbf1.json.gz',
+    sha256: '1c162785cbf10772f01886ecb40788b9dbd52b423b59bbd67c4c66bc0ae6939b',
+    bytes: 494665,
+  ),
+  103: WordTimingSpec(
+    file: 'words-103-d8a56a0a49ef.json.gz',
+    sha256: 'd8a56a0a49efc7841ec254d1f144059056786f711239216b16d4b6cff092f3e5',
+    bytes: 493630,
+  ),
+  104: WordTimingSpec(
+    file: 'words-104-ccaf68030ec2.json.gz',
+    sha256: 'ccaf68030ec2fc70a3f949adc734b0c0ecda9f1f16c6477e3238274093a0a853',
+    bytes: 497017,
+  ),
+  106: WordTimingSpec(
+    file: 'words-106-9800f147ad34.json.gz',
+    sha256: '9800f147ad347e1b0d4b380416048dda55cc533e5345075bcb4a9e9e47c2154d',
+    bytes: 507918,
+  ),
+  111: WordTimingSpec(
+    file: 'words-111-c849926a3ff9.json.gz',
+    sha256: 'c849926a3ff9f265926548a7372c5475c65d4ad365b38a4c810317fc52421fcb',
+    bytes: 508226,
+  ),
+  112: WordTimingSpec(
+    file: 'words-112-e0c408c29bbf.json.gz',
+    sha256: 'e0c408c29bbfd6bff041f7c49627dc4091bda48dd1c388accd506268dc378c25',
+    bytes: 495448,
+  ),
+  113: WordTimingSpec(
+    file: 'words-113-ae2e48009b9b.json.gz',
+    sha256: 'ae2e48009b9bedf97cbd57b0d38d4c758c8488d3415e40f59a49b8d1332ad2ab',
+    bytes: 496882,
+  ),
+  121: WordTimingSpec(
+    file: 'words-121-c78d4b5d7f6d.json.gz',
+    sha256: 'c78d4b5d7f6de9d4fc53fd91c8582107ece3f07e6e5225f947490fb3d674ecf3',
+    bytes: 491632,
+  ),
+  122: WordTimingSpec(
+    file: 'words-122-0b4cba8245be.json.gz',
+    sha256: '0b4cba8245beb3c561e7fd828f64a179dcfc77ed6e93060c21d1f4704a82226a',
+    bytes: 495305,
+  ),
+  131: WordTimingSpec(
+    file: 'words-131-63e238255deb.json.gz',
+    sha256: '63e238255debf602039bf87ed0c2a40d458c37bcdd14a6846b1d88deb1a0a342',
+    bytes: 497875,
   ),
 };

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-import '../data/adhan_catalog.dart' show salawatSlug;
+import '../data/adhan_catalog.dart' show normalizeSalawatReciter, salawatSlug;
 
 /// The times of a day the app knows: the five prayers, and sunrise
 /// (الشروق) and the forenoon (الضحى), which have no adhan.
@@ -21,7 +21,7 @@ const obligatoryPrayers = [
 enum AlertSound { silent, tone, adhan }
 
 /// Which recording of the adhan plays: the whole adhan, or only the cut
-/// that ends at «حي على الصلاة» (under 30 seconds).
+/// that lasts under 30 seconds.
 enum AdhanLength { full, short }
 
 /// «عندما يكون الهاتف قيد الاستخدام» (Android): how an adhan sounds while
@@ -45,7 +45,7 @@ enum InUseAdhan {
   /// A notification with a light sound and «تشغيل الأذان» (the default).
   notify,
 
-  /// «حي على الصلاة» only: the short cut.
+  /// Play only the short adhan.
   short,
 
   /// The adhan as when the phone is idle.
@@ -524,9 +524,11 @@ class PrayerSettings {
         salawatAdhan:
             _enum(SalawatPlacement.values, j['salawatAdhan']) ?? d.salawatAdhan,
         salawatFirst: j['salawatFirst'] as bool? ?? d.salawatFirst,
-        salawatReciter: j['salawatReciter'] is String
-            ? j['salawatReciter'] as String
-            : d.salawatReciter,
+        // An unknown or old id is normalized here, so no screen, alert or
+        // file ever sees it.
+        salawatReciter: normalizeSalawatReciter(
+          j['salawatReciter'] is String ? j['salawatReciter'] as String : null,
+        ),
         salawatSkip: {
           if (j['salawatSkip'] case final List<dynamic> l)
             for (final n in l) ?_enum(PrayerKind.values, n),

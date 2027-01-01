@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +14,7 @@ import '../assistant/help_topics.dart';
 import '../audio/player_bar.dart' show reciterLabel;
 import '../audio/recitation.dart';
 import '../home/whats_new.dart';
+import '../hifz/data/memorize_prefs.dart';
 import '../khatma/domain/khatmah.dart' show CountingMode;
 import '../khatma/khatma_providers.dart' show khatmaServiceProvider;
 import '../khatma/presentation/weekly_report_screen.dart'
@@ -21,7 +23,9 @@ import '../khatma/presentation/kahf_reminder_tile.dart';
 import '../khatma/services/weekly_reminder.dart' show weeklyReportLocation;
 import '../mushaf/mushaf_providers.dart';
 import '../mushaf/presentation/widgets/download_all_button.dart';
+import '../mushaf/data/server_riwayat.dart';
 import '../mushaf/presentation/widgets/edition_badge.dart';
+import '../mushaf/presentation/widgets/new_badge.dart';
 import '../mushaf/presentation/widgets/tajweed_legend.dart';
 import 'report/report_screen.dart' show reportLocation;
 import '../tasbih/presentation/tasbih_screen.dart'
@@ -234,7 +238,7 @@ final Map<SettingsSection, List<SettingsGroup>> settingsCatalog = {
         'edition',
         (l) => l.onbEditionTitle,
         (c, r) => const _EditionPicker(),
-        keywords: 'طبعة مصحف المدينة الشمرلي ورش قالون الدوري شعبة رواية edition riwaya warsh qalun shamarly',
+        keywords: 'طبعة مصحف المدينة الشمرلي ورش قالون الدوري السوسي شعبة رواية edition riwaya warsh qalun douri sousi susi shamarly',
       ),
       SettingEntry(
         'downloadAllEditions',
@@ -309,6 +313,24 @@ final Map<SettingsSection, List<SettingsGroup>> settingsCatalog = {
           set: (ctrl, v) => ctrl.setTwoPageSpread(v),
         ),
         keywords: 'صفحتين متقابلتين جهاز لوحي two pages spread tablet',
+      ),
+      SettingEntry(
+        'zoomControls',
+        (l) => l.zoomControlsTitle,
+        (c, r) => _switch(
+          c,
+          r,
+          title: (l) => l.zoomControlsTitle,
+          hint: (l) => switch (defaultTargetPlatform) {
+            TargetPlatform.macOS => l.zoomControlsHintMac,
+            TargetPlatform.windows ||
+            TargetPlatform.linux => l.zoomControlsHintDesktop,
+            _ => l.zoomControlsHint,
+          },
+          value: (s) => s.zoomControls,
+          set: (ctrl, v) => ctrl.setZoomControls(v),
+        ),
+        keywords: 'زوم تكبير تصغير أزرار اختصارات لوحة المفاتيح zoom in out reset buttons shortcuts',
       ),
       SettingEntry(
         'landscapeFit',
@@ -397,6 +419,17 @@ final Map<SettingsSection, List<SettingsGroup>> settingsCatalog = {
           onTap: () => c.push('/hifz?tab=goals'),
         ),
         keywords: 'أهداف تذكير الحفظ goals reminders',
+      ),
+      SettingEntry(
+        'reciteLines',
+        (l) => l.reciteLines,
+        (c, r) => SwitchListTile(
+          value: r.watch(memorizePrefsProvider.select((p) => p.reciteLines)),
+          onChanged: r.read(memorizePrefsProvider.notifier).setReciteLines,
+          title: Text(AppLocalizations.of(c).reciteLines),
+          subtitle: Text(AppLocalizations.of(c).reciteLinesHint),
+        ),
+        keywords: 'وضع التسميع العين إخفاء الآيات أسطر سطور recitation mode eye hide lines',
       ),
     ]),
     SettingsGroup(Icons.graphic_eq, (l) => l.tasmeeTitle, [
@@ -684,6 +717,22 @@ final Map<SettingsSection, List<SettingsGroup>> settingsCatalog = {
     ),
   ],
   SettingsSection.storage: [
+    // Sync on its own card, first: it is the one setting that ties the
+    // reader's devices together, and the rest below is local storage and
+    // backups.
+    SettingsGroup(Icons.sync, (l) => l.syncGroupTitle, [
+      SettingEntry(
+        'sync',
+        (l) => l.syncTitle,
+        (c, r) => SettingsNavTile(
+          icon: Icons.sync,
+          title: AppLocalizations.of(c).syncTitle,
+          subtitle: AppLocalizations.of(c).syncHint,
+          onTap: () => c.push('/settings/sync'),
+        ),
+        keywords: 'مزامنة أجهزة iCloud Google Drive سحابة sync devices cloud',
+      ),
+    ]),
     SettingsGroup(Icons.inventory_2_outlined, (l) => l.settingsGroupData, [
       SettingEntry(
         'storage',
@@ -723,17 +772,6 @@ final Map<SettingsSection, List<SettingsGroup>> settingsCatalog = {
               )
             : const SizedBox.shrink(),
         keywords: 'بيانات الجوال الهاتف واي فاي باقة تحميل mobile data cellular wifi wi-fi download',
-      ),
-      SettingEntry(
-        'sync',
-        (l) => l.syncTitle,
-        (c, r) => SettingsNavTile(
-          icon: Icons.sync,
-          title: AppLocalizations.of(c).syncTitle,
-          subtitle: AppLocalizations.of(c).syncHint,
-          onTap: () => c.push('/settings/sync'),
-        ),
-        keywords: 'مزامنة أجهزة iCloud Google Drive سحابة sync devices cloud',
       ),
       SettingEntry(
         'backupExport',
@@ -815,7 +853,10 @@ final Map<SettingsSection, List<SettingsGroup>> settingsCatalog = {
         (c, r) => SettingsNavTile(
           icon: Icons.new_releases_outlined,
           title: AppLocalizations.of(c).whatsNewTitle,
-          onTap: () => showWhatsNew(c),
+          onTap: () {
+            final prefs = r.read(sharedPreferencesProvider);
+            showWhatsNew(c, onShown: () => unawaited(markWhatsNewSeen(prefs)));
+          },
         ),
         keywords: 'الجديد تحديث whats new update changes',
       ),
@@ -915,7 +956,17 @@ List<(SettingsSection, SettingEntry)> searchSettings(String query) {
   final hits = <(int, SettingsSection, SettingEntry)>[];
   for (final (section, e) in allSettings) {
     final titles = foldForSearch('${e.title(ar)} ${e.title(en)}');
-    final hay = '$titles ${foldForSearch(e.keywords)}';
+    final hay = foldForSearch(
+      [
+        titles,
+        e.keywords,
+        // The server's riwayat, by name, once they are to be had.
+        if (e.id == 'edition')
+          for (final m in MushafEdition.values)
+            if (ServerRiwayat.of(m) != null)
+              '${editionName(ar, m)} ${editionName(en, m)} ${m.name}',
+      ].join(' '),
+    );
     if (words.every(hay.contains)) {
       hits.add((titles.contains(words.first) ? 0 : 1, section, e));
     }
@@ -953,44 +1004,64 @@ class _EditionPicker extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final edition = ref.watch(settingsProvider.select((s) => s.edition));
-    return RadioGroup<MushafEdition>(
-      groupValue: edition,
-      onChanged: (v) async {
-        if (v == null) return;
-        await ref.read(settingsProvider.notifier).setEdition(v);
-        if (!ref.read(installedEditionsProvider).contains(v) &&
-            context.mounted) {
-          unawaited(context.push('/mushaf/download'));
-        }
-      },
-      child: Column(
-        children: [
-          for (final (e, name) in [
-            (MushafEdition.madina1441, l.editionNew),
-            (MushafEdition.madina1405, l.editionOld),
-            (MushafEdition.shamarly, l.editionShamarly),
-          ])
-            RadioListTile(
-              value: e,
-              title: Text(name),
-              subtitle: EditionBadge(edition: e),
-            ),
-          ListTile(
-            title: Text(
-              l.riwayatTitle,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            subtitle: Text(l.riwayaEditionDesc),
-          ),
-          for (final e in MushafEdition.values)
-            if (e.isRiwaya)
+    final edition = ref.watch(chosenEditionProvider);
+    final fresh = ref.watch(newRiwayatProvider);
+    final arabic = l.localeName == 'ar';
+    return SeesNewRiwayat(
+      child: RadioGroup<MushafEdition>(
+        groupValue: edition,
+        onChanged: (v) async {
+          if (v == null) return;
+          await ref.read(settingsProvider.notifier).setEdition(v);
+          if (context.mounted &&
+              !ref.read(installedEditionsProvider).contains(v)) {
+            unawaited(context.push('/mushaf/download'));
+          }
+        },
+        child: Column(
+          children: [
+            for (final (e, name) in [
+              (MushafEdition.madina1441, l.editionNew),
+              (MushafEdition.madina1405, l.editionOld),
+              (MushafEdition.shamarly, l.editionShamarly),
+            ])
               RadioListTile(
                 value: e,
-                title: Text(editionName(l, e)),
+                title: Text(name),
                 subtitle: EditionBadge(edition: e),
               ),
-        ],
+            ListTile(
+              title: Text(
+                l.riwayatTitle,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(l.riwayaEditionDesc),
+            ),
+            for (final e in ref.watch(availableEditionsProvider))
+              if (e.isRiwaya)
+                RadioListTile(
+                  key: ValueKey('edition-${e.name}'),
+                  value: e,
+                  title: Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(editionName(l, e)),
+                      if (fresh.contains(e)) const NewBadge(),
+                    ],
+                  ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (ServerRiwayat.of(e)?.note(arabic: arabic)
+                          case final note? when note.isNotEmpty)
+                        Text(note),
+                      EditionBadge(edition: e),
+                    ],
+                  ),
+                ),
+          ],
+        ),
       ),
     );
   }

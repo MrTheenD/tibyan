@@ -10,6 +10,7 @@ import '../../tasmee/data/background_model_download.dart';
 import '../../tasmee/data/model_manifest.dart';
 import 'widgets/illuminated_frame.dart';
 import '../../../core/ui/meta_separator.dart';
+import 'widgets/new_badge.dart';
 
 /// The downloads the system runs besides the editions (the recognition
 /// model, recitations), each with its progress and pause / resume / retry
@@ -78,7 +79,15 @@ class DownloadRow extends StatelessWidget {
     required this.actions,
     this.done = false,
     this.leading,
+    this.isNew = false,
+    this.onTap,
   });
+
+  /// Opens the item's screen (the reciter's surahs), when it has one.
+  final VoidCallback? onTap;
+
+  /// Marked «جديد».
+  final bool isNew;
 
   /// Finished: no progress bar.
   final bool done;
@@ -97,44 +106,80 @@ class DownloadRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Card(
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 8, 12),
-          child: Row(
-            children: [
-              if (leading != null) ...[
-                ExcludeSemantics(child: leading!),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Semantics(
-                  liveRegion: true,
-                  label: spokenMeta('$title. $status'),
-                  excludeSemantics: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      MetaText(
+        clipBehavior: onTap == null ? Clip.none : Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 8, 12),
+            child: Row(
+              children: [
+                if (leading != null) ...[
+                  ExcludeSemantics(child: leading!),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    label: spokenMeta(
+                      [
                         title,
-                        style: TextStyle(
-                          color: t.ink,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (!done) ...[
-                        const SizedBox(height: 8),
-                        LinearProgressIndicator(value: fraction, minHeight: 6),
-                      ],
-                      const SizedBox(height: 6),
-                      MetaText(
+                        if (isNew) AppLocalizations.of(context).newBadge,
                         status,
-                        style: TextStyle(color: t.muted, fontSize: 12),
-                      ),
-                    ],
+                      ].join('. '),
+                    ),
+                    excludeSemantics: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        MetaText(
+                          title,
+                          style: TextStyle(
+                            color: t.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (isNew) ...[
+                          const SizedBox(height: 4),
+                          const NewBadge(),
+                        ],
+                        if (!done) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: LinearProgressIndicator(
+                                  value: fraction,
+                                  minHeight: 6,
+                                ),
+                              ),
+                              if (fraction != null) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${NumberFormatter(Localizations.localeOf(context))((fraction!.clamp(0.0, 1.0) * 100).round())}٪',
+                                  style: TextStyle(
+                                    color: t.muted,
+                                    fontSize: 12,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                        const SizedBox(height: 6),
+                        MetaText(
+                          status,
+                          style: TextStyle(color: t.muted, fontSize: 12),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              ...actions,
-            ],
+                ...actions,
+              ],
+            ),
           ),
         ),
       ),

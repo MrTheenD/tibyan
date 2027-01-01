@@ -11,6 +11,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../mushaf/presentation/widgets/illuminated_frame.dart'
     show NumberFormatter;
+import '../domain/day.dart';
 import '../domain/khatmah.dart' show CountingMode, EntryPoint;
 import '../domain/khatmah_engine.dart' show PendingCredit;
 import '../khatma_providers.dart';
@@ -45,14 +46,15 @@ final readerWirdProvider =
       if (!ref.watch(settingsProvider.select((s) => s.showWirdIndicator))) {
         return null;
       }
-      final s = ref.watch(khatmaStatusProvider).value;
+      final s = ref.watch(readerKhatmaStatusProvider).value;
       if (s == null) return null;
       final pages = wirdPagesOf(s);
       if (pages == null) return null;
       return (status: s, read: pages.read, total: pages.total);
     });
 
-/// «متابعة ختمتي»: the first unread verse of [uuid], in the edition open.
+/// «متابعة ختمتي»: the first unread verse of [uuid], in its own mushaf;
+/// it becomes the primary khatma.
 Future<void> continueKhatmah(
   BuildContext context,
   WidgetRef ref,
@@ -317,6 +319,36 @@ class _AskCreditLineState extends ConsumerState<AskCreditLine> {
     final l = AppLocalizations.of(context);
     final t = context.tokens.colors;
     final service = ref.read(khatmaServiceProvider);
+    final question = Text(
+      l.askCreditLine(title),
+      style: TextStyle(color: t.ink, height: 1.4),
+    );
+    final answers = [
+      TextButton(
+        onPressed: () {
+          final all = _dismiss(p);
+          unawaited(() async {
+            for (final q in all) {
+              await service.declinePending(q);
+            }
+          }());
+        },
+        child: Text(l.askCreditNo),
+      ),
+      FilledButton(
+        onPressed: () {
+          final all = _dismiss(p);
+          unawaited(() async {
+            for (final q in all) {
+              await service.acceptPending(q);
+            }
+          }());
+        },
+        child: Text(l.askCreditCount),
+      ),
+    ];
+    // Larger text: the answers go under the question.
+    final large = MediaQuery.textScalerOf(context).scale(100) > 130;
     return SafeArea(
       top: false,
       child: Material(
@@ -327,38 +359,23 @@ class _AskCreditLineState extends ConsumerState<AskCreditLine> {
         ),
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l.askCreditLine(title),
-                  style: TextStyle(color: t.ink, height: 1.4),
+          child: large
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    question,
+                    OverflowBar(
+                      alignment: MainAxisAlignment.end,
+                      children: answers,
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: question),
+                    ...answers,
+                  ],
                 ),
-              ),
-              TextButton(
-                onPressed: () {
-                  final all = _dismiss(p);
-                  unawaited(() async {
-                    for (final q in all) {
-                      await service.declinePending(q);
-                    }
-                  }());
-                },
-                child: Text(l.askCreditNo),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final all = _dismiss(p);
-                  unawaited(() async {
-                    for (final q in all) {
-                      await service.acceptPending(q);
-                    }
-                  }());
-                },
-                child: Text(l.askCreditCount),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -383,16 +400,28 @@ class WirdCompletionBanner extends ConsumerStatefulWidget {
 }
 
 class _WirdCompletionBannerState extends ConsumerState<WirdCompletionBanner> {
-  /// The khatma and day the banner was put away for («لاحقاً» or the
-  /// confirmation), kept across launches: it does not come back that day.
+  /// The khatmas the banner was put away for that day («لاحقاً» or the
+  /// confirmation), kept across launches: it does not come back for any of
+  /// them that day, whichever is read next. `uuid_day`, joined by `|`.
   static const dismissedKey = 'khatma.wirdBannerDismissed';
 
-  bool _isDismissed(String key) =>
-      ref.read(sharedPreferencesProvider).getString(dismissedKey) == key;
+  List<String> get _dismissed =>
+      (ref.read(sharedPreferencesProvider).getString(dismissedKey) ?? '').split(
+        '|',
+      );
 
-  void _dismiss(String key) {
+  void _dismiss(String key, Day day) {
+    final keys = {
+      for (final k in _dismissed)
+        if (k.endsWith('_${day.key}')) k,
+      key,
+    };
     setState(() {});
-    unawaited(ref.read(sharedPreferencesProvider).setString(dismissedKey, key));
+    unawaited(
+      ref
+          .read(sharedPreferencesProvider)
+          .setString(dismissedKey, keys.join('|')),
+    );
   }
 
   @override
@@ -410,7 +439,7 @@ class _WirdCompletionBannerState extends ConsumerState<WirdCompletionBanner> {
     }
 
     final key = '${status.khatmah.uuid}_${w.day.key}';
-    if (_isDismissed(key)) return const SizedBox.shrink();
+    if (_dismissed.contains(key)) return const SizedBox.shrink();
 
     final l = AppLocalizations.of(context);
     final t = context.tokens.colors;
@@ -451,12 +480,12 @@ class _WirdCompletionBannerState extends ConsumerState<WirdCompletionBanner> {
                 ),
               ),
               TextButton(
-                onPressed: () => _dismiss(key),
+                onPressed: () => _dismiss(key, w.day),
                 child: Text(l.wirdLater),
               ),
               FilledButton.icon(
                 onPressed: () async {
-                  _dismiss(key);
+                  _dismiss(key, w.day);
                   await ref
                       .read(khatmaServiceProvider)
                       .markTodayRead(uuid: status.khatmah.uuid);

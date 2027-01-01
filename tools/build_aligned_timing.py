@@ -159,12 +159,13 @@ def load_model():
     return model, device
 
 
-def emissions(model, device, a, ctx_before=None, ctx_after=None):
+def emissions(model, device, a, ctx_before=None, ctx_after=None, half=True):
     """Log-probabilities per 20 ms frame (frames x tokens) of audio a
     (16 kHz mono), read CHUNK_S seconds at a time with CONTEXT_S seconds
     either side. [ctx_before] and [ctx_after], when given, are audio just
     before and after a (a verse's window cut from its surah): read as
-    context for its first and last chunks, and dropped."""
+    context for its first and last chunks, and dropped. [half]: the model
+    given is in half precision on Apple's GPU, as load_model makes it."""
     import torch
     step = CHUNK_S * RATE
     ctx = CONTEXT_S * RATE
@@ -193,7 +194,7 @@ def emissions(model, device, a, ctx_before=None, ctx_after=None):
                 x = torch.from_numpy(full[lo:hi].copy())
                 xs.append((x - x.mean()) / (x.std() + 1e-7))
             x = torch.stack(xs).to(device)
-            if device == 'mps':
+            if half and device == 'mps':
                 x = x.half()
             lp = model(x).logits.float().log_softmax(-1).cpu().numpy()
             for row, (_, _, first, keep) in zip(lp, pieces[k:k + n]):
@@ -572,7 +573,7 @@ def source_row(today):
             MODEL_REVISION, today)
 
 
-RECITERS = [10, 11, 12, 13, 14, 16]   # content.db ids timed here
+RECITERS = [10, 11, 12, 13, 14, 16, 18, 19]   # content.db ids timed here
 
 
 def write_rows(db, reciter, out):

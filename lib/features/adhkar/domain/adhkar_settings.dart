@@ -38,17 +38,29 @@ class AdhkarSettings {
   final int windowFrom;
   final int windowTo;
 
-  /// The shortest repeat allowed.
+  /// The shortest repeat allowed, and the value a shorter one is held to.
   static const minMinutes = 15;
+  static const minHours = 1;
+  static const maxEvery = 999;
 
-  Duration get interval {
-    final d = salawatUnit == RepeatUnit.hours
-        ? Duration(hours: salawatEvery)
-        : Duration(minutes: salawatEvery);
-    return d < const Duration(minutes: minMinutes)
-        ? const Duration(minutes: minMinutes)
-        : d;
-  }
+  /// The smallest [salawatEvery] may be for [unit]: 15 for minutes, 1 for
+  /// hours.
+  static int minEvery(RepeatUnit unit) =>
+      unit == RepeatUnit.minutes ? minMinutes : minHours;
+
+  /// The value [every] is held to for [unit] (never under [minEvery]).
+  static int clampEvery(int every, RepeatUnit unit) =>
+      every.clamp(minEvery(unit), maxEvery);
+
+  /// One tap of the stepper: 5 minutes, or one hour.
+  static int stepOf(RepeatUnit unit) => unit == RepeatUnit.minutes ? 5 : 1;
+
+  Duration get interval => salawatUnit == RepeatUnit.hours
+      ? Duration(hours: clampEvery(salawatEvery, salawatUnit))
+      : Duration(minutes: clampEvery(salawatEvery, salawatUnit));
+
+  /// Whether the value is at the smallest allowed, so «less» is disabled.
+  bool get salawatAtMin => salawatEvery <= minEvery(salawatUnit);
 
   AdhkarSettings copyWith({
     bool? morningOn,
@@ -61,18 +73,21 @@ class AdhkarSettings {
     bool? windowOn,
     int? windowFrom,
     int? windowTo,
-  }) => AdhkarSettings(
-    morningOn: morningOn ?? this.morningOn,
-    morningAt: morningAt ?? this.morningAt,
-    eveningOn: eveningOn ?? this.eveningOn,
-    eveningAt: eveningAt ?? this.eveningAt,
-    salawatOn: salawatOn ?? this.salawatOn,
-    salawatEvery: (salawatEvery ?? this.salawatEvery).clamp(1, 999),
-    salawatUnit: salawatUnit ?? this.salawatUnit,
-    windowOn: windowOn ?? this.windowOn,
-    windowFrom: windowFrom ?? this.windowFrom,
-    windowTo: windowTo ?? this.windowTo,
-  );
+  }) {
+    final unit = salawatUnit ?? this.salawatUnit;
+    return AdhkarSettings(
+      morningOn: morningOn ?? this.morningOn,
+      morningAt: morningAt ?? this.morningAt,
+      eveningOn: eveningOn ?? this.eveningOn,
+      eveningAt: eveningAt ?? this.eveningAt,
+      salawatOn: salawatOn ?? this.salawatOn,
+      salawatEvery: clampEvery(salawatEvery ?? this.salawatEvery, unit),
+      salawatUnit: unit,
+      windowOn: windowOn ?? this.windowOn,
+      windowFrom: windowFrom ?? this.windowFrom,
+      windowTo: windowTo ?? this.windowTo,
+    );
+  }
 
   String encode() => jsonEncode({
     'morningOn': morningOn,
@@ -93,18 +108,20 @@ class AdhkarSettings {
       final j = jsonDecode(s) as Map<String, dynamic>;
       const d = AdhkarSettings();
       int i(String k, int def) => (j[k] as num?)?.toInt() ?? def;
+      final unit =
+          RepeatUnit.values
+              .where((u) => u.name == j['salawatUnit'])
+              .firstOrNull ??
+          d.salawatUnit;
       return AdhkarSettings(
         morningOn: j['morningOn'] as bool? ?? false,
         morningAt: i('morningAt', d.morningAt).clamp(0, 1439),
         eveningOn: j['eveningOn'] as bool? ?? false,
         eveningAt: i('eveningAt', d.eveningAt).clamp(0, 1439),
         salawatOn: j['salawatOn'] as bool? ?? false,
-        salawatEvery: i('salawatEvery', d.salawatEvery).clamp(1, 999),
-        salawatUnit:
-            RepeatUnit.values
-                .where((u) => u.name == j['salawatUnit'])
-                .firstOrNull ??
-            d.salawatUnit,
+        // A value saved short of the minimum is raised to it.
+        salawatEvery: clampEvery(i('salawatEvery', d.salawatEvery), unit),
+        salawatUnit: unit,
         windowOn: j['windowOn'] as bool? ?? false,
         windowFrom: i('windowFrom', d.windowFrom).clamp(0, 1439),
         windowTo: i('windowTo', d.windowTo).clamp(0, 1439),

@@ -148,3 +148,12 @@ ruby tools/apple/add_widget_targets.rb macos
   - في «الصلاة القادمة» (`extend`) تمتد السماء لأعلى والأرض لأسفل.
 - **الصورة ووصفها معًا:** يُكتب وصف كل صورة بعدها مباشرة (`saveLook`)، فلا تجمع الأداة صورة جديدة بوصف قديم إذا ذهب التطبيق للخلفية أثناء الرسم.
 - **رقم الصور:** أي تغيير في الرسم يرفع `widgetArtVersion` حتى تُرسم الصور من جديد على الأجهزة.
+
+## Apple: معاينات معرض الأدوات
+
+WidgetKit ليس فيه إعداد صورة معاينة ثابت مثل `android:previewImage`؛ معرض الأدوات يرسم الأداة من `snapshot` ويجعل `context.isPreview = true`. لذلك:
+
+- كل امتداد يحمل صور معاينة مصوّرة لكل أداة ومقاس في أصوله (`apple/TibyanWidget/Assets.xcassets` و`apple/TibyanActions/Assets.xcassets`): `widget_preview_<face>_<small|medium|large>` بمقاسات @2x و@3x، يرسمها `RENDER_WIDGETS=1 flutter test test/tools/render_widgets_test.dart` بنفس صور أندرويد (شكل «ليل»).
+- في `context.isPreview` يرجّع المزوّد مدخلًا تجريبيًا، وتعرض الأداة الصورة المضمّنة (`WidgetPreviewPicture` في `WidgetStore.swift`) قبل أن يكتب التطبيق أي شيء في App Group — فتظهر كاملة في المعرض قبل أول فتح للتطبيق.
+- أدوات شاشة القفل (`accessory…`) تُرسم مباشرةً بنص تجريبي (نفس آية وذكر الصور) لأنها ليست صورًا.
+- عند أي تغيير في رسم الأدوات: أعد تشغيل الأمر أعلاه، ثم ابنِ الامتدادات (CI يبني `native.yml`) — الصور تُكتب مباشرة في مجلدات الأصول.

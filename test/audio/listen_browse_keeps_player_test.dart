@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tibyan/core/db/content_database.dart';
 import 'package:tibyan/core/settings/app_settings.dart';
+import 'package:tibyan/core/settings/settings_controller.dart';
 import 'package:tibyan/features/audio/audio_downloads_screen.dart';
 import 'package:tibyan/features/audio/recitation.dart';
 import 'package:tibyan/features/audio/reciter_avatar.dart';
@@ -45,6 +46,58 @@ void main() {
   late TasmeeTestData data;
   setUpAll(() => data = TasmeeTestData.open());
   tearDownAll(() => data.close());
+
+  testWidgets('opened on a reciter: their list, the saved choice untouched', (
+    tester,
+  ) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => data.root.path,
+    );
+    tester.view
+      ..physicalSize = const Size(430, 932)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    resetListenChoice();
+    late FakeRecitation fake;
+    final container = await tasmeeContainer(
+      tester,
+      data,
+      overrides: [
+        recitationProvider.overrideWith(
+          () => fake = FakeRecitation(const RecitationState()),
+        ),
+      ],
+    );
+    final prefs = container.read(sharedPreferencesProvider);
+    Map<String, Object?> reciterKeys() => {
+      for (final k in prefs.getKeys())
+        if (k.toLowerCase().contains('reciter')) k: prefs.get(k),
+    };
+    final saved = reciterKeys();
+    final before = container.read(settingsProvider).reciterFor(Riwaya.hafs);
+    expect(before, isNot(4));
+    // An id the database does not have falls back to the reader's own.
+    for (final (asked, opened) in [(4, 4), (123456, before)]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        tasmeeApp(
+          container,
+          AudioDownloadsScreen(reciter: asked),
+          theme: tasmeeTheme(container),
+        ),
+      );
+      await settle(tester);
+      final head = find.descendant(
+        of: find.byType(ListTile),
+        matching: find.byType(ReciterAvatar),
+      );
+      expect(tester.widget<ReciterAvatar>(head.first).id, opened);
+    }
+    expect(fake.calls, isEmpty);
+    expect(container.read(settingsProvider).reciterFor(Riwaya.hafs), before);
+    expect(reciterKeys(), saved);
+  });
 
   for (final edition in MushafEdition.values) {
     testWidgets('browsing a reciter keeps the player (${edition.name})', (

@@ -8,6 +8,7 @@ import CoreText
 import Foundation
 import ImageIO
 import SwiftUI
+import WidgetKit
 
 enum WidgetStore {
   /// The App Group of the app and its extensions. Read from the bundle's
@@ -401,5 +402,40 @@ struct LookGround: View {
   let spec: LookSpec
   var body: some View {
     Image(decorative: spec.image, scale: 1).resizable()
+  }
+}
+
+// MARK: - The widget gallery's pictures
+//
+// WidgetKit draws the gallery's previews from the provider's snapshot
+// (`context.isPreview`) and has no still-picture setting like Android's
+// `previewImage`. Each extension therefore bundles a rendered picture of
+// every home-screen family (`widget_preview_<face>_<shape>`, drawn by
+// test/tools/render_widgets_test.dart) and shows it for that snapshot, so
+// the gallery is complete before the app has been opened once.
+
+struct WidgetPreviewPicture: View {
+  let name: String
+
+  var body: some View {
+    Image(name)
+      .resizable()
+      .aspectRatio(contentMode: .fill)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .clipped()
+      .containerBackground(.clear, for: .widget)
+  }
+}
+
+extension WidgetFamily {
+  /// `small` / `medium` / `large` for the bundled previews; nil for the
+  /// lock screen's families, which are drawn live with sample words.
+  var previewShape: String? {
+    switch self {
+    case .systemSmall: return "small"
+    case .systemMedium: return "medium"
+    case .systemLarge: return "large"
+    default: return nil
+    }
   }
 }

@@ -19,6 +19,7 @@ import 'package:tibyan/core/ui/responsive.dart';
 import 'package:tibyan/core/ui/surah_name.dart';
 import 'package:tibyan/features/home/home_screen.dart';
 import 'package:tibyan/features/home/next_prayer_card.dart';
+import 'package:tibyan/features/home/whats_new_seen.dart';
 import 'package:tibyan/features/khatma/khatma_providers.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/suggestions/suggestion_providers.dart';
@@ -55,7 +56,7 @@ void main() {
   }) async {
     SharedPreferences.setMockInitialValues({
       'settings.onboardingDone': true,
-      'app.whatsNewSeen': 'all',
+      whatsNewSeenKey: whatsNewId,
       'settings.interfaceStyle': style.name,
       'settings.elderlyMode': elderly,
     });

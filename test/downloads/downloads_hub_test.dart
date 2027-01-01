@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,13 +44,14 @@ void main() {
     WidgetTester tester, {
     double textScale = 1,
     DownloadsSection? section,
+    Size size = const Size(400, 900),
   }) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('plugins.flutter.io/path_provider'),
       (call) async => data.root.path,
     );
     tester.view
-      ..physicalSize = const Size(400, 900)
+      ..physicalSize = size
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final tmp = Directory.systemTemp.createTempSync('hub');
@@ -76,7 +78,7 @@ void main() {
     await tester.pumpWidget(
       MediaQuery(
         data: MediaQueryData(
-          size: const Size(400, 900),
+          size: size,
           textScaler: TextScaler.linear(textScale),
         ),
         child: tasmeeApp(
@@ -151,6 +153,24 @@ void main() {
     await pumpCenter(tester, section: DownloadsSection.adhan);
     expect(find.byKey(const ValueKey('downloads-section-adhan')), findsOne);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('desktop: the recitations section shows the reciter hint', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    try {
+      await pumpCenter(
+        tester,
+        section: DownloadsSection.recitations,
+        size: const Size(1400, 900),
+      );
+      expect(find.byKey(const ValueKey('downloads-reciter-hint')), findsOne);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 
   testWidgets('text scale 2.0: the hub and a section do not overflow', (

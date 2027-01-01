@@ -20,6 +20,7 @@
         </a>
         {% set site = 'https://altibyan.app' ~ ('' if ar else '/en') %}
         <a href="{{ site }}/features">{{ 'المزايا' if ar else 'Features' }}</a>
+        <a href="{{ site }}/memorization">{{ 'حفظ القرآن' if ar else 'Quran memorization' }}</a>
         <a href="{{ site }}/about">{{ 'عن تبيان' if ar else 'About' }}</a>
         <a href="{{ site }}/technology">{{ 'التقنية' if ar else 'Technology' }}</a>
         <a href="{{ site }}/sources">{{ 'المصادر' if ar else 'Sources' }}</a>
@@ -29,4 +30,14 @@
         <a href="https://train.altibyan.app/">train.altibyan.app</a>
         <a href="https://altibyan.app/privacy{{ '' if ar else '/en' }}">{{ 'سياسة الخصوصية' if ar else 'Privacy policy' }}</a>
       </span>
+      {% set measurement_id = site_ga4_id() %}
+      {% if measurement_id %}
+      <div>
+        <a href="https://altibyan.app/privacy{{ '' if ar else '/en' }}#website-analytics">{{ 'قياس الموقع الاختياري' if ar else 'Optional site analytics' }}</a>
+        <button type="button" data-site-analytics="{{ measurement_id }}"
+          data-enable="{{ 'السماح بالقياس' if ar else 'Allow analytics' }}"
+          data-disable="{{ 'إيقاف القياس' if ar else 'Turn off analytics' }}" hidden></button>
+      </div>
+      <script src="/static/site-analytics.js?v={{ asset_v }}-ga4" defer></script>
+      {% endif %}
     </footer>

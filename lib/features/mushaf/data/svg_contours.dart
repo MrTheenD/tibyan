@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
@@ -34,6 +35,197 @@ class ContourGeometry {
       if (y > b) b = y;
     }
     return Rect.fromLTRB(l, t, r, b);
+  }
+
+  /// The bounds of what it draws: a curve's control points can stand well
+  /// past it.
+  Rect get inkBounds {
+    if (points.isEmpty) return Rect.zero;
+    var l = double.infinity, r = -double.infinity;
+    var t = double.infinity, b = -double.infinity;
+    void at(double x, double y) {
+      l = math.min(l, x);
+      r = math.max(r, x);
+      t = math.min(t, y);
+      b = math.max(b, y);
+    }
+
+    var k = 0;
+    for (final v in verbs) {
+      if (v == closeVerb) continue;
+      final n = v == cubicVerb
+          ? 3
+          : v == quadVerb
+          ? 2
+          : 1;
+      // From the point before; its turns lie between.
+      if (n > 1) {
+        for (var axis = 0; axis < 2; axis++) {
+          final p = [for (var i = -1; i < n; i++) points[k + 2 * i + axis]];
+          for (final u in _turns(p)) {
+            if (u <= 0 || u >= 1) continue;
+            double on(int axis) {
+              final q = [for (var i = -1; i < n; i++) points[k + 2 * i + axis]];
+              for (var m = n; m > 0; m--) {
+                for (var i = 0; i < m; i++) {
+                  q[i] += (q[i + 1] - q[i]) * u;
+                }
+              }
+              return q[0];
+            }
+
+            at(on(0), on(1));
+          }
+        }
+      }
+      k += 2 * n;
+      at(points[k - 2], points[k - 1]);
+    }
+    return Rect.fromLTRB(l, t, r, b);
+  }
+
+  /// The ends, left and right, of its outline between [top] and [bottom];
+  /// null when none of it is there.
+  (double, double)? across(double top, double bottom) {
+    if (_reach.$2 < top || _reach.$1 > bottom) return null;
+    var l = double.infinity, r = -double.infinity;
+    // The piece of a straight line that is between the two.
+    void line(double x0, double y0, double x1, double y1) {
+      if (y0 < top && y1 < top || y0 > bottom && y1 > bottom) return;
+      double at(double y) => y0 == y1
+          ? x0
+          : x0 + (x1 - x0) * ((y - y0) / (y1 - y0)).clamp(0.0, 1.0);
+      for (final x in [
+        if (y0 >= top && y0 <= bottom) x0,
+        if (y1 >= top && y1 <= bottom) x1,
+        if ((y0 < top) != (y1 < top)) at(top),
+        if ((y0 > bottom) != (y1 > bottom)) at(bottom),
+      ]) {
+        l = math.min(l, x);
+        r = math.max(r, x);
+      }
+    }
+
+    _walk(line, top, bottom);
+    return l > r ? null : (l, r);
+  }
+
+  /// The stretches of it, left to right, that a level line at [y] crosses:
+  /// not what is between them, as the hollow of a deep tail is.
+  List<(double, double)> crossedAt(double y) {
+    if (_reach.$2 < y || _reach.$1 > y) return const [];
+    final at = <double>[];
+    _walk(
+      (x0, y0, x1, y1) {
+        if ((y0 <= y) != (y1 <= y)) {
+          at.add(x0 + (x1 - x0) * (y - y0) / (y1 - y0));
+        }
+      },
+      y,
+      y,
+    );
+    at.sort();
+    return [for (var i = 0; i + 1 < at.length; i += 2) (at[i], at[i + 1])];
+  }
+
+  /// The highest and the lowest of its points: its ink is between them.
+  late final (double, double) _reach = () {
+    var top = double.infinity, bottom = -double.infinity;
+    for (var i = 1; i < points.length; i += 2) {
+      top = math.min(top, points[i]);
+      bottom = math.max(bottom, points[i]);
+    }
+    return (top, bottom);
+  }();
+
+  /// Its outline as straight lines, each given to [line]; not of a curve that
+  /// is all above [top] or all below [bottom].
+  void _walk(
+    void Function(double x0, double y0, double x1, double y1) line,
+    double top,
+    double bottom,
+  ) {
+    var k = 0, x = 0.0, y = 0.0, startX = 0.0, startY = 0.0;
+    for (final v in verbs) {
+      if (v == closeVerb) {
+        line(x, y, startX, startY);
+        continue;
+      }
+      final n = v == cubicVerb
+          ? 3
+          : v == quadVerb
+          ? 2
+          : 1;
+      final endX = points[k + 2 * n - 2], endY = points[k + 2 * n - 1];
+      if (v == moveVerb) {
+        startX = endX;
+        startY = endY;
+      } else if (n == 1) {
+        line(x, y, endX, endY);
+      } else {
+        const steps = 12;
+        // A curve stays between its points.
+        var high = y, low = y;
+        for (var i = 0; i < n; i++) {
+          high = math.min(high, points[k + 2 * i + 1]);
+          low = math.max(low, points[k + 2 * i + 1]);
+        }
+        final beside = low < top || high > bottom;
+        var px = x, py = y;
+        for (var s = 1; !beside && s <= steps; s++) {
+          final qx = [x, for (var i = 0; i < n; i++) points[k + 2 * i]];
+          final qy = [y, for (var i = 0; i < n; i++) points[k + 2 * i + 1]];
+          for (var m = n; m > 0; m--) {
+            for (var i = 0; i < m; i++) {
+              qx[i] += (qx[i + 1] - qx[i]) * s / steps;
+              qy[i] += (qy[i + 1] - qy[i]) * s / steps;
+            }
+          }
+          line(px, py, qx[0], qy[0]);
+          px = qx[0];
+          py = qy[0];
+        }
+      }
+      k += 2 * n;
+      x = endX;
+      y = endY;
+    }
+  }
+
+  /// Where on a curve of these control points (one axis) it turns back.
+  static List<double> _turns(List<double> p) {
+    if (p.length == 3) {
+      final d = p[0] - 2 * p[1] + p[2];
+      return [if (d != 0) (p[0] - p[1]) / d];
+    }
+    final a = p[3] - 3 * p[2] + 3 * p[1] - p[0];
+    final b = 2 * (p[2] - 2 * p[1] + p[0]), c = p[1] - p[0];
+    if (a.abs() < 1e-9) return [if (b != 0) -c / b];
+    final d = b * b - 4 * a * c;
+    if (d < 0) return const [];
+    final s = math.sqrt(d);
+    return [(-b - s) / (2 * a), (-b + s) / (2 * a)];
+  }
+
+  /// Where its lines and curves meet, x then y, as [Canvas.drawRawPoints]
+  /// takes them.
+  Float32List get corners {
+    final out = <double>[];
+    var k = 0;
+    for (final v in verbs) {
+      if (v == closeVerb) continue;
+      // The curves' control points come before their end.
+      k += v == cubicVerb
+          ? 4
+          : v == quadVerb
+          ? 2
+          : 0;
+      out
+        ..add(points[k])
+        ..add(points[k + 1]);
+      k += 2;
+    }
+    return Float32List.fromList(out);
   }
 
   Path toPath() {
@@ -132,6 +324,81 @@ Map<int, ContourGeometry> pageContourGeometry(String svg, {Set<int>? wanted}) {
       if (!selfClosing) stack.add((matrix, inContent));
     } else if (name == 'g' && !selfClosing) {
       stack.add((matrix, inContent));
+    }
+  }
+  return out;
+}
+
+/// The page's printed verse-end markers alone, as the page's content; empty
+/// when it has none.
+String svgMarkersAsContent(String svg) {
+  final group = svg.indexOf('<g id="ayah_markers"');
+  final text = svg.indexOf('<g id="content"');
+  if (group < 0 || text < group) return '';
+  return '${svg.substring(0, group)}<g id="content">'
+      '${svg.substring(group, text)}';
+}
+
+/// The boxes of the printed verse-end markers, as they are read: row by row,
+/// right to left. Each is a ring with its ornament and number inside.
+List<Rect> svgMarkerBoxes(String svg) {
+  final outlines = [
+    for (final c in pageContourGeometry(svgMarkersAsContent(svg)).values)
+      c.bounds,
+  ]..sort((a, b) => b.longestSide.compareTo(a.longestSide));
+  final rings = <Rect>[];
+  for (final o in outlines) {
+    final i = rings.indexWhere((r) => r.inflate(1).contains(o.center));
+    i < 0 ? rings.add(o) : rings[i] = rings[i].expandToInclude(o);
+  }
+  rings.sort((a, b) {
+    final row = a.center.dy - b.center.dy;
+    return row.abs() > a.height / 2
+        ? row.sign.toInt()
+        : b.center.dx.compareTo(a.center.dx);
+  });
+  return rings;
+}
+
+/// The path elements that hold the contours of [pageContourGeometry]: each
+/// one's first contour, how many it has, and whether it is filled by the
+/// even-odd rule. Contours fill together only with those of their path.
+List<({int first, int count, bool evenOdd})> pageContourPaths(String svg) {
+  final classes = <String>{
+    for (final m in RegExp(
+      r'\.([\w-]+)\s*\{[^}]*fill-rule:\s*evenodd',
+    ).allMatches(svg))
+      m[1]!,
+  };
+  final out = <({int first, int count, bool evenOdd})>[];
+  final stack = <bool>[false];
+  var next = 0;
+  for (final m in _tag.allMatches(svg)) {
+    if (m[1] == '/') {
+      if (m[2] == 'g' && stack.length > 1) stack.removeLast();
+      continue;
+    }
+    final attrs = m[3]!;
+    final inContent = stack.last || _attr(attrs, 'id') == 'content';
+    if (m[2] == 'g') {
+      if (m[4] != '/') stack.add(inContent);
+      continue;
+    }
+    final name = _attr(attrs, 'class');
+    final d = _attr(attrs, 'd');
+    if (inContent && name != 'ayahPolygon' && d != null) {
+      final count = _moves(d);
+      out.add((
+        first: next,
+        count: count,
+        evenOdd:
+            _attr(attrs, 'fill-rule') == 'evenodd' ||
+            (_attr(attrs, 'style') ?? '').contains(
+              RegExp(r'fill-rule:\s*evenodd'),
+            ) ||
+            classes.contains(name),
+      ));
+      next += count;
     }
   }
   return out;

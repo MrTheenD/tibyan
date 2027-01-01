@@ -98,9 +98,15 @@ final dueAsksProvider = FutureProvider<List<DueAsk>>((ref) async {
   // What was already answered: an ask never returns for a logged prayer.
   // A failed read counts as nothing logged, so the ask still shows.
   final logged = <String>{};
+  final repo = ref.watch(prayerLogRepositoryProvider);
+  final days = {for (final a in asks) a.day};
+  // Watched before any await: a «نعم، صليت» from the notification (or
+  // another device's sync) takes its ask off home at once, not in a minute.
+  for (final day in days) {
+    ref.watch(dayMarksProvider(day));
+  }
   try {
-    final repo = ref.watch(prayerLogRepositoryProvider);
-    for (final day in {for (final a in asks) a.day}) {
+    for (final day in days) {
       final d = DateTime.tryParse(day);
       if (d == null) continue;
       final marks = await repo.dayMarks(d);
@@ -122,8 +128,11 @@ String _tagOf(DateTime local) =>
 Future<void> answerAsk(WidgetRef ref, DueAsk ask, PrayedHow how) async {
   final day = DateTime.tryParse(ask.day);
   if (day == null) return;
-  await ref.read(prayerLogRepositoryProvider).mark(day, ask.prayer, how);
-  ref.invalidate(dueAsksProvider);
+  // Marking it can take the question, and the card that asked, off the
+  // screen before this goes on.
+  final app = ref.container;
+  await app.read(prayerLogRepositoryProvider).mark(day, ask.prayer, how);
+  app.invalidate(dueAsksProvider);
 }
 
 /// «×» on an ask: it stays closed for the rest of the prayer day.
@@ -580,9 +589,14 @@ class PrayedAskBar extends ConsumerWidget {
                     ),
                     IconButton(
                       key: const ValueKey('prayed-bar-close'),
-                      tooltip: l.prayedClose,
                       onPressed: () => closeAsk(ref, ask),
-                      icon: const Icon(Icons.close, size: 18),
+                      // No tooltip: this bar is above the navigator, where
+                      // there is no overlay to show one (hovering it threw).
+                      icon: Icon(
+                        Icons.close,
+                        size: 18,
+                        semanticLabel: l.prayedClose,
+                      ),
                       visualDensity: VisualDensity.compact,
                       style: IconButton.styleFrom(
                         minimumSize: const Size(30, 30),

@@ -39,7 +39,7 @@ class MushafMap {
       ? tasmeeRoute(c.first.surah, c.first.ayah, c.last.surah, c.last.ayah)
       : bySurah
       ? verseRoute(c.number, 1)
-      : pageRoute(c.number);
+      : pageRoute(c.number, visit: true);
 }
 
 /// Builds the map. [cellsOfVerse] gives each verse (`ayah.id - 1`) its

@@ -148,6 +148,14 @@
 
 1. **iCloud:** تمت (2026-10-26). مفاتيح iCloud (CloudDocuments، الحاوية `iCloud.app.tibyan.tibyan`) في `ios/Runner/Runner.entitlements` و`macos/Runner/DebugProfile.entitlements` و`macos/Runner/Release.entitlements`، ومعها `applinks:altibyan.app` في iOS. بروفايل الآيفون للمتجر الآن «Tibyan AppStore 2026-10». الشاشة تفحص الإتاحة وقت التشغيل كما هي.
 2. **Google:** تمت. Web Client ID في `~/.config/tibyan/google.env` (سطر `TIBYAN_GOOGLE_SERVER_CLIENT_ID=...`، خارج المستودع). كل بناء يمرّره بـ `--dart-define-from-file=$HOME/.config/tibyan/google.env` (فلاتر يقبل ملف ‎.env مباشرة)، مثلًا: `flutter build appbundle --release --build-number=N --dart-define-from-file=$HOME/.config/tibyan/google.env`. بدونه يبقى Google Drive «غير متاح في هذه النسخة».
+2ب. **Google Drive على Apple** (جديد، ٢٨ ديسمبر ٢٠٢٦): iCloud يبقى الأساسي، وGoogle Drive يظهر تحته كزر نصي ثانوي بشعار Google. يحتاج عميل OAuth من نوع **iOS** للحزمة `app.tibyan.tibyan`:
+   - **Google Cloud Console → Google Auth Platform → Clients → Create client → Application type: iOS**، Name: `Tibyan iOS`، Bundle ID: `app.tibyan.tibyan`. لا يحتاج SHA‑1 ولا redirect URI.
+   - **تمت (٢٨ ديسمبر ٢٠٢٦):** العميل `529437425213-3l48h08gmpe94kg53drfe1g2ull55b3k.apps.googleusercontent.com` (نوع iOS، حزمة `app.tibyan.tibyan`، والـ reversed scheme `com.googleusercontent.apps.529437425213-3l48h08gmpe94kg53drfe1g2ull55b3k`). مضاف في `~/.config/tibyan/google.env` سطر `TIBYAN_GOOGLE_IOS_CLIENT_ID=...`، وفي `ios/Runner/Info.plist` و`macos/Runner/Info.plist` عبر `tools/apple/set_google_client.sh`. **مطلوب: أضف نفس السطر إلى سرّ `TIBYAN_GOOGLE_ENV` في GitHub**.
+   - مرة واحدة عند وجود المعرّف: `tools/apple/set_google_client.sh <CLIENT_ID>` يضيف `GIDClientID` ونظام URL العكسي إلى `ios/Runner/Info.plist` و`macos/Runner/Info.plist` (قابل لإعادة التشغيل، ويستبدل القيمة القديمة). تم تشغيله ٢٨ ديسمبر.
+   - بناء Apple يأخذ نفس الملف: `flutter build ios|macos --release --config-only --dart-define-from-file=$HOME/.config/tibyan/google.env ...` قبل `xcodebuild archive`.
+   - على macOS أُضيف `keychain-access-groups` (`$(AppIdentifierPrefix)com.google.GIDSignIn`) إلى `DebugProfile.entitlements` و`Release.entitlements` لأنه شرط مكتبة Google؛ يحتاج أول أرشيف macOS تجربة توقيع.
+   - بلا هذا المعرّف يبقى الاختيار مخفيًّا على Apple، وiCloud وحده يعمل.
+   - التبديل بين المزوّدين يعرض معاينة (عدد ملفات الأجهزة في كل سحابة) ولا يحذف شيئًا من أي منهما؛ وترتيب المنصات في `lib/core/sync/cloud/sync_providers.dart`.
 3. **الساعة:** تمت. `ruby tools/apple/add_watch_target.rb --embed` يضبط التوقيع والأيقونة والإصدار (يتبع إصدار فلاتر تلقائيًا). التفاصيل في `docs/WATCH.md`.
 4. **Wear OS:** تمت. صور الشاشة لقطات حقيقية من المحاكي في `docs/brand/store/screenshots/wear_os/` (`docs/brand/store/src/templates/capture_wear.py`)، والبناء على مسار Wear OS في Play (الخطوات في `docs/WATCH.md`).
 5. **الرفع:** أرشيف iOS وmacOS ورفعهما (طريقة الرفع في الذاكرة وملف handoff)، وحزمة أندرويد إلى Play الداخلي. فقط حين يطلب أحمد.
@@ -157,9 +165,15 @@
 
 ## مرجع تقني (للمطورين)
 
+المزوّد: `lib/core/sync/cloud/sync_providers.dart` يحدد ما تعرضه كل منصة: Apple [iCloud ثم Google Drive]، والبقية [Google Drive]. الاختيار المحفوظ `sync.cloud.provider`؛ التبديل لا يمسح شيئًا ويكتب ملف الجهاز من جديد في المزوّد الجديد.
+
 الكود: `lib/core/sync/cloud/` (المحرك والمخازن) و`lib/features/sync/` (المتحكم والشاشة: الإعدادات > البيانات > «المزامنة»). كل جهاز يكتب ملفه فقط `tibyan-sync-<deviceId>.json` ويقرأ ملفات كل الأجهزة؛ الدمج آخر كتابة تغلب لكل سجل مع شواهد حذف، ودفتر `sync_journal` في user.db. بدون الإعداد أعلاه تعرض الشاشة «غير متاحة في هذه النسخة».
 
-يُزامَن: الفواصل، والختمات وتقدمها، وجلسات القراءة والاستماع، والمسبحة، والحفظ وتقييمات وضع الحفظ، وملاحظات التدبر (`reflection`)، وآخر موضع قراءة (`reading_positions`، بالسورة والآية فيصلح لأي طبعة)، و13 إعدادًا للشكل والوضع والتقليب والبرواز والقارئ. سجل المسبحة اليومي `tasbih_day` صف لكل جهاز (عمود `device`) والعدد اليومي = مجموع الأجهزة، ومنه عدّات الساعة لأنها تُسجَّل على الهاتف. أي ختم زمني أبعد من يوم في المستقبل يُعامل بوقت وصوله.
+يُزامَن: الفواصل، والختمات وتقدمها، وجلسات القراءة والاستماع، والمسبحة، والحفظ وتقييمات وضع الحفظ، وملاحظات التدبر (`reflection`)، وآخر موضع قراءة (`reading_positions`، بالسورة والآية فيصلح لأي طبعة)، و«الاقتراحات» (`suggestion_state` و`feature_usage`)، و«التحميلات» (`download_item`). سجل المسبحة اليومي `tasbih_day` صف لكل جهاز (عمود `device`) والعدد اليومي = مجموع الأجهزة، ومنه عدّات الساعة لأنها تُسجَّل على الهاتف. أي ختم زمني أبعد من يوم في المستقبل يُعامل بوقت وصوله.
+
+الإعدادات (`syncedPrefs` في `sync_records.dart`): كل اختيارات القارئ — المظهر والقراءة والتلاوة والتفاسير والرئيسية والختمة والطبعة والمسبحة (`settings.tasbih.*`)، وسجل البحث (`search.history` و`search.mode`)، و«مواقيت الصلاة» كاملة (`prayer.settings.v1`) والإقامة (`settings.prayerIqama`) و«الأذكار» (`adhkar.settings.v1` وتقدم اليوم `adhkar.progress.v1`). ما يخص الجهاز وحده لا يُزامَن: اللغة، والتعريف وشاشة البداية، وحجم النافذة وسلوك الإغلاق، وموضع المشغل العائم، والتنزيل على بيانات الهاتف، وتقارير الأعطال، وحالة تنبيهات التقييم. من «مواقيت الصلاة» تُستبعد مفاتيح سطح المكتب (`desktopAsked`، `tray`، `login`) عند الرفع وتُحفظ المحلية عند الاستيراد. تقدم أذكار اليوم يُدمج باليوم: الأحدث تاريخًا يفوز، وفي اليوم نفسه يُؤخذ الأكبر لكل عدّاد.
+
+«التحميلات» عبر الأجهزة (`lib/core/downloads/download_registry.dart`): جدول `download_item` (المخطط 15) صف لكل (نوع، معرّف عنصر، جهاز): `pack` و`book` و`tafsir` و`recitation` (المعرّف `rec-<قارئ>-<سورة>`) و`adhan` (slug المؤذن) و`model`. الجهاز يسجّل ما نزّله ويمسح سطره عند الحذف؛ مركز التنزيلات يعرض تحت «منزَّل على أجهزتك الأخرى» ما عند الأجهزة الأخرى وليس هنا بزر تنزيل، وتنبيه مرة واحدة بعد أول مزامنة يجد فيه عناصر (`downloads.fromDevices.noticed`). ملفات التنزيل نفسها لا تُزامَن.
 
 «أماكني» (أماكن القبلة):
 - **الأماكن والغرف:** الجدولان `qibla_place` و`qibla_spot` يتزامنان مع باقي السجلات بالمعرّف `uuid`.
@@ -169,6 +183,13 @@
 - **قراءة Drive:** `readAll` على Google Drive يقرأ ملفات `tibyan-sync-*.json` وحدها.
 
 الكود: `lib/features/prayer/data/qibla_photo_sync.dart`، والتصميم في `docs/superpowers/specs/2026-11-30-qibla-places-design.md`.
+
+«الختمات» (عدة ختمات معًا):
+- **الصيغة لم تتغير:** كل ختمة سجل `khatma` بمعرّفها، وقراءتها في `session_attribution` ووقفاتها في `khatma_pause`، كما في كل إصدار من 0.6.0. نسخة قديمة ونسخة جديدة تتزامنان في الاتجاهين.
+- **مصحف الختمة:** حين يكون للختمة مصحف خاص بها يُكتب `own-mushaf` في العمود `reminder_kinds` من سجلها. العمود موجود من المخطط 5 ولم يُكتب فيه شيء قط، والنسخ القديمة تحفظه وتنقله ولا تقرؤه، فتظل تعرض الختمة بالمصحف المفتوح. لا يُستعمل هذا العمود لغرض آخر.
+- **معرّفات ثابتة:** ما ينشئه كل جهاز وحده (الختمة التي تبدأ بعد اكتمال سابقتها، ونسبة جلسة القراءة إلى ختمة، وسجل الختمات القديم) معرّفه مشتق من أصله (`stableUuid`)، فلا يتكرر إن أنشأه جهازان.
+- **بعد كل مزامنة:** تُكمَّل الختمة التي اجتمعت قراءتها كاملة من جهازين، وتبقى ختمة أساسية واحدة: الأقدم إنشاءً.
+- **الحد المعروف:** تعديل خطة الختمة نفسها على جهازين بين مزامنتين يبقى منه آخر تعديل، والقراءة لا تضيع لأنها سجلات مستقلة.
 
 الختمة الجماعية لا تستخدم هذه المزامنة: هي بلينك ومن غير حسابات، وخادمها في `training-platform/app/group_khatma.py` (القرار في `docs/plan/post-launch-roadmap.md`).
 

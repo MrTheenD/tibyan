@@ -22,6 +22,9 @@ class AdhanPresenter {
   String? _queued;
   bool _busy = false;
 
+  /// An adhan is on screen, or on its way there.
+  bool get showing => _current != null;
+
   @visibleForTesting
   ({PrayerKind prayer, DateTime at})? get missed => _missed;
 

@@ -96,8 +96,10 @@ class PrayedAsks {
     AppLocalizations l, {
     DateTime? now,
     PrayerPlace? place,
+    PrayerLogRepository? log,
   }) async {
-    final asks = planPrayedAsks(plan, iqama, now ?? DateTime.now());
+    var asks = planPrayedAsks(plan, iqama, now ?? DateTime.now());
+    if (log != null) asks = await withoutLogged(asks, log);
     if (_android) {
       await native.schedulePrayedAsks([
         for (final a in asks)
@@ -118,12 +120,42 @@ class PrayedAsks {
     final fln = await plugin();
     if (fln == null) return asks;
     final file = (await queueFile())?.path;
-    for (var id = prayedAskIdBase; id < prayedAskIdLimit; id++) {
+    var old = {for (var i = prayedAskIdBase; i < prayedAskIdLimit; i++) i};
+    if (Platform.isMacOS || Platform.isIOS) {
+      // Each cancel waits for the system's notification service on the main
+      // thread; one per possible id held a slow Mac for seconds at launch.
+      // Only the ones that exist, then.
+      try {
+        old = old.intersection({
+          for (final r in await fln.pendingNotificationRequests()) r.id,
+          for (final r in await fln.getActiveNotifications()) ?r.id,
+        });
+      } catch (_) {
+        // Not told which exist: all of them, as elsewhere.
+      }
+    }
+    for (final id in old) {
       try {
         await fln.cancel(id: id);
       } catch (_) {}
     }
-    for (final a in asks) {
+    // Apple keeps the app's 64 soonest pending notifications and drops the
+    // rest. The prayer alerts are scheduled first and take up to
+    // [appleMaxPrayerAlerts]; the asks get only the slots left, so they
+    // cannot push the end of the prayer plan out of the system's window.
+    var room = asks.length;
+    if (Platform.isMacOS || Platform.isIOS) {
+      try {
+        final pending = await fln.pendingNotificationRequests();
+        final others = pending
+            .where((r) => r.id < prayedAskIdBase || r.id >= prayedAskIdLimit)
+            .length;
+        room = (64 - others).clamp(0, asks.length);
+      } catch (_) {
+        room = 0;
+      }
+    }
+    for (final a in asks.take(room)) {
       try {
         await fln.zonedSchedule(
           id: a.id,
@@ -152,6 +184,28 @@ class PrayedAsks {
       } catch (_) {}
     }
     return asks;
+  }
+
+  /// [asks] without the prayers already marked in «صلواتي»: marking one
+  /// from the app takes its notification off the schedule (and off the
+  /// screen) at once, and it never comes back.
+  static Future<List<PrayedAskPlan>> withoutLogged(
+    List<PrayedAskPlan> asks,
+    PrayerLogRepository log,
+  ) async {
+    if (asks.isEmpty) return asks;
+    final marks = <String, Map<PrayerKind, PrayedHow>>{};
+    final out = <PrayedAskPlan>[];
+    for (final a in asks) {
+      final d = DateTime.tryParse(a.day);
+      if (d == null) {
+        out.add(a);
+        continue;
+      }
+      final m = marks[a.day] ??= await log.dayMarks(d);
+      if (!m.containsKey(a.prayer)) out.add(a);
+    }
+    return out;
   }
 
   /// Marks every prayer «نعم، صليت» kept, unless it is already marked

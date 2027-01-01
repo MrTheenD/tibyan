@@ -17,6 +17,7 @@ import 'package:tibyan/core/theme/theme_registry.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
 import 'package:tibyan/features/hifz/hifz_providers.dart';
 import 'package:tibyan/features/home/home_screen.dart';
+import 'package:tibyan/features/home/whats_new_seen.dart';
 import 'package:tibyan/features/khatma/khatma_providers.dart';
 import 'package:tibyan/features/mushaf/mushaf_providers.dart';
 import 'package:tibyan/features/suggestions/suggestion_providers.dart';
@@ -52,7 +53,7 @@ void main() {
   }) async {
     SharedPreferences.setMockInitialValues({
       'settings.onboardingDone': true,
-      'app.whatsNewSeen': 'all',
+      whatsNewSeenKey: whatsNewId,
       'settings.interfaceStyle': style.name,
       'settings.elderlyMode': elderly,
     });

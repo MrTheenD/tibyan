@@ -10,6 +10,7 @@
 //   dart    (default) consent «agree»: one handled + one uncaught Dart error.
 //   native  consent «agree»: crashes natively on the first launch; launch
 //           again (same mode) and the crash report is sent then.
+//   both    «dart», then «native» (.github/workflows/windows-crash-probe.yml).
 //   optout  consent «no»: tries to report; nothing must arrive.
 import 'dart:async';
 import 'dart:io';
@@ -34,7 +35,7 @@ Future<void> main() async {
       StateError('crash-report probe (opt-out, must not arrive) $os $stamp'),
     );
     status = 'Opt-out probe $stamp: nothing sent';
-  } else if (_mode == 'native') {
+  } else if (_mode == 'native' || _mode == 'both') {
     // ignore: avoid_print
     print('[crash-probe] native mode: starting SDK');
     await CrashReporting.apply(optIn: true);
@@ -46,6 +47,14 @@ Future<void> main() async {
       status = 'Relaunched after native crash: report sent on start';
     } else {
       marker.createSync(recursive: true);
+      if (_mode == 'both') {
+        CrashReporting.screenOpened('/probe/:id');
+        try {
+          throw StateError('crash-report probe (handled) $os $stamp');
+        } catch (e, st) {
+          await Sentry.captureException(e, stackTrace: st);
+        }
+      }
       // Time to detach a debugger: native crashes are not recorded while
       // one is attached.
       // ignore: avoid_print

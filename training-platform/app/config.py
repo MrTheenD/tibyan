@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     # Public progress counter on the training home page.
     training_goal_minutes: int = 600
 
+    # Optional promotional-site measurement. Empty leaves GA4 disabled.
+    site_ga4_measurement_id: str = ""
+
     # Public origin used for meta/share tags.
     site_url: str = "https://train.altibyan.app"
     # Origin of the public credits API and its logo URLs (/api/credits).

@@ -62,8 +62,153 @@ class PlayerBar extends ConsumerWidget {
         ? l.surahWord(surah)
         : '${l.surahWord(surah)} | ${digits(s.ayah!)}';
     final repeating = s.timed && (s.repeat != 1 || s.repeatsVerseInRange);
+    final cumulative = s.cumulative;
+    final times =
+        cumulative?.times(verseRepeat: s.verseRepeat, repeat: s.repeat) ?? 1;
     // Verses go right to left in Arabic: "previous" points right there.
     final rtl = Directionality.of(context) == TextDirection.rtl;
+
+    // On a narrow bar the surah's name goes without the word «سورة», and
+    // the cumulative repeat's progress in a short form; a screen reader
+    // hears both in full.
+    final briefWhere = clip != null
+        ? where
+        : s.ayah == null
+        ? surah
+        : '$surah | ${digits(s.ayah!)}';
+    String progress(String Function(String, String, String, String) form) =>
+        form(
+          digits(cumulative!.step),
+          digits(cumulative.steps),
+          digits(cumulative.pass + 1),
+          times == 0 ? '∞' : digits(times),
+        );
+    final line = s.error != null
+        ? l.playerError
+        : clip != null
+        ? contentCredit(clip.source, lang)
+        : cumulative != null
+        ? progress(l.repeatProgressCumulative)
+        : repeating && s.repeatsVerseInRange
+        ? l.repeatProgressVerse(
+            digits(s.verseRepeatDone + 1),
+            s.verseRepeat == 0 ? '∞' : digits(s.verseRepeat),
+            digits(s.repeatDone + 1),
+            s.repeat == 0 ? '∞' : digits(s.repeat),
+          )
+        : repeating
+        ? l.repeatProgress(
+            digits(s.repeatDone + 1),
+            s.repeat == 0 ? '∞' : digits(s.repeat),
+          )
+        : reciter == null
+        ? ''
+        : reciterLabel(context, reciter);
+    final briefLine = s.error == null && clip == null && cumulative != null
+        ? progress(l.repeatProgressCumulativeShort)
+        : line;
+
+    Widget whereText({bool brief = false}) => Semantics(
+      liveRegion: true,
+      child: MetaText(
+        brief ? briefWhere : where,
+        semanticsLabel: brief ? spokenMeta(where) : null,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: t.playerFg, fontWeight: FontWeight.w700),
+      ),
+    );
+    // Live: an error or the repeat count is announced.
+    Widget lineText({bool brief = false}) => Semantics(
+      liveRegion: true,
+      child: MetaText(
+        brief ? briefLine : line,
+        semanticsLabel: brief ? spokenMeta(line) : null,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: t.playerFg.withValues(alpha: 0.8),
+          fontSize: _lineSize,
+        ),
+      ),
+    );
+    final counts =
+        s.error == null && clip == null && (cumulative != null || repeating);
+    void openSheet() => showPlayerSheet(sheetContext?.call() ?? context);
+
+    final close = IconButton(
+      tooltip: l.stopListening,
+      onPressed: c.stop,
+      icon: Icon(Icons.close, color: t.playerFg),
+    );
+    // The reciter's photo in a circle, while a recitation (not a clip from
+    // another source) plays. Their name is read beside it.
+    final avatar = reciter == null || clip != null
+        ? null
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: t.playerFg.withValues(alpha: .35),
+                width: 1.5,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(2),
+              child: ReciterAvatar(
+                id: reciter.id,
+                name: reciterLabel(context, reciter),
+                size: 40,
+              ),
+            ),
+          );
+    final controls = [
+      if (s.timed)
+        IconButton(
+          tooltip: l.previousVerse,
+          onPressed: () => c.step(-1),
+          icon: Icon(
+            rtl ? Icons.skip_next : Icons.skip_previous,
+            color: t.playerFg,
+          ),
+        ),
+      s.loading
+          ? Padding(
+              padding: const EdgeInsets.all(12),
+              child: SizedBox.square(
+                dimension: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: t.playerFg,
+                  semanticsLabel: l.loadingLabel,
+                ),
+              ),
+            )
+          : IconButton.filled(
+              tooltip: s.playing ? l.pause : l.resume,
+              isSelected: s.playing,
+              onPressed: c.toggle,
+              style: IconButton.styleFrom(
+                backgroundColor: t.playerFg,
+                foregroundColor: t.player,
+              ),
+              icon: Icon(s.playing ? Icons.pause : Icons.play_arrow),
+            ),
+      if (s.timed)
+        IconButton(
+          tooltip: l.nextVerse,
+          onPressed: () => c.step(1),
+          icon: Icon(
+            rtl ? Icons.skip_previous : Icons.skip_next,
+            color: t.playerFg,
+          ),
+        ),
+      IconButton(
+        tooltip: l.playerSettings,
+        onPressed: openSheet,
+        icon: Icon(Icons.tune, color: t.playerFg),
+      ),
+    ];
 
     return Material(
       color: t.player,
@@ -71,145 +216,137 @@ class PlayerBar extends ConsumerWidget {
       borderRadius: BorderRadius.circular(24),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
-        child: Row(
-          children: [
-            IconButton(
-              tooltip: l.stopListening,
-              onPressed: c.stop,
-              icon: Icon(Icons.close, color: t.playerFg),
-            ),
-            // The reciter's photo in a circle, while a recitation (not a
-            // clip from another source) plays. Their name is read below.
-            if (reciter != null && clip == null)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 10),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: t.playerFg.withValues(alpha: .35),
-                      width: 1.5,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final scaler = MediaQuery.textScalerOf(context);
+            if (_stacks(box.maxWidth + 12, scaler)) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // «ضبط المشغل» below does the same for a screen reader.
+                  InkWell(
+                    excludeFromSemantics: true,
+                    onTap: openSheet,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: _twoLines(scaler)
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                whereText(brief: true),
+                                lineText(brief: true),
+                              ],
+                            )
+                          : Row(
+                              children: [
+                                // A count is read whole; a name or a credit
+                                // gives way to the surah and the verse.
+                                if (counts) ...[
+                                  Expanded(child: whereText(brief: true)),
+                                  const SizedBox(width: 12),
+                                  ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxWidth: box.maxWidth * .62,
+                                    ),
+                                    child: lineText(brief: true),
+                                  ),
+                                ] else ...[
+                                  ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxWidth: box.maxWidth * .62,
+                                    ),
+                                    child: whereText(brief: true),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Align(
+                                      alignment: AlignmentDirectional.centerEnd,
+                                      child: lineText(brief: true),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                     ),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(2),
-                    child: ReciterAvatar(
-                      id: reciter.id,
-                      name: reciterLabel(context, reciter),
-                      size: 40,
-                    ),
-                  ),
-                ),
-              ),
-            Expanded(
-              child: InkWell(
-                onTap: () => showPlayerSheet(sheetContext?.call() ?? context),
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
+                  Row(
                     children: [
-                      Semantics(
-                        liveRegion: true,
-                        child: MetaText(
-                          where,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: t.playerFg,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      // Live: an error or the repeat count is announced.
-                      Semantics(
-                        liveRegion: true,
-                        child: MetaText(
-                          s.error != null
-                              ? l.playerError
-                              : clip != null
-                              ? contentCredit(clip.source, lang)
-                              : repeating && s.repeatsVerseInRange
-                              ? l.repeatProgressVerse(
-                                  digits(s.verseRepeatDone + 1),
-                                  s.verseRepeat == 0
-                                      ? '∞'
-                                      : digits(s.verseRepeat),
-                                  digits(s.repeatDone + 1),
-                                  s.repeat == 0 ? '∞' : digits(s.repeat),
-                                )
-                              : repeating
-                              ? l.repeatProgress(
-                                  digits(s.repeatDone + 1),
-                                  s.repeat == 0 ? '∞' : digits(s.repeat),
-                                )
-                              : reciter == null
-                              ? ''
-                              : reciterLabel(context, reciter),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: t.playerFg.withValues(alpha: 0.8),
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
+                      close,
+                      if (avatar != null && box.maxWidth >= 292) avatar,
+                      const Spacer(),
+                      ...controls,
                     ],
                   ),
-                ),
-              ),
-            ),
-            if (s.timed)
-              IconButton(
-                tooltip: l.previousVerse,
-                onPressed: () => c.step(-1),
-                icon: Icon(
-                  rtl ? Icons.skip_next : Icons.skip_previous,
-                  color: t.playerFg,
-                ),
-              ),
-            s.loading
-                ? Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: SizedBox.square(
-                      dimension: 24,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: t.playerFg,
-                        semanticsLabel: l.loadingLabel,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                close,
+                if (avatar != null)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 10),
+                    child: avatar,
+                  ),
+                Expanded(
+                  child: InkWell(
+                    onTap: openSheet,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [whereText(), lineText()],
                       ),
                     ),
-                  )
-                : IconButton.filled(
-                    tooltip: s.playing ? l.pause : l.resume,
-                    isSelected: s.playing,
-                    onPressed: c.toggle,
-                    style: IconButton.styleFrom(
-                      backgroundColor: t.playerFg,
-                      foregroundColor: t.player,
-                    ),
-                    icon: Icon(s.playing ? Icons.pause : Icons.play_arrow),
                   ),
-            if (s.timed)
-              IconButton(
-                tooltip: l.nextVerse,
-                onPressed: () => c.step(1),
-                icon: Icon(
-                  rtl ? Icons.skip_previous : Icons.skip_next,
-                  color: t.playerFg,
                 ),
-              ),
-            IconButton(
-              tooltip: l.playerSettings,
-              onPressed: () => showPlayerSheet(sheetContext?.call() ?? context),
-              icon: Icon(Icons.tune, color: t.playerFg),
-            ),
-          ],
+                ...controls,
+              ],
+            );
+          },
         ),
       ),
     );
+  }
+
+  static const double _lineSize = 12;
+
+  /// Whether a bar [width] wide has its text above its buttons: beside
+  /// them and the photo (about 310) there is no room to read it.
+  static bool _stacks(double width, TextScaler scaler) =>
+      width < 320 + scaler.scale(180);
+
+  /// Whether that text is on two lines, for larger text.
+  static bool _twoLines(TextScaler scaler) => scaler.scale(100) > 105;
+
+  /// The room a bar [width] wide takes at the foot of a screen, with a small
+  /// gap above it: for the screens that keep their content clear of it.
+  static double roomFor(BuildContext context, double width) {
+    final scaler = MediaQuery.textScalerOf(context);
+    if (!_stacks(width, scaler)) return 68;
+    double height(double size) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: ' ',
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontSize: size),
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      final h = painter.height;
+      painter.dispose();
+      return h;
+    }
+
+    return height(14) +
+        (_twoLines(scaler) ? height(_lineSize) : 0) +
+        48 +
+        8 +
+        12;
   }
 }
 
@@ -565,17 +702,28 @@ class PlayerOptions extends ConsumerWidget {
             label: Text(l.chooseRepeatRange),
             onPressed: () => showAyahRepeatSheet(
               context,
-              surah: s.surah,
-              from: s.rangeFrom ?? s.ayah ?? 1,
-              to: s.rangeTo ?? s.ayah,
+              surah: s.cumulative?.verses.first.surah ?? s.surah,
+              from:
+                  s.cumulative?.verses.first.ayah ?? s.rangeFrom ?? s.ayah ?? 1,
+              to: s.cumulative?.verses.last.ayah ?? s.rangeTo ?? s.ayah,
+              toSurah: s.cumulative?.verses.last.surah,
               reciterId: s.reciterId,
             ),
           ),
           const SizedBox(height: 12),
         ],
         if (!playing || s.timed) ...[
-          Semantics(header: true, child: Text(l.repeatLabel, style: title)),
-          Text(l.repeatHint, style: hint),
+          Semantics(
+            header: true,
+            child: Text(
+              s.cumulative == null ? l.repeatLabel : l.repeatGathered,
+              style: title,
+            ),
+          ),
+          Text(
+            s.cumulative == null ? l.repeatHint : l.repeatGatheredForeverHint,
+            style: hint,
+          ),
           const SizedBox(height: 6),
           chips<int>(
             [
@@ -589,13 +737,18 @@ class PlayerOptions extends ConsumerWidget {
           if (s.rangeTo != null) ...[
             Semantics(
               header: true,
-              child: Text(l.repeatEachVerse, style: title),
+              child: Text(
+                s.cumulative == null ? l.repeatEachVerse : l.repeatNewVerse,
+                style: title,
+              ),
             ),
             const SizedBox(height: 6),
             chips<int>(
               [
                 for (final n in repeatCounts)
-                  (n, n == 0 ? l.repeatForever : l.repeatTimes(digits(n))),
+                  // The new verse leads on to the verses gathered.
+                  if (n != 0 || s.cumulative == null)
+                    (n, n == 0 ? l.repeatForever : l.repeatTimes(digits(n))),
               ],
               s.verseRepeat,
               c.setVerseRepeat,

@@ -28,6 +28,8 @@ class ArtPageFrame extends StatelessWidget {
     this.onHizbTap,
     this.onSurahTap,
     this.onSurahLongPress,
+    this.onJuzLongPress,
+    this.onHizbLongPress,
     this.onBannerLongPress,
     this.onPageTap,
     this.linePadding,
@@ -52,8 +54,12 @@ class ArtPageFrame extends StatelessWidget {
   final VoidCallback? onHizbTap;
   final VoidCallback? onSurahTap;
 
-  /// A long press on the surah's name (shares the surah as pictures).
+  /// A long press on the surah's name (sharing and printing it).
   final VoidCallback? onSurahLongPress;
+
+  /// A long press on the juz, and on the hizb: the same for them.
+  final VoidCallback? onJuzLongPress;
+  final VoidCallback? onHizbLongPress;
 
   /// A long press on a surah's banner inside the page, with its number.
   final void Function(int surah)? onBannerLongPress;
@@ -145,13 +151,21 @@ class ArtPageFrame extends StatelessWidget {
                                 label: l.juzLabel(digits(info.juz)),
                                 fontSize: 12.5,
                                 onTap: onJuzTap,
+                                onLongPress: onJuzLongPress,
                               ),
                               if (info.hizb case final hizb?) ...[
                                 FrameStar(color: t.marker),
                                 _SmallTap(
-                                  label: l.hizbLabel(digits(hizb)),
+                                  label: hizbShort(
+                                    l,
+                                    digits,
+                                    hizb,
+                                    info.quarter,
+                                  ),
+                                  semanticLabel: hizbSpoken(l, digits, info),
                                   fontSize: 12.5,
                                   onTap: onHizbTap,
+                                  onLongPress: onHizbLongPress,
                                 ),
                               ],
                             ],
@@ -189,9 +203,13 @@ class _SmallTap extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.bold = false,
+    this.semanticLabel,
   });
 
   final String label;
+
+  /// What a screen reader says instead of [label].
+  final String? semanticLabel;
   final double fontSize;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -200,7 +218,7 @@ class _SmallTap extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: onTap != null,
-    label: label,
+    label: semanticLabel ?? label,
     excludeSemantics: true,
     onTap: onTap,
     onLongPress: onLongPress,

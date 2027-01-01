@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -61,6 +62,93 @@ void main() {
     expect(o.enableNativeCrashHandling, isTrue);
     expect(o.tracesSampleRate, 0);
     expect(o.beforeSend, isNotNull);
+  });
+
+  group('Windows', () {
+    test('sends the screens opened and no other step', () {
+      expect(
+        CrashReporting.navigationOnly(
+          Breadcrumb(category: 'console', message: 'typed words'),
+        ),
+        isNull,
+      );
+      final crumb = CrashReporting.navigationOnly(
+        Breadcrumb(
+          category: 'navigation',
+          message: 'x',
+          data: {'from': '/', 'to': '/search?q=words', 'to_arguments': 'words'},
+        ),
+      )!;
+      expect(crumb.message, isNull);
+      expect(crumb.data, {'from': '/', 'to': '/search'});
+    });
+
+    test('takes names, queries and quoted text out of error texts', () {
+      String? clean(String type, String value) => CrashReporting.scrubWindows(
+        SentryEvent(
+          exceptions: [SentryException(type: type, value: value)],
+        ),
+      ).exceptions!.single.value;
+      expect(
+        clean(
+          'PathAccessException',
+          r"path = 'C:\Users\Ahmed Ali\AppData\x.db'",
+        ),
+        r"path = 'C:\Users\_\AppData\x.db'",
+      );
+      expect(
+        clean('ClientException', 'failed, uri=https://x.test/a?token=abc'),
+        'failed, uri=https://x.test/a',
+      );
+      expect(clean('FormatException', 'Bad number\nmy words\n^'), 'Bad number');
+    });
+
+    test('Dart frames keep the address their library was loaded at', () {
+      final event = CrashReporting.scrubWindows(
+        SentryEvent(
+          debugMeta: DebugMeta(
+            images: [
+              DebugImage(
+                type: 'elf',
+                imageAddr: '0x1000',
+                codeFile: 'data/app.so',
+              ),
+            ],
+          ),
+          exceptions: [
+            SentryException(
+              type: 'StateError',
+              value: 'x',
+              stackTrace: SentryStackTrace(
+                frames: [
+                  SentryStackFrame(
+                    platform: 'native',
+                    instructionAddr: '0x1010',
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+      expect(
+        event.exceptions!.single.stackTrace!.frames.single.imageAddr,
+        '0x1000',
+      );
+    });
+
+    test('its filters are the ones in use there, and only there', () {
+      Breadcrumb? through(TargetPlatform platform) {
+        debugDefaultTargetPlatformOverride = platform;
+        final o = SentryFlutterOptions();
+        CrashReporting.configure(o);
+        debugDefaultTargetPlatformOverride = null;
+        return o.beforeBreadcrumb!(Breadcrumb(category: 'console'), Hint());
+      }
+
+      expect(through(TargetPlatform.windows), isNull);
+      expect(through(TargetPlatform.android), isNotNull);
+    });
   });
 
   group('consent', () {

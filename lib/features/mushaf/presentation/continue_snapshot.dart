@@ -512,6 +512,7 @@ Future<void> warmMushafPage(
   MushafEdition edition,
   int page,
 ) async {
+  final app = ref.container;
   final common = (
     ref.read(pageAyahsProvider(page).future),
     ref.read(frameInfoProvider(page).future),
@@ -534,7 +535,7 @@ Future<void> warmMushafPage(
       await (
         SvgCompiler.prewarm(svg, 'page $page'),
         SvgCompiler.prewarm(markersOnly(svg), 'page $page markers'),
-        ref.read(svgPageGeometryProvider(page).future),
+        app.read(svgPageGeometryProvider(page).future),
       ).wait;
   }
   await common;

@@ -1,7 +1,7 @@
 <!doctype html>
 {% set ar = lang == 'ar' %}
-{% set title = 'تحميل تبيان | تبيان' if ar else 'Download Tibyan | Tibyan' %}
-{% set desc = 'نزّل تبيان على أندرويد وآيفون وآيباد وماك وويندوز ولينكس، من المتاجر الرسمية أو مباشرة.' if ar else 'Get Tibyan on Android, iPhone, iPad, Mac, Windows and Linux, from the official stores or directly.' %}
+{% set title = 'تحميل تطبيق تبيان للقرآن الكريم' if ar else 'Download Tibyan Quran App' %}
+{% set desc = 'حمّل تطبيق تبيان المجاني للقرآن الكريم من المتاجر الرسمية لأندرويد وآيفون وآيباد وماك وويندوز، أو نزّل ملفات APK وويندوز ولينكس مباشرة.' if ar else 'Download the free Tibyan Quran app from official stores for Android, iPhone, iPad, Mac and Windows, or get direct downloads for Android, Windows and Linux.' %}
 <html lang="{{ lang }}" dir="{{ dir }}">
 <head>
   <meta charset="utf-8">
@@ -19,7 +19,12 @@
   <meta property="og:url" content="https://altibyan.app{{ prefix }}/download">
   <meta property="og:image" content="https://altibyan.app/static/coming-soon-share.png?v=3">
   <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:locale" content="{{ 'ar_EG' if ar else 'en_US' }}">
+  <meta property="og:locale:alternate" content="{{ 'en_US' if ar else 'ar_EG' }}">
   {% include "_site_head.html" %}
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"SoftwareApplication","name":{{ ('تبيان – القرآن الكريم' if ar else 'Tibyan – The Holy Quran') | tojson }},"description":{{ desc | tojson }},"url":"https://altibyan.app{{ prefix }}/download","operatingSystem":"Android, iOS, iPadOS, macOS, Windows, Linux","applicationCategory":"ReferenceApplication","offers":{"@type":"Offer","price":0}}
+  </script>
   <link rel="stylesheet" href="/static/pages.css?v={{ asset_v }}">
 </head>
 <body class="x x-inner">
@@ -27,7 +32,7 @@
 {% macro card(s) -%}
   <div class="dl-item{% if s.os == my_os %} is-mine{% endif %}" data-os="{{ s.os }}">
     {% if s.live %}
-    <a class="dl-btn" href="{{ s.url }}"{% if s.url.startswith('http') %} rel="noopener"{% endif %}>
+    <a class="dl-btn" href="{{ s.url }}"{% if s.url.startswith('http') %} rel="noopener"{% endif %}{% if s in stores.STORES %} data-store-platform="{{ s.key }}" data-store-placement="download_stores"{% endif %}>
       {{ store_icon(s.os, s.key) }}
       <span class="dl-name">{{ s.name(ar) }}</span>
       <span class="dl-kind">{{ s.kind(ar) }}</span>
@@ -52,8 +57,9 @@
 
     <section class="install" aria-labelledby="download-title">
       <p class="coming-label"><span class="star" aria-hidden="true"></span>{{ 'التحميل' if ar else 'Download' }}</p>
-      <h1 id="download-title" class="install-title">{{ 'نزّل تبيان على جهازك' if ar else 'Get Tibyan on your device' }}</h1>
+      <h1 id="download-title" class="install-title">{{ 'تحميل تطبيق تبيان للقرآن الكريم' if ar else 'Download the Tibyan Quran app' }}</h1>
       <p class="install-lead">{{ 'تبيان مجاني بلا إعلانات على كل الأنظمة. اختر المتجر الرسمي لجهازك، أو نزّل الملف مباشرة.' if ar else 'Tibyan is free and ad-free on every platform. Pick the official store for your device, or download the file directly.' }}</p>
+      <p><a href="#stores-title">{{ 'انتقل إلى روابط المتاجر الرسمية' if ar else 'Jump to official store links' }}</a></p>
     </section>
 
     <section class="downloads" aria-labelledby="stores-title">

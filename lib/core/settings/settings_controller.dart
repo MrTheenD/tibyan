@@ -4,10 +4,12 @@ import 'package:flutter/widgets.dart' show Offset;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../crash/crash_reporting.dart';
 import '../theme/app_theme.dart';
 import '../theme/interface_style.dart';
 import '../theme/theme_registry.dart';
-import '../../features/home/whats_new.dart' show whatsNewId, whatsNewSeenKey;
+import '../../features/home/whats_new_seen.dart'
+    show markWhatsNewSeen, whatsNewSeenKey;
 import '../../features/khatma/domain/khatmah.dart' show CountingMode;
 import 'app_settings.dart';
 
@@ -36,7 +38,7 @@ class SettingsController extends Notifier<AppSettings> {
   static const _kMode = 'settings.mode';
   static const _kUiFont = 'settings.uiFont';
   static const _kLanguage = 'settings.language';
-  static const _kCrash = 'settings.crashReportsOptIn';
+  static const _kCrash = CrashReporting.optInKey;
   static const _kOnboarding = 'settings.onboardingDone';
   static const _kEdition = 'settings.edition';
   static const _kKeepOn = 'settings.keepScreenOn';
@@ -60,10 +62,12 @@ class SettingsController extends Notifier<AppSettings> {
   static const _kRepeat = 'settings.repeat';
   static const _kRepeatSilence = 'settings.repeatSilence';
   static const _kVerseRepeat = 'settings.verseRepeat';
+  static const _kRepeatCumulative = 'settings.repeatCumulative';
   static const _kPlaybackSpeed = 'settings.playbackSpeed';
   static const _kUnderVerse = 'settings.underVerse';
   static const _kSplitTranslation = 'settings.splitTranslation';
   static const _kTwoPageSpread = 'settings.twoPageSpread';
+  static const _kZoomControls = 'settings.zoomControls';
   static const _kLandscapeFit = 'settings.landscapeFit';
   static const _kOneVerseAuto = 'settings.oneVerseAutoSeconds';
   static const _kElderly = 'settings.elderlyMode';
@@ -187,6 +191,7 @@ class SettingsController extends Notifier<AppSettings> {
       repeat: _prefs.getInt(_kRepeat) ?? 1,
       repeatSilence: _prefs.getInt(_kRepeatSilence) ?? 0,
       verseRepeat: _prefs.getInt(_kVerseRepeat) ?? 1,
+      repeatCumulative: _prefs.getBool(_kRepeatCumulative) ?? false,
       playbackSpeed: _prefs.getDouble(_kPlaybackSpeed) ?? 1.0,
       underVerse: [
         for (final id in _prefs.getStringList(_kUnderVerse) ?? const <String>[])
@@ -194,6 +199,7 @@ class SettingsController extends Notifier<AppSettings> {
       ],
       splitTranslation: _prefs.getBool(_kSplitTranslation) ?? false,
       twoPageSpread: _prefs.getBool(_kTwoPageSpread) ?? true,
+      zoomControls: _prefs.getBool(_kZoomControls) ?? true,
       landscapeFit:
           _enumByName(LandscapeFit.values, _prefs.getString(_kLandscapeFit)) ??
           LandscapeFit.width,
@@ -364,9 +370,10 @@ class SettingsController extends Notifier<AppSettings> {
 
   Future<void> completeOnboarding() async {
     state = state.copyWith(onboardingDone: true);
-    await _prefs.setBool(_kOnboarding, true);
     // A new reader meets everything at once: no «what's new» for them.
-    await _prefs.setString(whatsNewSeenKey, whatsNewId);
+    // Kept first, so a stop between the two never makes them an old one.
+    await markWhatsNewSeen(_prefs);
+    await _prefs.setBool(_kOnboarding, true);
   }
 
   Future<void> setEdition(MushafEdition edition) async {
@@ -515,6 +522,11 @@ class SettingsController extends Notifier<AppSettings> {
     await _prefs.setInt(_kVerseRepeat, times);
   }
 
+  Future<void> setRepeatCumulative(bool on) async {
+    state = state.copyWith(repeatCumulative: on);
+    await _prefs.setBool(_kRepeatCumulative, on);
+  }
+
   Future<void> setRepeat(int times) async {
     state = state.copyWith(repeat: times);
     await _prefs.setInt(_kRepeat, times);
@@ -536,6 +548,11 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setTwoPageSpread(bool on) async {
     state = state.copyWith(twoPageSpread: on);
     await _prefs.setBool(_kTwoPageSpread, on);
+  }
+
+  Future<void> setZoomControls(bool on) async {
+    state = state.copyWith(zoomControls: on);
+    await _prefs.setBool(_kZoomControls, on);
   }
 
   Future<void> setLandscapeFit(LandscapeFit value) async {

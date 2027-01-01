@@ -18,6 +18,7 @@ class _FocusTopBar extends StatelessWidget {
     required this.actions,
     required this.onIndex,
     required this.onGoTo,
+    this.onLongPress,
     this.wird,
   });
 
@@ -37,6 +38,10 @@ class _FocusTopBar extends StatelessWidget {
 
   /// A tap on the surah, the juz or the hizb: the index.
   final VoidCallback onIndex;
+
+  /// A long press on the surah, the juz or the hizb (of the first page on
+  /// screen): sharing and printing it.
+  final void Function(PrintScopeKind kind, FrameInfo info)? onLongPress;
 
   /// A tap on the page number: go to another page.
   final VoidCallback onGoTo;
@@ -60,40 +65,59 @@ class _FocusTopBar extends StatelessWidget {
       height: 1.2,
       color: t.ink,
     );
+    Widget shrink(Widget child, AlignmentDirectional at) =>
+        FittedBox(fit: BoxFit.scaleDown, alignment: at, child: child);
+    // The surah, the juz and the hizb open the index; the page number,
+    // going to a page.
+    Widget tappable(
+      Widget child,
+      VoidCallback onTap,
+      String label, {
+      PrintScopeKind? kind,
+    }) {
+      final long = kind == null || first == null || onLongPress == null
+          ? null
+          : () => onLongPress!(kind, first);
+      return Semantics(
+        button: true,
+        label: label,
+        onTap: onTap,
+        onLongPress: long,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: long,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: child,
+          ),
+        ),
+      );
+    }
+
+    // The juz and the hizb side by side, each pressed on its own.
     final where = first == null
         ? null
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(l.juzLabel(digits(first.juz))),
-              if (first.quarter != null || first.hizb != null) ...[
+              tappable(
+                Text(l.juzLabel(digits(first.juz))),
+                onIndex,
+                l.indexTitle,
+                kind: PrintScopeKind.juz,
+              ),
+              if (first.hizb case final hizb?) ...[
                 FrameStar(color: t.marker),
-                Text(
-                  first.quarter != null
-                      ? _quarterShort(l, digits, first.quarter!)
-                      : l.hizbLabel(digits(first.hizb!)),
+                tappable(
+                  Text(hizbShort(l, digits, hizb, first.quarter)),
+                  onIndex,
+                  l.indexTitle,
+                  kind: PrintScopeKind.hizb,
                 ),
               ],
             ],
           );
-    Widget shrink(Widget child, AlignmentDirectional at) =>
-        FittedBox(fit: BoxFit.scaleDown, alignment: at, child: child);
-    // The surah, the juz and the hizb open the index; the page number,
-    // going to a page.
-    Widget tappable(Widget child, VoidCallback onTap, String label) =>
-        Semantics(
-          button: true,
-          label: label,
-          onTap: onTap,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              child: child,
-            ),
-          ),
-        );
     final info = SizedBox(
       height: elderly ? elderlyHeight : height,
       child: DefaultTextStyle.merge(
@@ -115,6 +139,7 @@ class _FocusTopBar extends StatelessWidget {
                 ),
                 onIndex,
                 l.indexTitle,
+                kind: PrintScopeKind.surah,
               ),
             ),
             tappable(
@@ -130,11 +155,7 @@ class _FocusTopBar extends StatelessWidget {
             ),
             ?switch (where) {
               final w? => Flexible(
-                child: tappable(
-                  shrink(w, AlignmentDirectional.center),
-                  onIndex,
-                  l.indexTitle,
-                ),
+                child: shrink(w, AlignmentDirectional.center),
               ),
               null => null,
             },
@@ -282,18 +303,6 @@ class _FocusToolsPanel extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The hizb quarter the page opens in, short as the top box's: «الحزب ٢٨»,
-/// «¼ الحزب ٢٨», «½ الحزب ٢٨» or «¾ الحزب ٢٨».
-String _quarterShort(AppLocalizations l, NumberFormatter digits, int quarter) {
-  final hizb = l.hizbLabel(digits((quarter - 1) ~/ 4 + 1));
-  return switch ((quarter - 1) % 4) {
-    0 => hizb,
-    1 => '¼ $hizb',
-    2 => '½ $hizb',
-    _ => '¾ $hizb',
-  };
 }
 
 /// «القائمة»: focus mode's window with every tool, centred on the screen.

@@ -14,11 +14,14 @@ import 'package:path/path.dart' as p;
 import 'package:tibyan/core/db/content_database.dart';
 import 'package:tibyan/core/downloads/background_downloads.dart';
 import 'package:tibyan/core/downloads/download_notices.dart';
+import 'package:tibyan/core/net/server.dart';
 import 'package:tibyan/core/theme/app_theme.dart';
 import 'package:tibyan/core/theme/theme_registry.dart';
 import 'package:tibyan/core/theme/theme_tokens.dart';
 import 'package:tibyan/features/audio/background_recitations.dart';
 import 'package:tibyan/features/audio/recitation.dart';
+import 'package:tibyan/features/mushaf/data/background_packs.dart';
+import 'package:tibyan/features/mushaf/data/page_pack.dart';
 import 'package:tibyan/features/mushaf/presentation/background_downloads_list.dart';
 import 'package:tibyan/features/tasmee/data/background_model_download.dart';
 import 'package:tibyan/features/tasmee/data/model_downloader.dart';
@@ -123,22 +126,57 @@ class FakeDownloader implements FileDownloader {
 }
 
 class FakeDatabase implements Database {
-  @override
-  Future<List<TaskRecord>> allRecords({String? group}) async => [];
+  final records = <TaskRecord>[];
+  final deleted = <String>[];
 
   @override
-  Future<TaskRecord?> recordForId(String taskId) async => null;
+  Future<List<TaskRecord>> allRecords({String? group}) async => [...records];
 
   @override
-  Future<void> deleteRecordWithId(String taskId) async {}
+  Future<TaskRecord?> recordForId(String taskId) async {
+    for (final r in records) {
+      if (r.taskId == taskId) return r;
+    }
+    return null;
+  }
+
+  @override
+  Future<void> deleteRecordWithId(String taskId) async {
+    deleted.add(taskId);
+    records.removeWhere((r) => r.taskId == taskId);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// A kind of download that only counts what reaches it.
+class _CountingHandler implements DownloadHandler {
+  int away = 0;
+  int updated = 0;
+
+  @override
+  String get group => 'counting';
+
+  @override
+  final notifications = (
+    running: const TaskNotification('x', 'x'),
+    complete: const TaskNotification('x', 'x'),
+    error: const TaskNotification('x', 'x'),
+    paused: const TaskNotification('x', 'x'),
+    groupNotificationId: 'counting',
+  );
+
+  @override
+  Future<void> onUpdate(TaskUpdate update) async => updated++;
+
+  @override
+  Future<void> onFinishedWhileAway(DownloadTask task) async => away++;
+}
+
 final _bytes = utf8.encode('the model file');
 
-ModelManifest _manifest(String sha) => ModelManifest.fromJson({
+ModelManifest _manifest(String sha, {Uri? url}) => ModelManifest.fromJson({
   'id': recitationModelId,
   'version': '7',
   'license': 'CC-BY-4.0',
@@ -146,7 +184,7 @@ ModelManifest _manifest(String sha) => ModelManifest.fromJson({
   'files': [
     {
       'name': 'tokens.txt',
-      'url': 'https://example.org/tokens.txt',
+      'url': '${url ?? 'https://example.org/tokens.txt'}',
       'sha256': sha,
       'bytes': _bytes.length,
     },
@@ -171,6 +209,70 @@ Future<void> _queued(FakeDownloader fake, [int n = 1]) async {
 }
 
 void main() {
+  test('a finished download is reported once, not at every start', () async {
+    final fake = FakeDownloader();
+    final task = DownloadTask(
+      url: 'https://example.org/a.mp3',
+      filename: 'a.mp3',
+      baseDirectory: BaseDirectory.applicationSupport,
+      directory: 'counting',
+      group: 'counting',
+    );
+    fake.db.records.add(TaskRecord(task, TaskStatus.complete, 1, 100));
+    final notices = DownloadNotices(
+      window: const Duration(milliseconds: 10),
+      maxWait: const Duration(milliseconds: 10),
+    );
+    var shown = 0;
+    notices.attach((_) => shown++);
+    final handler = _CountingHandler();
+    final first = BackgroundDownloads(downloader: fake, notices: notices);
+    first.register(handler);
+    await first.start();
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(handler.away, 1);
+    expect(shown, 1);
+    expect(fake.db.records, isEmpty);
+    // The next start has nothing left to report.
+    final second = BackgroundDownloads(
+      downloader: FakeDownloader(),
+      notices: notices,
+    );
+    second.register(handler);
+    await second.start();
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(handler.away, 1);
+    expect(shown, 1);
+  });
+
+  test(
+    'a download that completes in the app is not reported again at start',
+    () async {
+      final fake = FakeDownloader();
+      final task = DownloadTask(
+        url: 'https://example.org/b.mp3',
+        filename: 'b.mp3',
+        baseDirectory: BaseDirectory.applicationSupport,
+        directory: 'counting',
+        group: 'counting',
+      );
+      final notices = DownloadNotices(
+        window: const Duration(milliseconds: 10),
+        maxWait: const Duration(milliseconds: 10),
+      );
+      var shown = 0;
+      notices.attach((_) => shown++);
+      final handler = _CountingHandler();
+      final downloads = BackgroundDownloads(downloader: fake, notices: notices);
+      downloads.register(handler);
+      await downloads.start();
+      fake.send(TaskStatusUpdate(task, TaskStatus.complete));
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(shown, 1);
+      expect(fake.db.deleted, contains(task.taskId));
+    },
+  );
+
   test('Android without notifications: a user-initiated task is not run '
       'as a user-initiated job (it would hang the app)', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -293,7 +395,7 @@ void main() {
 
     final first = fake.enqueued.first;
     await recitations.onUpdate(TaskStatusUpdate(first, TaskStatus.failed));
-    expect(fake.enqueued.last.url, surahUrls(_reciter, 1).last.toString());
+    expect(fake.enqueued.last.url, surahUrls(_reciter, 1)[1].toString());
 
     // A finished surah lands where the player looks for it.
     final t = fake.enqueued.last;
@@ -303,6 +405,160 @@ void main() {
     await recitations.onUpdate(TaskStatusUpdate(t, TaskStatus.complete));
     expect(recitations.files.has(7, 1), isTrue);
     expect(recitations.queued(7, 1), isFalse);
+  });
+
+  group('from the storage, then the old host:', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const files = 'https://files.altibyan.app';
+    const old = 'https://tibyan.ahmedhelal.dev';
+    const server = 'https://altibyan.app';
+    const spec = PagePackSpec.madina1405;
+    final path = Uri.parse(spec.url).path;
+
+    test('a pack, then its original source', () async {
+      await downloads.start();
+      final packs = BackgroundPacks(root: tmp, downloads: downloads);
+      await packs.enqueue(spec, 'x');
+      for (var i = 0; i < 3; i++) {
+        fake.send(TaskStatusUpdate(fake.enqueued.last, TaskStatus.notFound));
+        await pumpEventQueue();
+      }
+      expect(fake.enqueued.map((t) => t.url), [
+        '$files$path',
+        '$old$path',
+        spec.fallbacks.single,
+      ]);
+      expect(fake.enqueued.map((t) => t.taskId).toSet(), {spec.id});
+    });
+
+    test('a pack begun by 2.0.5 from the server goes on', () async {
+      await downloads.start();
+      final packs = BackgroundPacks(root: tmp, downloads: downloads);
+      await packs.onUpdate(
+        TaskStatusUpdate(
+          DownloadTask(
+            taskId: spec.id,
+            url: '$server$path',
+            filename: '${spec.id}.zip',
+            group: BackgroundPacks.kGroup,
+            metaData: '0',
+          ),
+          TaskStatus.failed,
+        ),
+      );
+      expect(fake.enqueued.single.url, '$files$path');
+    });
+
+    test('a pack that is damaged on the storage comes from the old host, '
+        'and is refused there too', () async {
+      await downloads.start();
+      final packs = BackgroundPacks(root: tmp, downloads: downloads);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (call) async => tmp.path,
+          );
+      final phases = <PackPhase>[];
+      packs.progress.listen((e) => phases.add(e.$2.phase));
+      await packs.enqueue(spec, 'x');
+      for (final host in [files, old]) {
+        final t = fake.enqueued.last;
+        expect(t.url, '$host$path');
+        expect(phases, isNot(contains(PackPhase.failed)));
+        final f = File(await t.filePath())
+          ..createSync(recursive: true)
+          ..writeAsBytesSync([1]);
+        await packs.onUpdate(TaskStatusUpdate(t, TaskStatus.complete));
+        expect(f.existsSync(), isFalse);
+      }
+      await pumpEventQueue();
+      expect(fake.enqueued, hasLength(2));
+      expect(phases.last, PackPhase.failed);
+    });
+
+    test('a surah begun by 2.0.5 goes on, and is kept when it ends', () async {
+      final [f, o, source] = surahUrls(_reciter, 1);
+      DownloadTask before(int i) => DownloadTask(
+        taskId: BackgroundRecitations.taskIdFor(7, 1),
+        url: i == 0 ? '$server${f.path}' : '$source',
+        filename: '7-1.mp3',
+        directory: BackgroundRecitations.folder,
+        baseDirectory: BaseDirectory.applicationSupport,
+        group: BackgroundRecitations.kGroup,
+        metaData: jsonEncode({
+          'r': 7,
+          's': 1,
+          'u': ['$server${f.path}', '$source'],
+          'i': i,
+        }),
+      );
+      await recitations.onUpdate(
+        TaskStatusUpdate(before(0), TaskStatus.failed),
+      );
+      expect(fake.enqueued.single.url, '$f');
+      await recitations.onUpdate(
+        TaskStatusUpdate(fake.enqueued.last, TaskStatus.notFound),
+      );
+      expect(fake.enqueued.last.url, '$o');
+      await recitations.onUpdate(
+        TaskStatusUpdate(before(1), TaskStatus.failed),
+      );
+      expect(fake.enqueued, hasLength(2), reason: 'it was the last');
+
+      File(p.join(tmp.path, BackgroundRecitations.folder, '7-1.mp3'))
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([1, 2, 3]);
+      await recitations.onFinishedWhileAway(before(0));
+      expect(recitations.files.has(7, 1), isTrue);
+    });
+
+    test(
+      'the model: the next host when one fails or its file is wrong',
+      () async {
+        await downloads.start();
+        final url = Uri.parse('$old/mirror/recitation-models/x/7/model.onnx');
+        final m = _manifest(sha256.convert(_bytes).toString(), url: url);
+        final done = model.download(m);
+        await _queued(fake);
+        expect(fake.enqueued.single.url, '$files${url.path}');
+        final first = fake.enqueued.single;
+        File(p.join(tmp.path, first.directory, first.filename))
+          ..createSync(recursive: true)
+          ..writeAsBytesSync([0]);
+        fake.send(TaskStatusUpdate(first, TaskStatus.complete));
+        await _queued(fake, 2);
+        expect(fake.enqueued.last.url, '$url');
+        fake.send(TaskStatusUpdate(fake.enqueued.last, TaskStatus.failed));
+        await expectLater(done, throwsA(isA<ModelDownloadException>()));
+        expect(fake.enqueued, hasLength(2));
+      },
+    );
+  });
+
+  test('a finished file that is not the one the timing was made for is not '
+      'kept', () async {
+    const naina = ReciterRow(
+      id: 18,
+      nameAr: 'أحمد نعينع',
+      nameEn: 'Ahmad Naina',
+      style: 'murattal',
+      folderUrl: 'https://cdn.mp3quran.net/audio/ahmad-naina/r1/',
+      sourceId: 10,
+      riwaya: 'hafs',
+    );
+    await recitations.enqueueAll(
+      naina,
+      urls: (s) => surahUrls(naina, s),
+      displayName: 'نعينع',
+    );
+    final yusuf = fake.enqueued.singleWhere((t) => t.url.endsWith('/012.mp3'));
+    expect(isMirrorUrl(Uri.parse(yusuf.url)), isTrue);
+    final f = File(p.join(tmp.path, yusuf.directory, yusuf.filename))
+      ..createSync(recursive: true)
+      ..writeAsBytesSync([1, 2, 3]);
+    await recitations.onUpdate(TaskStatusUpdate(yusuf, TaskStatus.complete));
+    expect(f.existsSync(), isFalse);
+    expect(recitations.files.has(18, 12), isFalse);
   });
 
   test('a model download that failed is retried as a new task', () async {
@@ -327,7 +583,7 @@ void main() {
     await downloads.start();
     await recitations.enqueueAll(
       _reciter,
-      urls: (s) => surahUrls(_reciter, s).take(1).toList(),
+      urls: (s) => [surahUrls(_reciter, s).last],
       displayName: 'المنشاوي',
     );
     final first = fake.enqueued.first;

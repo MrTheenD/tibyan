@@ -64,13 +64,14 @@ class FawasilScreen extends ConsumerWidget {
                         ),
                         onTap: () =>
                             last.edition == edition.name && last.view == 'page'
-                            ? openPage(context, ref, last.page)
+                            ? openPage(context, ref, last.page, visit: false)
                             : openVerse(
                                 context,
                                 ref,
                                 surah: last.surah,
                                 ayah: last.ayah,
                                 entry: EntryPoint.lastRead,
+                                visit: false,
                               ),
                       ),
                     ),
@@ -113,6 +114,7 @@ class FawasilScreen extends ConsumerWidget {
                           surah: s.surah,
                           ayah: s.ayah,
                           entry: EntryPoint.bookmark,
+                          glow: true,
                         ),
                         trailing: IconButton(
                           tooltip: l.delete,

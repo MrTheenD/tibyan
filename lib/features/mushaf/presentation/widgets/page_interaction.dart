@@ -10,29 +10,13 @@ import '../../../../core/settings/app_settings.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/duotone.dart';
-import '../../../hifz/domain/memorize_session.dart' show maskBox, maskLine;
+import '../../../hifz/domain/memorize_session.dart' show MemoWord;
 import '../../data/tajweed.dart';
+import '../../data/writing_lines.dart';
+import '../fit_width_scroll.dart';
 import 'mushaf_page.dart';
 import 'theme_art.dart';
-
-/// The colour a page is drawn on. Recitation covers are painted in it, so
-/// a covered line is the page's own background and nothing more. The
-/// framed layouts lay the page on the theme's paper (the default); where
-/// no frame is drawn (the plain frame of plain themes and elderly mode,
-/// focus mode) the page lies on the screen's background, and the layout
-/// says so here.
-class PageGround extends InheritedWidget {
-  const PageGround({super.key, required this.color, required super.child});
-
-  final Color color;
-
-  static Color of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<PageGround>()?.color ??
-      context.tokens.colors.paper;
-
-  @override
-  bool updateShouldNotify(PageGround oldWidget) => oldWidget.color != color;
-}
+import 'verse_glow.dart';
 
 /// What the reader can do on a page; shared by both editions.
 class PageInteraction {
@@ -45,7 +29,6 @@ class PageInteraction {
     required this.onHandleDrag,
     this.markerLook,
     this.hidden,
-    this.hiddenWords = const {},
     this.revealedWords = const {},
     this.onHiddenTap,
     this.ornateOpening = false,
@@ -72,14 +55,31 @@ class PageInteraction {
     this.onPageLongPress,
     this.wordTints = const {},
     this.wordOverlay,
-    this.wordMasks = const [],
+    this.coveredWords = const {},
+    this.cueWords = const {},
+    this.hiddenPlace = HiddenPlace.blank,
     this.onPickDrag,
+    this.glow,
+    this.selectionMark,
   });
 
-  /// Memorization mode: boxes (edition units) covered in the page's own
-  /// colour, each with a faint line where its words sit. They are word
-  /// boxes, so verse markers and surah headers are never under them.
-  final List<Rect> wordMasks;
+  /// The verse a search or a link landed on: outlined in gold
+  /// ([VerseGlow]), on whichever page holds it.
+  final VerseKey? glow;
+
+  /// On an invisible box over the selected verses, so the screen can see
+  /// whether the services cover them.
+  final GlobalKey? selectionMark;
+
+  /// Memorization mode: the words not drawn, each with a faint line where
+  /// it sits. All of a word's marks go with it, wherever they reach.
+  final Set<MemoWord> coveredWords;
+
+  /// Those of [coveredWords] whose first letter stays as a cue.
+  final Set<MemoWord> cueWords;
+
+  /// Memorization mode: what is in the place of the hidden words.
+  final HiddenPlace hiddenPlace;
 
   /// Memorization mode: a long press, then a drag across words; the
   /// points where it began and where it is now, in edition units as for
@@ -171,19 +171,13 @@ class PageInteraction {
   /// How verse-end markers are drawn; null = as printed.
   final MarkerLook? markerLook;
 
-  /// Recitation mode: verses covered on this page; null = mode off.
+  /// Recitation mode: verses covered on this page; null = mode off. A
+  /// covered verse is hidden with every mark it has; only the verse-end
+  /// markers and their numbers stay.
   final Set<VerseKey>? hidden;
 
-  /// Recitation mode: the word boxes of each covered verse, where known
-  /// (edition units), which place its lines. A covered verse is hidden
-  /// line by line, band high, from marker to marker, with every mark it
-  /// has; only the verse-end markers and their numbers stay.
-  final Map<VerseKey, List<Rect>> hiddenWords;
-
   /// Recitation test (word by word): the words of a covered verse already
-  /// shown, in reading order (edition units). Then [hiddenWords] holds only
-  /// the words still covered: lines with none of them stay uncovered, and
-  /// on the line where the two meet the cover stops at the shown words.
+  /// shown, in reading order (edition units); its other words are hidden.
   final Map<VerseKey, List<Rect>> revealedWords;
 
   /// Recitation mode: a verse was tapped (to show or cover it).
@@ -218,7 +212,6 @@ class PageInteraction {
     onHandleDrag: onHandleDrag,
     markerLook: markerLook,
     hidden: hidden,
-    hiddenWords: hiddenWords,
     revealedWords: revealedWords,
     onHiddenTap: onHiddenTap,
     ornateOpening: ornateOpening,
@@ -245,37 +238,42 @@ class PageInteraction {
     onPageLongPress: onPageLongPress,
     wordTints: wordTints,
     wordOverlay: wordOverlay,
-    wordMasks: wordMasks,
+    coveredWords: coveredWords,
+    cueWords: cueWords,
+    hiddenPlace: hiddenPlace,
     onPickDrag: onPickDrag,
+    glow: glow,
+    selectionMark: selectionMark,
   );
 }
 
-/// Paints memorization masks: [boxes] are word boxes on screen. Each is
-/// covered in [ground] (the page's own colour) a little beyond the
-/// letters ([maskBox]), with a faint [line] where the words sit, so the
-/// page keeps its lines.
-void paintWordMasks(
-  Canvas canvas,
-  Iterable<Rect> boxes, {
-  required Color ground,
-  required Color line,
+/// What lies over a page's ink for [x], from boxes on screen ([rows]: one
+/// per line): the glowing outline of [PageInteraction.glow] (kept in view
+/// where the page scrolls), and the mark over the selection.
+List<Widget> verseMarkLayers(
+  PageInteraction x, {
+  required List<Rect> glow,
+  required List<Rect> selection,
 }) {
-  final fill = Paint()..color = ground;
-  final stroke = Paint()
-    ..color = line
-    ..strokeWidth = 1
-    ..strokeCap = StrokeCap.round;
-  for (final b in boxes) {
-    final m = maskBox(b);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(m, const Radius.circular(2)),
-      fill,
-    );
-    if (m.width > 6) {
-      final (a, z) = maskLine(m);
-      canvas.drawLine(a, z, stroke);
-    }
-  }
+  Rect union(List<Rect> rows) => rows.reduce((a, b) => a.expandToInclude(b));
+  return [
+    if (glow.isNotEmpty) ...[
+      Positioned.fill(
+        key: ValueKey(('verse-glow', x.glow)),
+        child: VerseGlow(rows: glow),
+      ),
+      if (x.follow == null)
+        Positioned.fromRect(
+          rect: glow.first,
+          child: FollowMark(rect: glow.first),
+        ),
+    ],
+    if (x.selectionMark case final key? when selection.isNotEmpty)
+      Positioned.fromRect(
+        rect: union(selection),
+        child: IgnorePointer(child: SizedBox.expand(key: key)),
+      ),
+  ];
 }
 
 /// Screen-reader nodes for a page's verses, one per verse over the area

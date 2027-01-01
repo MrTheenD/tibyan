@@ -134,6 +134,8 @@ void main() {
         onMunasabat: () {},
       );
       await pump(tester, panel(1), flags: munasabatOn);
+      await tester.tap(find.text('المزيد'));
+      await tester.pump();
       expect(find.text('المناسبات (١)'), findsOneWidget);
       await pump(tester, panel(0), flags: munasabatOn);
       expect(find.textContaining('المناسبات'), findsNothing);

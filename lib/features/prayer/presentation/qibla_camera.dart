@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import '../../../core/ui/settings_guide.dart';
@@ -10,6 +9,7 @@ import '../../../core/ui/settings_guides.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
@@ -116,7 +116,7 @@ class _QiblaCameraViewState extends State<QiblaCameraView>
       );
       await c.initialize();
       if (!mounted) {
-        await c.dispose();
+        await _release(c);
         return;
       }
       setState(() {
@@ -147,8 +147,16 @@ class _QiblaCameraViewState extends State<QiblaCameraView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    unawaited(_controller?.dispose());
+    if (_controller case final c?) unawaited(_release(c));
     super.dispose();
+  }
+
+  /// Closed before its first picture, the Android camera refuses to release
+  /// a surface it never had: nothing is left to free.
+  static Future<void> _release(CameraController c) async {
+    try {
+      await c.dispose();
+    } on PlatformException catch (_) {}
   }
 
   @override

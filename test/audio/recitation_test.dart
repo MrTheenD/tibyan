@@ -53,6 +53,8 @@ void main() {
         15,
         16,
         17,
+        18,
+        19,
       ]);
       // The riwaya recitations (Warsh, Qalun, al-Duri, Shu'bah): ids from
       // 101, each tagged with its riwaya.
@@ -73,12 +75,14 @@ void main() {
       // The mirror first, then the source, with the same path.
       final dosari = reciters.firstWhere((r) => r.id == 10);
       expect(surahUrls(dosari, 2).map((u) => u.toString()), [
-        'https://altibyan.app/mirror/sources/recitations/quran/yasser_ad-dussary/002.mp3',
+        'https://files.altibyan.app/mirror/sources/recitations/quran/yasser_ad-dussary/002.mp3',
+        'https://tibyan.ahmedhelal.dev/mirror/sources/recitations/quran/yasser_ad-dussary/002.mp3',
         'https://download.quranicaudio.com/quran/yasser_ad-dussary/002.mp3',
       ]);
       final muaiqly = reciters.firstWhere((r) => r.id == 15);
       expect(surahUrls(muaiqly, 2).map((u) => u.toString()), [
-        'https://altibyan.app/mirror/sources/recitations/quran/maher_almu3aiqly/year1440/002.mp3',
+        'https://files.altibyan.app/mirror/sources/recitations/quran/maher_almu3aiqly/year1440/002.mp3',
+        'https://tibyan.ahmedhelal.dev/mirror/sources/recitations/quran/maher_almu3aiqly/year1440/002.mp3',
         'https://download.quranicaudio.com/quran/maher_almu3aiqly/year1440/002.mp3',
       ]);
       final qasr = reciters.firstWhere((r) => r.id == 17);
@@ -86,7 +90,7 @@ void main() {
       expect(qasr.nameEn, 'Mahmoud Khalil al-Husary (qasr al-munfasil)');
       expect(
         surahUrls(qasr, 2).first.toString(),
-        'https://altibyan.app/mirror/sources/recitations/download/'
+        'https://files.altibyan.app/mirror/sources/recitations/download/'
         'quran--full---radio-recording---high--quality--by---alhosari---morattal----qsr_8/002.mp3',
       );
     },

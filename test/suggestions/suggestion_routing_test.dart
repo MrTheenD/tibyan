@@ -70,6 +70,7 @@ SuggestionSignals all(DateTime now) => SuggestionSignals(
     lightLook: true,
     qiblaPlacesSupported: true,
     readingDays: 9,
+    syncSupported: true,
   ),
 );
 
@@ -177,6 +178,7 @@ void main() {
       'nightLook',
       'tafsirDownloads',
       'qiblaPlaces',
+      'sync',
     });
     expect(resolve(routes['tasmee']!), '/tasmee');
     expect(resolve(routes['widget']!), '/settings/section/:id');
@@ -191,6 +193,7 @@ void main() {
     );
     expect(resolve(routes['tafsirDownloads']!), '/downloads');
     expect(resolve(routes['qiblaPlaces']!), '/prayer/qibla/places');
+    expect(resolve(routes['sync']!), '/settings/sync');
   });
 
   test('the bigger features and the settings have their routes', () {

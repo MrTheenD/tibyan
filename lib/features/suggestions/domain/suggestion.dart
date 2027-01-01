@@ -24,7 +24,14 @@ enum SuggestionKind {
 }
 
 /// «اكتشف تبيان»: a feature suggested once, while it was never used.
-enum DiscoverFeature { tasmee, widget, nightLook, tafsirDownloads, qiblaPlaces }
+enum DiscoverFeature {
+  tasmee,
+  widget,
+  nightLook,
+  tafsirDownloads,
+  qiblaPlaces,
+  sync,
+}
 
 /// Why a suggestion was made, in plain words (fixed templates; [args] fill
 /// their numbers, surahs and dates).
