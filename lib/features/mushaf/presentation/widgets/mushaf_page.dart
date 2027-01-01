@@ -1041,19 +1041,36 @@ class _MushafPageState extends ConsumerState<MushafPage> {
                               (layout._bandTop(j), layout._bandBottom(j)),
                         ),
             ];
+            List<Rect> glyphLineBoxes(List<Rect> pieces) {
+              final spans = <int, Rect>{};
+              for (final r in pieces) {
+                final j = layout._lineOf(r.center.dy);
+                final cur = spans[j];
+                spans[j] = cur == null ? r : cur.expandToInclude(r);
+              }
+              final minHalf = layout.pitch * 0.36;
+              return [
+                for (final MapEntry(key: j, value: b) in spans.entries)
+                  () {
+                    final cy = b.center.dy;
+                    final top = math.min(b.top, cy - minHalf);
+                    final bottom = math.max(b.bottom, cy + minHalf);
+                    return Rect.fromLTRB(
+                      b.left,
+                      math.max(top, layout._bandTop(j) + 1),
+                      b.right,
+                      math.min(bottom, layout._bandBottom(j) - 1),
+                    );
+                  }(),
+              ];
+            }
+
             final glowBoxes = [
               for (final v in verses)
                 if (v.key == x.glow)
                   ...widget.page <= 2
                       ? openingRects(v)
-                      : lineBoxes(
-                          v.rects,
-                          lineOf: (r) => layout._lineOf(r.center.dy),
-                          centre: layout._centre,
-                          halfHeight: layout.pitch * 0.42,
-                          band: (j) =>
-                              (layout._bandTop(j), layout._bandBottom(j)),
-                        ),
+                      : glyphLineBoxes(v.rects),
             ];
             List<Rect> onScreen(List<Rect> rows) => [
               for (final r in rows)
