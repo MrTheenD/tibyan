@@ -96,6 +96,15 @@ class TasmeeSessionController extends ChangeNotifier {
   int? _tilawaPassageSurah;
   final TasmeeFeedback _feedback;
   final Set<String> _alertedWordMistakeIds = <String>{};
+  final Map<String, Timer> _suspectedMistakeTimers = <String, Timer>{};
+  static const _suspectedConfirmDelay = Duration(milliseconds: 900);
+
+  void _cancelSuspectedTimers() {
+    for (final t in _suspectedMistakeTimers.values) {
+      t.cancel();
+    }
+    _suspectedMistakeTimers.clear();
+  }
 
   bool get usesTilawa =>
       tilawaManager != null &&
@@ -637,6 +646,7 @@ class TasmeeSessionController extends ChangeNotifier {
         }
       }
     } else if (mistake.isResolved) {
+      _suspectedMistakeTimers.remove(mistake.id)?.cancel();
       dueOmissions.remove(idx);
       final wasError =
           _alertedWordMistakeIds.remove(mistake.id) ||
@@ -647,12 +657,14 @@ class TasmeeSessionController extends ChangeNotifier {
       }
     } else if (mistake.due &&
         mistake.state == RecitationMistakeState.suspected) {
+      _suspectedMistakeTimers.remove(mistake.id)?.cancel();
       dueOmissions.add(idx);
       engine.applyExternalStatus(idx, WordStatus.skipped, advanceCursor: false);
       if (isListening && _alertedWordMistakeIds.add(mistake.id)) {
         unawaited(_feedback.onWordMistake(vibrate: vibration));
       }
     } else if (mistake.isVisible) {
+      _suspectedMistakeTimers.remove(mistake.id)?.cancel();
       dueOmissions.remove(idx);
       engine.applyExternalStatus(
         idx,
@@ -666,6 +678,38 @@ class TasmeeSessionController extends ChangeNotifier {
       if (isListening && _alertedWordMistakeIds.add(mistake.id)) {
         unawaited(_feedback.onWordMistake(vibrate: vibration));
       }
+    } else if (mistake.state == RecitationMistakeState.suspected &&
+        isListening) {
+      // With Confirm.nextWord, a wrong word stays suspected indefinitely if
+      // the reciter pauses waiting for feedback. Promote it after a short
+      // grace window unless resolved or confirmed sooner.
+      _suspectedMistakeTimers[mistake.id] ??= Timer(_suspectedConfirmDelay, () {
+        _suspectedMistakeTimers.remove(mistake.id);
+        if (_disposed || _phase != TasmeePhase.listening) return;
+        if (isBeyondFollowWindow(cursor: engine.cursor, index: idx)) return;
+        if (engine.statusOf(idx) == WordStatus.correct ||
+            engine.statusOf(idx) == WordStatus.correctedAfterError) {
+          return;
+        }
+        final confirmed = mistake.copyWith(
+          state: RecitationMistakeState.confirmed,
+        );
+        _tilawaMistakesById[mistake.id] = confirmed;
+        mistakesByWord[idx] = confirmed;
+        engine.applyExternalStatus(
+          idx,
+          mistake.errorClass == 'omitted_word' ||
+                  mistake.errorClass == 'skipped_passage'
+              ? WordStatus.skipped
+              : WordStatus.wrong,
+          heard: mistake.observedPhonemes,
+          advanceCursor: false,
+        );
+        if (_alertedWordMistakeIds.add(mistake.id)) {
+          unawaited(_feedback.onWordMistake(vibrate: vibration));
+        }
+        _notify();
+      });
     }
     _notify();
   }
@@ -766,6 +810,7 @@ class TasmeeSessionController extends ChangeNotifier {
   static const _flushSteps = 23;
 
   Future<void> pause() async {
+    _cancelSuspectedTimers();
     if (_phase != TasmeePhase.listening || mode != TasmeeMode.continuous) {
       return;
     }
@@ -833,6 +878,7 @@ class TasmeeSessionController extends ChangeNotifier {
 
   /// Ends the session: drains Tilawa & finalizes WAV before settling the report.
   Future<void> end() async {
+    _cancelSuspectedTimers();
     if (_phase case TasmeePhase.finishing || TasmeePhase.finished) return;
     final wasListening = _phase == TasmeePhase.listening;
     _set(TasmeePhase.finishing);

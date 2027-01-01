@@ -87,7 +87,7 @@ class MainActivity : AudioServiceActivity() {
             .setMaxStreams(2)
             .setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build(),
             )
@@ -157,7 +157,7 @@ class MainActivity : AudioServiceActivity() {
                                     applicationContext,
                                     R.raw.tasmee_error,
                                     AudioAttributes.Builder()
-                                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                                        .setUsage(AudioAttributes.USAGE_MEDIA)
                                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                                         .build(),
                                     AudioManager.AUDIO_SESSION_ID_GENERATE,
