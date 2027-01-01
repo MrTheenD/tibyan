@@ -249,6 +249,7 @@ class TasmeeEngine {
   final _extras = <ExtraWord>[];
 
   int _cursor = 0;
+  int _startCursor = 0;
   int? _waitingAt;
   _Heard? _lastWhileWaiting;
   bool _preambleOpen = true;
@@ -304,10 +305,20 @@ class TasmeeEngine {
 
   /// Marks all still-hidden words up through [index] as [WordStatus.correct]
   /// and advances [cursor] past [index].
+  /// Moves the starting cursor to [startIndex] before any word has been
+  /// settled, leaving earlier words untouched so partial leading verses on a
+  /// page are neither revealed nor counted as skipped.
+  void anchorCursorAt(int startIndex) {
+    if (_cursor != 0 || _status.isEmpty) return;
+    final target = startIndex.clamp(0, _status.length - 1);
+    _startCursor = target;
+    _cursor = target;
+  }
+
   void revealUpTo(int index) {
     if (_status.isEmpty) return;
     final limit = index.clamp(0, _status.length - 1);
-    for (var i = 0; i <= limit; i++) {
+    for (var i = _startCursor; i <= limit; i++) {
       if (_status[i] == WordStatus.hidden) {
         _status[i] = WordStatus.correct;
       }

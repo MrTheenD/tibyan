@@ -188,13 +188,27 @@ class _MushafVoiceSearchOverlayState
       }
 
       if (!mounted) return;
-      await _capture.start(
-        onPcm: _onSpeechPcm,
-        onLevel: _onAudioLevel,
-        onSpeechEnded: _onSpeechEnded,
-        onError: (e, _) => _onError(e),
-        onFrame: _onAudioFrame,
-      );
+      try {
+        await _capture.start(
+          onPcm: _onSpeechPcm,
+          onLevel: _onAudioLevel,
+          onSpeechEnded: _onSpeechEnded,
+          onError: (e, _) => _onError(e),
+          onFrame: _onAudioFrame,
+        );
+      } on MicrophonePermissionDenied {
+        rethrow;
+      } catch (_) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        if (!mounted) return;
+        await _capture.start(
+          onPcm: _onSpeechPcm,
+          onLevel: _onAudioLevel,
+          onSpeechEnded: _onSpeechEnded,
+          onError: (e, _) => _onError(e),
+          onFrame: _onAudioFrame,
+        );
+      }
       if (mounted) {
         setState(() => _phase = _VoiceOverlayPhase.listening);
       }
@@ -256,10 +270,6 @@ class _MushafVoiceSearchOverlayState
   void _onAudioLevel(double rms) {
     if (rms >= _speechRmsThreshold) {
       _hasHeardSpeech = true;
-      if (_phase == _VoiceOverlayPhase.listening ||
-          _phase == _VoiceOverlayPhase.disambiguating) {
-        _resetSilenceTimer();
-      }
     }
   }
 

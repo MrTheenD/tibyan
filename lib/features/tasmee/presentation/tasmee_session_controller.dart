@@ -58,6 +58,7 @@ class TasmeeSessionController extends ChangeNotifier {
     required this.vibration,
     this.tilawaManager,
     this.readTilawaState,
+    this.dynamicStart = false,
     TasmeeFeedback? feedback,
   }) : _feedback = feedback ?? TasmeeFeedback(),
        engine = TasmeeEngine(
@@ -91,6 +92,8 @@ class TasmeeSessionController extends ChangeNotifier {
   final TasmeeEngine engine;
   final TilawaModelManager? tilawaManager;
   final TilawaModelState Function()? readTilawaState;
+  final bool dynamicStart;
+  int? _tilawaPassageSurah;
   final TasmeeFeedback _feedback;
   final Set<String> _alertedWordMistakeIds = <String>{};
 
@@ -261,7 +264,8 @@ class TasmeeSessionController extends ChangeNotifier {
     if (usesTilawa) {
       final st = readTilawaState?.call();
       var ready = st?.isReadyOffline ?? false;
-      if (ready && tilawaManager != null) {
+      if (tilawaManager != null &&
+          (ready || (st?.hasAnyInstalledModel ?? false))) {
         ready = await tilawaManager!.verifyCacheOnDisk();
       }
       _tilawaReady = ready;
@@ -304,32 +308,48 @@ class TasmeeSessionController extends ChangeNotifier {
     _farJumpEpisode = false;
     try {
       unawaited(_feedback.warmUp());
+      Future<void> startMicWithRetry(Future<void> Function() run) async {
+        try {
+          await run();
+        } on MicrophonePermissionDenied {
+          rethrow;
+        } catch (_) {
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+          if (_disposed) return;
+          await run();
+        }
+      }
+
       if (usesTilawa) {
         await _ensureTilawaEngine();
         final mic = _mic ??= backend.microphone();
-        await mic.start(
-          onPcm: (_) {},
-          onLevel: (_) {},
-          onSpeechEnded: () {},
-          onError: (e, _) {
-            error = '$e';
-            _notify();
-          },
-          onFrame: _onFrame,
+        await startMicWithRetry(
+          () => mic.start(
+            onPcm: (_) {},
+            onLevel: (_) {},
+            onSpeechEnded: () {},
+            onError: (e, _) {
+              error = '$e';
+              _notify();
+            },
+            onFrame: _onFrame,
+          ),
         );
       } else {
         await _ensureRecognizer();
         final mic = _mic ??= backend.microphone();
         final recognizer = _recognizer!;
-        await mic.start(
-          onPcm: recognizer.acceptAudio,
-          onLevel: (_) {},
-          onSpeechEnded: recognizer.endOfSpeech,
-          onError: (e, _) {
-            error = '$e';
-            _notify();
-          },
-          onFrame: _onFrame,
+        await startMicWithRetry(
+          () => mic.start(
+            onPcm: recognizer.acceptAudio,
+            onLevel: (_) {},
+            onSpeechEnded: recognizer.endOfSpeech,
+            onError: (e, _) {
+              error = '$e';
+              _notify();
+            },
+            onFrame: _onFrame,
+          ),
         );
       }
       if (_disposed) return;
@@ -398,17 +418,14 @@ class TasmeeSessionController extends ChangeNotifier {
     }
     if (mode == TasmeeMode.verseByVerse && words.isNotEmpty) {
       final v = currentVerseFirst;
+      _tilawaPassageSurah = v.surah;
       await tEngine.startMemorization(
         RecitationPassage(surah: v.surah, fromAyah: v.ayah, toAyah: v.ayah),
       );
-    } else if (words.isNotEmpty && words.first.surah == words.last.surah) {
-      await tEngine.startMemorization(
-        RecitationPassage(
-          surah: words.first.surah,
-          fromAyah: words.first.ayah,
-          toAyah: words.last.ayah,
-        ),
-      );
+    } else if (words.isNotEmpty) {
+      final passage = _passageForIndex(engine.cursor);
+      _tilawaPassageSurah = passage.surah;
+      await tEngine.startMemorization(passage);
     } else {
       await tEngine.startFollowAlong();
     }
@@ -420,6 +437,20 @@ class TasmeeSessionController extends ChangeNotifier {
     switch (event) {
       case RecitationPositionEvent(:final word):
         final idx = _wordIndexByCoord[(word.surah, word.ayah, word.word)];
+        if (idx != null &&
+            dynamicStart &&
+            engine.cursor == 0 &&
+            words[idx].page == words.first.page &&
+            isBeyondFollowWindow(cursor: engine.cursor, index: idx)) {
+          // Inline Mushaf Tasmee: reader started at a later ayah on the
+          // starting page (e.g. skipping a partial leading verse tail).
+          var verseStart = idx;
+          while (verseStart > 0 &&
+              words[verseStart - 1].verseId == words[idx].verseId) {
+            verseStart--;
+          }
+          engine.anchorCursorAt(verseStart);
+        }
         if (idx != null &&
             isBeyondFollowWindow(cursor: engine.cursor, index: idx)) {
           // Beyond the next two words: the reader skipped ahead (for
@@ -455,6 +486,12 @@ class TasmeeSessionController extends ChangeNotifier {
             }
           } else if (engine.isComplete && _phase == TasmeePhase.listening) {
             unawaited(end());
+          } else if (engine.cursor < words.length &&
+              _tilawaPassageSurah != null &&
+              words[engine.cursor].surah != _tilawaPassageSurah) {
+            // Crossed into the next surah: seamlessly switch Tilawa's
+            // memorization passage to the new surah.
+            _maybeResyncTilawa(force: true);
           }
           _notify();
         }
@@ -498,6 +535,20 @@ class TasmeeSessionController extends ChangeNotifier {
     );
   }
 
+  RecitationPassage _passageForIndex(int index) {
+    final i = index.clamp(0, words.length - 1);
+    final at = words[i];
+    var lastAyah = at.ayah;
+    for (var j = i; j < words.length && words[j].surah == at.surah; j++) {
+      if (words[j].ayah > lastAyah) lastAyah = words[j].ayah;
+    }
+    return RecitationPassage(
+      surah: at.surah,
+      fromAyah: at.ayah,
+      toAyah: lastAyah,
+    );
+  }
+
   Future<void> _resyncTilawaToCursor() async {
     final tEngine = _tilawaEngine;
     if (tEngine == null || words.isEmpty) return;
@@ -512,6 +563,7 @@ class TasmeeSessionController extends ChangeNotifier {
     _lastTilawaResyncAt = DateTime.now();
     try {
       if (mode == TasmeeMode.verseByVerse) {
+        _tilawaPassageSurah = at.surah;
         await tEngine.resync(
           passage: RecitationPassage(
             surah: at.surah,
@@ -519,19 +571,10 @@ class TasmeeSessionController extends ChangeNotifier {
             toAyah: at.ayah,
           ),
         );
-      } else if (at.surah == words.last.surah) {
-        await tEngine.resync(
-          passage: RecitationPassage(
-            surah: at.surah,
-            fromAyah: at.ayah,
-            toAyah: words.last.ayah,
-          ),
-        );
       } else {
-        // The range spans surahs, as at session start a single-surah
-        // passage cannot cover it: restart as free recitation. The
-        // follow-window gate above still protects every reveal.
-        await tEngine.resync();
+        final passage = _passageForIndex(cursor);
+        _tilawaPassageSurah = passage.surah;
+        await tEngine.resync(passage: passage);
       }
     } catch (e) {
       if (!_disposed) {

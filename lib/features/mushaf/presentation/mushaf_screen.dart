@@ -283,6 +283,7 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   Map<int, List<ExpectedWord>> _inlineTasmeeWordsByPage = const {};
   bool _inlineTasmeePeek = false;
   bool _inlineTasmeeSaving = false;
+  bool _startingInlineTasmee = false;
   int? _inlineTasmeeLastAutoPage;
 
   /// Hifz test (word by word): unlike recitation mode, it goes on across
@@ -880,55 +881,63 @@ class _MushafScreenState extends ConsumerState<MushafScreen>
   }
 
   Future<void> _startInlineTasmee() async {
-    if (_inlineTasmee != null) return;
+    if (_inlineTasmee != null || _startingInlineTasmee) return;
+    _startingInlineTasmee = true;
     _setChrome(false);
-    final edition = ref.read(editionProvider);
-    final startPage = _page.clamp(1, lastMushafPage);
-    final endPage = math.min(startPage + 29, lastMushafPage);
-    final words = await TasmeeWordsRepository(ref.read(contentDatabaseProvider))
-        .expectedWords(PageRange(startPage, endPage), edition: edition);
-    if (!mounted || words.isEmpty) return;
+    try {
+      final edition = ref.read(editionProvider);
+      final startPage = _page.clamp(1, lastMushafPage);
+      final endPage = math.min(startPage + 29, lastMushafPage);
+      final words = await TasmeeWordsRepository(
+        ref.read(contentDatabaseProvider),
+      ).expectedWords(PageRange(startPage, endPage), edition: edition);
+      if (!mounted || words.isEmpty) return;
 
-    final byPage = <int, List<ExpectedWord>>{};
-    for (final w in words) {
-      (byPage[w.page] ??= []).add(w);
-    }
+      final byPage = <int, List<ExpectedWord>>{};
+      for (final w in words) {
+        (byPage[w.page] ??= []).add(w);
+      }
 
-    final settings = ref.read(tasmeeSettingsProvider);
-    final updater = ref.read(tasmeeModelAutoUpdaterProvider)..sessionStarted();
-    final session = TasmeeSessionController(
-      request: TasmeeSessionRequest(
-        range: PageRange(startPage, endPage),
-        mode: settings.mode,
-        words: words,
+      final settings = ref.read(tasmeeSettingsProvider);
+      final updater = ref.read(tasmeeModelAutoUpdaterProvider)
+        ..sessionStarted();
+      final session = TasmeeSessionController(
+        request: TasmeeSessionRequest(
+          range: PageRange(startPage, endPage),
+          mode: settings.mode,
+          words: words,
+          onError: settings.onError,
+        ),
+        backend: ref.read(tasmeeBackendProvider),
         onError: settings.onError,
-      ),
-      backend: ref.read(tasmeeBackendProvider),
-      onError: settings.onError,
-      strictness: settings.strictness,
-      toastSeconds: settings.toastSeconds,
-      vibration: settings.vibration,
-      tilawaManager: ref.read(tilawaModelManagerProvider.notifier),
-      readTilawaState: () => ref.read(tilawaModelManagerProvider),
-    )..addListener(_onInlineTasmeeChanged);
+        strictness: settings.strictness,
+        toastSeconds: settings.toastSeconds,
+        vibration: settings.vibration,
+        tilawaManager: ref.read(tilawaModelManagerProvider.notifier),
+        readTilawaState: () => ref.read(tilawaModelManagerProvider),
+        dynamicStart: true,
+      )..addListener(_onInlineTasmeeChanged);
 
-    setState(() {
-      _selA = _selB = null;
-      _multi = false;
-      _pickWord = false;
-      _mushafHidden = true;
-      _inlineTasmee = session;
-      _inlineTasmeeUpdater = updater;
-      _inlineTasmeeWordsByPage = byPage;
-      _inlineTasmeePeek = false;
-      _inlineTasmeeSaving = false;
-      _inlineTasmeeLastAutoPage = startPage;
-    });
+      setState(() {
+        _selA = _selB = null;
+        _multi = false;
+        _pickWord = false;
+        _mushafHidden = true;
+        _inlineTasmee = session;
+        _inlineTasmeeUpdater = updater;
+        _inlineTasmeeWordsByPage = byPage;
+        _inlineTasmeePeek = false;
+        _inlineTasmeeSaving = false;
+        _inlineTasmeeLastAutoPage = startPage;
+      });
 
-    await session.load();
-    if (!mounted || _inlineTasmee != session) return;
-    if (session.modelReady) {
-      await session.listen();
+      await session.load();
+      if (!mounted || _inlineTasmee != session) return;
+      if (session.modelReady) {
+        await session.listen();
+      }
+    } finally {
+      _startingInlineTasmee = false;
     }
   }
 
